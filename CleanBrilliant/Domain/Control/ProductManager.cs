@@ -106,8 +106,8 @@ namespace CleanBrilliant.Domain.Control
                     Name = reader.GetString(reader.GetOrdinal("name")),
                     Description = reader.GetString(reader.GetOrdinal("description")),
                     CategoryId = reader.GetInt32(reader.GetOrdinal("category_id")),
-                    Volume = reader.GetInt32(reader.GetOrdinal("volume")),
-                    Weight = reader.GetDecimal(reader.GetOrdinal("weight")),
+                    Volume = reader.GetDecimal(reader.GetOrdinal("volume")),
+                    Weight = reader.GetInt32(reader.GetOrdinal("weight")),
                     Ingredients = reader.GetString(reader.GetOrdinal("ingredients")),
                     UnitCost = reader.GetDecimal(reader.GetOrdinal("unit_cost")),
                     SellPrice = reader.GetDecimal(reader.GetOrdinal("sell_price"))
@@ -140,8 +140,8 @@ namespace CleanBrilliant.Domain.Control
                 name: reader.GetString(reader.GetOrdinal("name")),
                 description: reader.GetString(reader.GetOrdinal("description")),
                 categoryId: reader.GetInt32(reader.GetOrdinal("category_id")),
-                volume: reader.GetInt32(reader.GetOrdinal("volume")),
-                weight: reader.GetDecimal(reader.GetOrdinal("weight")),
+                volume: reader.GetDecimal(reader.GetOrdinal("volume")),
+                weight: reader.GetInt32(reader.GetOrdinal("weight")),
                 ingredients: reader.GetString(reader.GetOrdinal("ingredients")),
                 unitCost: reader.GetDecimal(reader.GetOrdinal("unit_cost")),
                 sellPrice: reader.GetDecimal(reader.GetOrdinal("sell_price"))
