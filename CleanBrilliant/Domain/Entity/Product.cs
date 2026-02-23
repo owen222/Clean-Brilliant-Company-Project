@@ -6,8 +6,8 @@ namespace CleanBrilliant.Domain.Entity
         public string Name { get; private set; } = "";
         public string Description { get; private set; } = "";
         public int CategoryId { get; private set; }
-        public int Volume { get; private set; }
-        public decimal Weight { get; private set; }
+        public decimal Volume { get; private set; }
+        public int Weight { get; private set; }
         public string Ingredients { get; private set; } = "";
         public decimal UnitCost { get; private set; }
         public decimal SellPrice { get; private set; }
@@ -16,7 +16,7 @@ namespace CleanBrilliant.Domain.Entity
         
         private Product() { }
 
-        public Product(int productId, string name, string description, int categoryId, int volume, decimal weight, string ingredients, decimal unitCost, decimal sellPrice/*, float toxicPercentage*/)
+        public Product(int productId, string name, string description, int categoryId, decimal volume, int weight, string ingredients, decimal unitCost, decimal sellPrice/*, float toxicPercentage*/)
         {
             ProductId = productId;
             Name = name;
@@ -34,8 +34,8 @@ namespace CleanBrilliant.Domain.Entity
         public void SetName(string name) => Name = name;
         public void SetDescription(string description) => Description = description;
         public void SetCategoryId(int categoryId) => CategoryId = categoryId;
-        public void SetVolume(int volume) => Volume = volume;
-        public void SetWeight(decimal weight) => Weight = weight;
+        public void SetVolume(decimal volume) => Volume = volume;
+        public void SetWeight(int weight) => Weight = weight;
         public void SetIngredients(string ingredients) => Ingredients = ingredients;
         public void SetUnitCost(decimal unitCost) => UnitCost = unitCost;
         public void SetSellPrice(decimal sellPrice) => SellPrice = sellPrice;
