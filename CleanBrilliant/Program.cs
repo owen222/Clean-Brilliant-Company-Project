@@ -12,8 +12,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     ));
 
 builder.Services.AddScoped<CategoryManager>();
+builder.Services.AddScoped<ProductManager>();
 
 builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
+builder.Services.AddScoped<IProductGateway, ProductGateway>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
