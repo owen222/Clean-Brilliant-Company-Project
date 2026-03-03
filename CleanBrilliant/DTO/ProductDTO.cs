@@ -6,8 +6,8 @@ namespace CleanBrilliant.DTO
         public string Name { get; init; } = "";
         public string Description { get; init; } = "";
         public int CategoryId { get; init; }
-        public int Volume { get; init; }
-        public decimal Weight { get; init; }
+        public decimal Volume { get; init; }
+        public int Weight { get; init; }
         public string Ingredients { get; init; } = "";
         public decimal UnitCost { get; init; }
         public decimal SellPrice { get; init; }
