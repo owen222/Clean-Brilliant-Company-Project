@@ -1,4 +1,4 @@
-﻿using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;

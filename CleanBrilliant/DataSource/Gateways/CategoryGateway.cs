@@ -1,6 +1,4 @@
 ﻿using CleanBrilliant.Domain.BoundaryInterface;
-using CleanBrilliant.Domain.Entity;
-using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System.Data;
@@ -10,6 +8,7 @@ namespace CleanBrilliant.Data.Gateways
     public class CategoryGateway : ICategoryGateway
     {
         private readonly string _connString;
+        private readonly string _dsName = "category";
 
         public CategoryGateway(IConfiguration config)
         {
@@ -18,26 +17,32 @@ namespace CleanBrilliant.Data.Gateways
         }
 
 
-        public async Task<NpgsqlDataReader> GetAll()
+        public async Task<DataSet> GetAll()
         {
             const string sql = @"
                 SELECT category_id, name, description, activity_status
                 FROM category
                 ORDER BY category_id;";
+            
+            var ds = new DataSet();
 
             var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
 
             var cmd = new NpgsqlCommand(sql, conn);
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            using var adapter = new NpgsqlDataAdapter(cmd);
+            adapter.Fill(ds,_dsName);
+            return ds;
         }
 
-        public async Task<NpgsqlDataReader> GetById(int categoryId)
+        public async Task<DataSet> GetById(int categoryId)
         {
             const string sql = @"
                 SELECT category_id, name, description, activity_status
                 FROM category
                 WHERE category_id = @id;";
+
+            var ds = new DataSet();
 
             var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
@@ -45,7 +50,9 @@ namespace CleanBrilliant.Data.Gateways
             var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("id", categoryId);
 
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            using var adapter = new NpgsqlDataAdapter(cmd);
+            adapter.Fill(ds, _dsName);
+            return ds;
         }
         public async Task<int> Create(string name, string description, bool activityStatus)
         {
@@ -66,11 +73,22 @@ namespace CleanBrilliant.Data.Gateways
             return result == null ? -1 : Convert.ToInt32(result);
         }
 
-        public async Task<bool> UpdateName(int categoryId, string newName)
+        public async Task<bool> UpdateCategory(int categoryId, string? newName, string? newDescription)
         {
-            const string sql = @"
+            if (newName == null && newDescription == null)
+                return false; // nothing to update
+
+            var setClauses = new List<string>();
+
+            if (newName != null)
+                setClauses.Add("name = @name");
+
+            if (newDescription != null)
+                setClauses.Add("description = @description");
+
+            var sql = $@"
                 UPDATE category
-                SET name = @name
+                SET {string.Join(", ", setClauses)}
                 WHERE category_id = @id;";
 
             await using var conn = new NpgsqlConnection(_connString);
@@ -78,25 +96,12 @@ namespace CleanBrilliant.Data.Gateways
 
             await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("id", categoryId);
-            cmd.Parameters.AddWithValue("name", newName);
 
-            var affected = await cmd.ExecuteNonQueryAsync();
-            return affected == 1;
-        }
+            if (newName != null)
+                cmd.Parameters.AddWithValue("name", newName);
 
-        public async Task<bool> UpdateDescription(int categoryId, string newDescription)
-        {
-            const string sql = @"
-                UPDATE category
-                SET description = @description
-                WHERE category_id = @id;";
-
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
-
-            await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id", categoryId);
-            cmd.Parameters.AddWithValue("description", newDescription);
+            if (newDescription != null)
+                cmd.Parameters.AddWithValue("description", newDescription);
 
             var affected = await cmd.ExecuteNonQueryAsync();
             return affected == 1;

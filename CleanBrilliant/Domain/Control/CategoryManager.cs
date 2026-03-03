@@ -1,6 +1,7 @@
 ﻿using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.DTO;
+using System.Data;
 
 namespace CleanBrilliant.Domain.Control
 {
@@ -23,13 +24,13 @@ namespace CleanBrilliant.Domain.Control
         // + updateCategoryName(categoryId: Int, newName: String): Boolean
         public Task<bool> UpdateCategoryName(int categoryId, string newName)
         {
-            return _gateway.UpdateName(categoryId, newName);
+            return _gateway.UpdateCategory(categoryId, newName, null);
         }
 
         // + updateCategoryDescription(categoryId: Int, newDescription: String): Boolean
         public Task<bool> UpdateCategoryDescription(int categoryId, string newDescription)
         {
-            return _gateway.UpdateDescription(categoryId, newDescription);
+            return _gateway.UpdateCategory(categoryId, null, newDescription);
         }
 
         // + activateCategory(categoryId: Int): Boolean
@@ -53,40 +54,53 @@ namespace CleanBrilliant.Domain.Control
         // + getCategoryById(categoryId: Int): Category
         public async Task<Category> GetCategoryById(int categoryId)
         {
-            await using var reader = await _gateway.GetById(categoryId);
+            var ds = await _gateway.GetById(categoryId);
 
-            if (!await reader.ReadAsync())
+            var table = ds.Tables["category"];
+            if (table == null || table.Rows.Count == 0)
                 throw new KeyNotFoundException($"Category not found: {categoryId}");
 
-            var id = reader.GetInt32(reader.GetOrdinal("category_id"));
-            var name = reader.GetString(reader.GetOrdinal("name"));
-            var description = reader.GetString(reader.GetOrdinal("description"));
-            var status = reader.GetBoolean(reader.GetOrdinal("activity_status"));
+            var row = table.Rows[0];
 
-            return new Category(id, name, description, status);
+            return new Category(
+                (int)row["category_id"],
+                (string)row["name"],
+                row["description"] == DBNull.Value ? "" : (string)row["description"],
+                (bool)row["activity_status"]
+            );
         }
 
         // + categoryExists(categoryId: Int): Boolean
         public async Task<bool> CategoryExists(int categoryId)
         {
-            await using var reader = await _gateway.GetById(categoryId);
-            return await reader.ReadAsync();
+            var ds = await _gateway.GetById(categoryId);
+            var table = ds.Tables["category"];
+            if (table == null || table.Rows.Count == 0)
+                return false;
+
+            return true;
         }
 
         // + listAllCategory(): List<CategoryDTO>
         public async Task<List<CategoryDTO>> ListAllCategory()
         {
-            var list = new List<CategoryDTO>();
+            var ds = await _gateway.GetAll();
 
-            await using var reader = await _gateway.GetAll();
-            while (await reader.ReadAsync())
+            var table = ds.Tables["category"];
+
+            if (table == null || table.Rows.Count == 0)
+                return new List<CategoryDTO>();
+
+            var list = new List<CategoryDTO>(table.Rows.Count);
+
+            foreach (DataRow row in table.Rows)
             {
                 list.Add(new CategoryDTO
                 {
-                    Id = reader.GetInt32(reader.GetOrdinal("category_id")),
-                    Name = reader.GetString(reader.GetOrdinal("name")),
-                    Description = reader.GetString(reader.GetOrdinal("description")),
-                    ActivityStatus = reader.GetBoolean(reader.GetOrdinal("activity_status"))
+                    Id = (int)row["category_id"],
+                    Name = (string)row["name"],
+                    Description = row["description"] == DBNull.Value ? "" : (string)row["description"],
+                    ActivityStatus = (bool)row["activity_status"]
                 });
             }
 
