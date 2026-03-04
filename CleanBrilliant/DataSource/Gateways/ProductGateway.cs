@@ -15,7 +15,7 @@ namespace CleanBrilliant.Data.Gateways
                 ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in appsettings.json");
         }
 
-        public async Task<NpgsqlDataReader> GetAll()
+        public async Task<DataSet> GetAll()
         {
             const string sql = @"
                 SELECT product_id, name, description, category_id, volume, weight, 
@@ -23,14 +23,17 @@ namespace CleanBrilliant.Data.Gateways
                 FROM product
                 ORDER BY product_id;";
 
-            var conn = new NpgsqlConnection(_connString);
+            await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
 
-            var cmd = new NpgsqlCommand(sql, conn);
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            var adapter = new NpgsqlDataAdapter(cmd);
+            var ds = new DataSet();
+            adapter.Fill(ds);
+            return ds;
         }
 
-        public async Task<NpgsqlDataReader> GetById(int productId)
+        public async Task<DataSet> GetById(int productId)
         {
             const string sql = @"
                 SELECT product_id, name, description, category_id, volume, weight, 
@@ -38,16 +41,19 @@ namespace CleanBrilliant.Data.Gateways
                 FROM product
                 WHERE product_id = @id;";
 
-            var conn = new NpgsqlConnection(_connString);
+            await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
 
-            var cmd = new NpgsqlCommand(sql, conn);
+            await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("id", productId);
 
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            var adapter = new NpgsqlDataAdapter(cmd);
+            var ds = new DataSet();
+            adapter.Fill(ds);
+            return ds;
         }
 
-        public async Task<NpgsqlDataReader> GetByCategory(int categoryId)
+        public async Task<DataSet> GetByCategory(int categoryId)
         {
             const string sql = @"
                 SELECT product_id, name, description, category_id, volume, weight, 
@@ -56,16 +62,19 @@ namespace CleanBrilliant.Data.Gateways
                 WHERE category_id = @categoryId
                 ORDER BY product_id;";
 
-            var conn = new NpgsqlConnection(_connString);
+            await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
 
-            var cmd = new NpgsqlCommand(sql, conn);
+            await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("categoryId", categoryId);
 
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            var adapter = new NpgsqlDataAdapter(cmd);
+            var ds = new DataSet();
+            adapter.Fill(ds);
+            return ds;
         }
 
-        public async Task<NpgsqlDataReader> Search(string keyword)
+        public async Task<DataSet> Search(string keyword)
         {
             const string sql = @"
                 SELECT product_id, name, description, category_id, volume, weight, 
@@ -76,13 +85,16 @@ namespace CleanBrilliant.Data.Gateways
                    OR ingredients ILIKE @keyword
                 ORDER BY product_id;";
 
-            var conn = new NpgsqlConnection(_connString);
+            await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
 
-            var cmd = new NpgsqlCommand(sql, conn);
+            await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("keyword", $"%{keyword}%");
 
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            var adapter = new NpgsqlDataAdapter(cmd);
+            var ds = new DataSet();
+            adapter.Fill(ds);
+            return ds;
         }
 
         public async Task<int> Create(Product product)
