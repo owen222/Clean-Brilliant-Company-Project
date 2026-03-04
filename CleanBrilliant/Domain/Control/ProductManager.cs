@@ -1,6 +1,7 @@
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.DTO;
+using System.Data;
 
 namespace CleanBrilliant.Domain.Control
 {
@@ -20,10 +21,13 @@ namespace CleanBrilliant.Domain.Control
         {
             var list = new List<Product>();
 
-            await using var reader = await _gateway.GetAll();
-            while (await reader.ReadAsync())
+            var ds = await _gateway.GetAll();
+            if (ds.Tables.Count > 0)
             {
-                list.Add(MapReaderToProduct(reader));
+                foreach (DataRow row in ds.Tables[0].Rows)
+                {
+                    list.Add(MapRowToProduct(row));
+                }
             }
 
             return list;
@@ -32,12 +36,12 @@ namespace CleanBrilliant.Domain.Control
         // + getProduct(productId: Int): Product
         public async Task<Product> GetProduct(int productId)
         {
-            await using var reader = await _gateway.GetById(productId);
+            var ds = await _gateway.GetById(productId);
 
-            if (!await reader.ReadAsync())
+            if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
                 throw new KeyNotFoundException($"Product not found: {productId}");
 
-            return MapReaderToProduct(reader);
+            return MapRowToProduct(ds.Tables[0].Rows[0]);
         }
 
         // + searchProducts(keyword: String): List<Product>
@@ -45,10 +49,13 @@ namespace CleanBrilliant.Domain.Control
         {
             var list = new List<Product>();
 
-            await using var reader = await _gateway.Search(keyword);
-            while (await reader.ReadAsync())
+            var ds = await _gateway.Search(keyword);
+            if (ds.Tables.Count > 0)
             {
-                list.Add(MapReaderToProduct(reader));
+                foreach (DataRow row in ds.Tables[0].Rows)
+                {
+                    list.Add(MapRowToProduct(row));
+                }
             }
 
             return list;
@@ -59,10 +66,13 @@ namespace CleanBrilliant.Domain.Control
         {
             var list = new List<Product>();
 
-            await using var reader = await _gateway.GetByCategory(categoryId);
-            while (await reader.ReadAsync())
+            var ds = await _gateway.GetByCategory(categoryId);
+            if (ds.Tables.Count > 0)
             {
-                list.Add(MapReaderToProduct(reader));
+                foreach (DataRow row in ds.Tables[0].Rows)
+                {
+                    list.Add(MapRowToProduct(row));
+                }
             }
 
             return list;
@@ -97,22 +107,25 @@ namespace CleanBrilliant.Domain.Control
         {
             var list = new List<ProductDTO>();
 
-            await using var reader = await _gateway.GetAll();
-            while (await reader.ReadAsync())
+            var ds = await _gateway.GetAll();
+            if (ds.Tables.Count > 0)
             {
-                list.Add(new ProductDTO
+                foreach (DataRow row in ds.Tables[0].Rows)
                 {
-                    Id = reader.GetInt32(reader.GetOrdinal("product_id")),
-                    Name = reader.GetString(reader.GetOrdinal("name")),
-                    Description = reader.GetString(reader.GetOrdinal("description")),
-                    CategoryId = reader.GetInt32(reader.GetOrdinal("category_id")),
-                    Volume = reader.GetDecimal(reader.GetOrdinal("volume")),
-                    Weight = reader.GetInt32(reader.GetOrdinal("weight")),
-                    Ingredients = reader.GetString(reader.GetOrdinal("ingredients")),
-                    UnitCost = reader.GetDecimal(reader.GetOrdinal("unit_cost")),
-                    SellPrice = reader.GetDecimal(reader.GetOrdinal("sell_price"))
-                    // ToxicPercentage = reader.GetFloat(reader.GetOrdinal("toxic_percentage"))
-                });
+                    list.Add(new ProductDTO
+                    {
+                        Id = Convert.ToInt32(row["product_id"]),
+                        Name = row["name"].ToString() ?? string.Empty,
+                        Description = row["description"].ToString() ?? string.Empty,
+                        CategoryId = Convert.ToInt32(row["category_id"]),
+                        Volume = Convert.ToDecimal(row["volume"]),
+                        Weight = Convert.ToInt32(row["weight"]),
+                        Ingredients = row["ingredients"].ToString() ?? string.Empty,
+                        UnitCost = Convert.ToDecimal(row["unit_cost"]),
+                        SellPrice = Convert.ToDecimal(row["sell_price"])
+                        // ToxicPercentage = Convert.ToSingle(row["toxic_percentage"])
+                    });
+                }
             }
 
             return list;
@@ -132,20 +145,20 @@ namespace CleanBrilliant.Domain.Control
         //         throw new InvalidOperationException($"Failed to update toxic percentage for product {productId}");
         // }
 
-        // Helper method to map reader to Product entity
-        private Product MapReaderToProduct(Npgsql.NpgsqlDataReader reader)
+        // Helper method to map DataRow to Product entity
+        private Product MapRowToProduct(DataRow row)
         {
             return new Product(
-                productId: reader.GetInt32(reader.GetOrdinal("product_id")),
-                name: reader.GetString(reader.GetOrdinal("name")),
-                description: reader.GetString(reader.GetOrdinal("description")),
-                categoryId: reader.GetInt32(reader.GetOrdinal("category_id")),
-                volume: reader.GetDecimal(reader.GetOrdinal("volume")),
-                weight: reader.GetInt32(reader.GetOrdinal("weight")),
-                ingredients: reader.GetString(reader.GetOrdinal("ingredients")),
-                unitCost: reader.GetDecimal(reader.GetOrdinal("unit_cost")),
-                sellPrice: reader.GetDecimal(reader.GetOrdinal("sell_price"))
-                // toxicPercentage: reader.GetFloat(reader.GetOrdinal("toxic_percentage"))
+                productId: Convert.ToInt32(row["product_id"]),
+                name: row["name"].ToString() ?? string.Empty,
+                description: row["description"].ToString() ?? string.Empty,
+                categoryId: Convert.ToInt32(row["category_id"]),
+                volume: Convert.ToDecimal(row["volume"]),
+                weight: Convert.ToInt32(row["weight"]),
+                ingredients: row["ingredients"].ToString() ?? string.Empty,
+                unitCost: Convert.ToDecimal(row["unit_cost"]),
+                sellPrice: Convert.ToDecimal(row["sell_price"])
+                // toxicPercentage: Convert.ToSingle(row["toxic_percentage"])
             );
         }
     }

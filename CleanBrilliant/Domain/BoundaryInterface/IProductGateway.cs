@@ -1,14 +1,14 @@
 using CleanBrilliant.Domain.Entity;
-using Npgsql;
+using System.Data;
 
 namespace CleanBrilliant.Domain.BoundaryInterface
 {
     public interface IProductGateway
     {
-        Task<NpgsqlDataReader> GetAll();
-        Task<NpgsqlDataReader> GetById(int productId);
-        Task<NpgsqlDataReader> GetByCategory(int categoryId);
-        Task<NpgsqlDataReader> Search(string keyword);
+        Task<DataSet> GetAll();
+        Task<DataSet> GetById(int productId);
+        Task<DataSet> GetByCategory(int categoryId);
+        Task<DataSet> Search(string keyword);
 
         Task<int> Create(Product product);
         Task<bool> Update(Product product);
