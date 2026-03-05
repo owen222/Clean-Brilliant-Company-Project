@@ -30,10 +30,12 @@ builder.Services
 builder.Services.AddScoped<CategoryManager>();
 builder.Services.AddScoped<ProductManager>();
 builder.Services.AddScoped<RestockManager>();
+builder.Services.AddScoped<StockManager>();
 
 builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
 builder.Services.AddScoped<IProductGateway, ProductGateway>();
 builder.Services.AddScoped<IRestockGateway, RestockGateway>();
+builder.Services.AddScoped<IStockMapper, StockMapper>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
