@@ -24,6 +24,7 @@ namespace CleanBrilliant.Domain.Entity
         
         public void SetLowStockThreshold(int lowStockThreshold) => LowStockThreshold = lowStockThreshold;
         public void SetBatches(List<ProductBatch> batches) => _batches = batches ?? new List<ProductBatch>();
+        public void SetDefects(List<DefectItem> defectItems) => _defectItems = defectItems ?? new List<DefectItem>();
 
 
 
@@ -32,9 +33,7 @@ namespace CleanBrilliant.Domain.Entity
 
         public int GetCurrentQuantity()
         {
-            int totalQuantity = _batches.Sum(b => b.GetQuantity());
-            int totalDefects = _defectItems.Count;
-            return totalQuantity - totalDefects;
+            return _batches.Sum(b => b.GetQuantity());
         }
     }
 }
