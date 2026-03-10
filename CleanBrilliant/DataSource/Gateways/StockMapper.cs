@@ -18,37 +18,19 @@ namespace CleanBrilliant.Data.Gateways
         public async Task<DataSet> GetAll()
         {
             const string sql = @"
-                SELECT product_id, low_stock_threshold
-                FROM stock_threshold
+                SELECT * FROM stock_threshold
                 ORDER BY product_id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
-
-            await using var cmd = new NpgsqlCommand(sql, conn);
-            var adapter = new NpgsqlDataAdapter(cmd);
-            var ds = new DataSet();
-            adapter.Fill(ds);
-            return ds;
+            return await FillDataSet(sql);
         }
 
         public async Task<DataSet> GetByProductId(int productId)
         {
             const string sql = @"
-                SELECT product_id, low_stock_threshold
-                FROM stock_threshold
+                SELECT * FROM stock_threshold
                 WHERE product_id = @id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
-
-            await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id", productId);
-            
-            var adapter = new NpgsqlDataAdapter(cmd);
-            var ds = new DataSet();
-            adapter.Fill(ds);
-            return ds;
+            return await FillDataSet(sql, ("id", productId));
         }
 
         public async Task<bool> Insert(int productId, int lowStockThreshold)
@@ -57,15 +39,9 @@ namespace CleanBrilliant.Data.Gateways
                 INSERT INTO stock_threshold (product_id, low_stock_threshold)
                 VALUES (@id, @threshold);";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
-
-            await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id", productId);
-            cmd.Parameters.AddWithValue("threshold", lowStockThreshold);
-
-            var affected = await cmd.ExecuteNonQueryAsync();
-            return affected == 1;
+            return await ExecuteNonQuery(sql,
+                ("id", productId),
+                ("threshold", lowStockThreshold));
         }
 
         public async Task<bool> UpdateThreshold(int productId, int lowStockThreshold)
@@ -75,15 +51,9 @@ namespace CleanBrilliant.Data.Gateways
                 SET low_stock_threshold = @threshold
                 WHERE product_id = @id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
-
-            await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id", productId);
-            cmd.Parameters.AddWithValue("threshold", lowStockThreshold);
-
-            var affected = await cmd.ExecuteNonQueryAsync();
-            return affected == 1;
+             return await ExecuteNonQuery(sql,
+                ("id", productId),
+                ("threshold", lowStockThreshold));
         }
 
         public async Task<bool> Delete(int productId)
@@ -92,25 +62,34 @@ namespace CleanBrilliant.Data.Gateways
                 DELETE FROM stock_threshold
                 WHERE product_id = @id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
-
-            await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id", productId);
-
-            var affected = await cmd.ExecuteNonQueryAsync();
-            return affected == 1;
+            return await ExecuteNonQuery(sql, ("id", productId));
         }
 
 
 
 
-
+        public async Task<DataSet> GetAllBatches()
+        {
+            const string sql = @"
+                SELECT * FROM product_batch
+                ORDER BY product_id, received_date ASC, expiry_date ASC;";
+            return await FillDataSet(sql);
+        }
 
         public async Task<DataSet> GetBatchesByProductId(int productId)
         {
-            const string sql = "SELECT * FROM product_batch WHERE product_id = @id ORDER BY received_date ASC;";
+            const string sql = @"
+                SELECT * FROM product_batch 
+                WHERE product_id = @id ORDER BY received_date ASC;";
             return await FillDataSet(sql, ("id", productId));
+        }
+
+        public async Task<DataSet> GetBatchById(int serialBatchId)
+        {
+            const string sql = @"
+                SELECT * FROM product_batch
+                WHERE serial_batch_id = @id;";
+            return await FillDataSet(sql, ("id", serialBatchId));
         }
 
         public async Task<int> InsertBatch(int productId, DateTime manufacturingDate, DateTime expiryDate, DateTime receivedDate, int quantity)
@@ -122,6 +101,7 @@ namespace CleanBrilliant.Data.Gateways
 
             await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
+            
             await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("id", productId);
             cmd.Parameters.AddWithValue("mfg", manufacturingDate);
@@ -133,25 +113,51 @@ namespace CleanBrilliant.Data.Gateways
             return Convert.ToInt32(result);
         }
 
-        public async Task<bool> UpdateBatch(int serialBatchId, int quantity)
+       public async Task<bool> UpdateBatch(int serialBatchId, DateTime manufacturingDate, DateTime expiryDate, DateTime receivedDate, int quantity)
         {
-            const string sql = "UPDATE product_batch SET quantity = @qty WHERE serial_batch_id = @id;";
-            return await ExecuteNonQuery(sql, ("id", serialBatchId), ("qty", quantity));
+            const string sql = @"
+                UPDATE product_batch
+                SET manufacturing_date = @mfg,
+                    expiry_date = @exp,
+                    received_date = @rec,
+                    quantity = @qty
+                WHERE serial_batch_id = @id;";
+
+            return await ExecuteNonQuery(sql,
+                ("id", serialBatchId),
+                ("mfg", manufacturingDate),
+                ("exp", expiryDate),
+                ("rec", receivedDate),
+                ("qty", quantity));
         }
 
         public async Task<bool> DeleteBatch(int serialBatchId)
         {
-            const string sql = "DELETE FROM product_batch WHERE serial_batch_id = @id;";
+            const string sql = @"
+                DELETE FROM product_batch 
+                WHERE serial_batch_id = @id;";
+
             return await ExecuteNonQuery(sql, ("id", serialBatchId));
         }
 
 
 
 
+        public async Task<DataSet> GetAllDefects()
+        {
+            const string sql = @"
+                SELECT * FROM defect_item
+                ORDER BY product_id, product_batch_id;";
+
+            return await FillDataSet(sql);
+        }
 
         public async Task<DataSet> GetDefectsByProductId(int productId)
         {
-            const string sql = "SELECT * FROM defect_item WHERE product_id = @id;";
+            const string sql = @"
+                SELECT * FROM defect_item 
+                WHERE product_id = @id;";
+
             return await FillDataSet(sql, ("id", productId));
         }
 
@@ -161,9 +167,11 @@ namespace CleanBrilliant.Data.Gateways
                 INSERT INTO defect_item (product_id, product_batch_id, repricing)
                 VALUES (@pid, @bid, @price);";
             
-            return await ExecuteNonQuery(sql, ("pid", productId), ("bid", batchId), ("price", repricing));
+            return await ExecuteNonQuery(sql,
+                ("pid", productId),
+                ("bid", batchId),
+                ("price", repricing));
         }
-
 
 
 
@@ -187,9 +195,9 @@ namespace CleanBrilliant.Data.Gateways
         {
             await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
+
             await using var cmd = new NpgsqlCommand(sql, conn);
-            
-            foreach (var p in parameters) 
+            foreach (var p in parameters)
             {
                 cmd.Parameters.AddWithValue(p.name, p.value ?? DBNull.Value);
             }

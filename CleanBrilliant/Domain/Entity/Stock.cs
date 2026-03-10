@@ -27,8 +27,6 @@ namespace CleanBrilliant.Domain.Entity
         public void SetDefects(List<DefectItem> defectItems) => _defectItems = defectItems ?? new List<DefectItem>();
 
 
-
-
         public bool IsLowStock() => GetCurrentQuantity() <= LowStockThreshold;
 
         public int GetCurrentQuantity()
