@@ -14,12 +14,17 @@ namespace CleanBrilliant.Domain.BoundaryInterface
         Task<bool> Delete(int productId);
 
 
-        // Batch & Defect Methods
+        // Batch Methods
+        Task<DataSet> GetAllBatches();
         Task<DataSet> GetBatchesByProductId(int productId);
+        Task<DataSet> GetBatchById(int serialBatchId);
         Task<int> InsertBatch(int productId, DateTime manufacturingDate, DateTime expiryDate, DateTime receivedDate, int quantity);
-        Task<bool> UpdateBatch(int serialBatchId, int quantity);
+        Task<bool> UpdateBatch(int productId, DateTime manufacturingDate, DateTime expiryDate, DateTime receivedDate, int quantity);
         Task<bool> DeleteBatch(int serialBatchId);
 
+
+        // Defect Methods
+        Task<DataSet> GetAllDefects();
         Task<DataSet> GetDefectsByProductId(int productId);
         Task<bool> InsertDefect(int productId, int batchId, decimal repricing);
     }

@@ -16,12 +16,14 @@ namespace CleanBrilliant.Domain.Entity
         }
 
         // Domain behaviours
-        public int GetIngredientId() => SerialNumberID;
-        public string GetName() => ProductID.ToString();
-        public int GetVolume() => ProductBatchID;
+        public int GetSerialNumberID() => SerialNumberID;
+        public int GetProductID() => ProductID;
+        public int GetProductBatchID() => ProductBatchID;
+        public decimal GetRepricing() => Repricing;
         
-        public void SetIngredientId(int ingredientId) => SerialNumberID = ingredientId;
-        public void SetName(string name) => ProductID = int.Parse(name);
-        public void SetVolume(int volume) => ProductBatchID = volume;
+        public void SetSerialNumberID(int serialNumberID) => SerialNumberID = serialNumberID;
+        public void SetProductID(int productID) => ProductID = productID;
+        public void SetProductBatchID(int batchID) => ProductBatchID = batchID;
+        public void SetRepricing(decimal repricing) =>Repricing = repricing;
     }
 }
