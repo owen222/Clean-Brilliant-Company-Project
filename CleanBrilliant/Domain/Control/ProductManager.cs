@@ -81,13 +81,32 @@ namespace CleanBrilliant.Domain.Control
         // + createProduct(product: Product): Int
         public Task<int> CreateProduct(Product product)
         {
-            return _gateway.Create(product);
+            return _gateway.Create(
+                product.Name,
+                product.Description,
+                product.CategoryId,
+                product.Volume,
+                product.Weight,
+                product.Ingredients,
+                product.UnitCost,
+                product.SellPrice
+            );
         }
 
         // + updateProduct(product: Product): void
         public async Task UpdateProduct(Product product)
         {
-            var success = await _gateway.Update(product);
+            var success = await _gateway.Update(
+                product.ProductId,
+                product.Name,
+                product.Description,
+                product.CategoryId,
+                product.Volume,
+                product.Weight,
+                product.Ingredients,
+                product.UnitCost,
+                product.SellPrice
+            );
             if (!success)
                 throw new InvalidOperationException($"Failed to update product {product.ProductId}");
         }
