@@ -1,0 +1,465 @@
+﻿@{
+    ViewData["Title"] = "Restock Management";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Restock Management</h1>
+            <p class="text-muted mb-0">Manage restock orders and record inbound stock receipts.</p>
+        </div>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <ul class="nav nav-tabs mb-4" id="restockTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="orders-tab" data-bs-toggle="tab" data-bs-target="#orders-pane" type="button" role="tab">
+                Restock Orders
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="inbound-tab" data-bs-toggle="tab" data-bs-target="#inbound-pane" type="button" role="tab">
+                Inbound Stock
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="restockTabContent">
+
+        <!-- RESTOCK ORDERS TAB -->
+        <div class="tab-pane fade show active" id="orders-pane" role="tabpanel" aria-labelledby="orders-tab">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            Create Restock Order
+                        </div>
+                        <div class="card-body">
+                            <form id="createRestockForm">
+                                <div class="mb-3">
+                                    <label for="supplierId" class="form-label">Supplier ID</label>
+                                    <input id="supplierId" name="supplierId" type="number" min="1" class="form-control" placeholder="Enter supplier ID" required />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="productId" class="form-label">Product ID</label>
+                                    <input id="productId" name="productId" type="number" min="1" class="form-control" placeholder="Enter product ID" required />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="quantity" class="form-label">Quantity</label>
+                                    <input id="quantity" name="quantity" type="number" min="1" class="form-control" placeholder="Enter quantity" required />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="expectedDelivery" class="form-label">Expected Delivery Date</label>
+                                    <input id="expectedDelivery" name="expectedDelivery" type="date" class="form-control" required />
+                                </div>
+
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary">Create Order</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Restock Orders</span>
+                            <button id="refreshOrdersBtn" class="btn btn-sm btn-outline-primary" type="button">Refresh</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle" id="restockOrdersTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Order ID</th>
+                                            <th>Order Date</th>
+                                            <th>Expected Delivery</th>
+                                            <th>Status</th>
+                                            <th>Quantity</th>
+                                            <th>Supplier ID</th>
+                                            <th>Product ID</th>
+                                            <th style="width: 180px;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td colspan="8" class="text-muted">Loading restock orders...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- INBOUND STOCK TAB -->
+        <div class="tab-pane fade" id="inbound-pane" role="tabpanel" aria-labelledby="inbound-tab">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            Record Inbound Stock
+                        </div>
+                        <div class="card-body">
+                            <form id="recordInboundForm">
+                                <div class="mb-3">
+                                    <label for="restockOrderSelect" class="form-label">Submitted Restock Order</label>
+                                    <select id="restockOrderSelect" name="restockOrderId" class="form-select" required>
+                                        <option value="">Loading submitted orders...</option>
+                                    </select>
+                                    <div class="form-text">
+                                        Only restock orders with status <strong>SUBMITTED</strong> are shown.
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="sourcePostalCode" class="form-label">Source Postal Code</label>
+                                    <input id="sourcePostalCode" name="sourcePostalCode" type="text" class="form-control" placeholder="Enter source postal code" required />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="inboundQuantity" class="form-label">Quantity</label>
+                                    <input id="inboundQuantity" name="quantity" type="number" min="1" class="form-control" placeholder="Enter quantity received" required />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="expiryDate" class="form-label">Expiry Date</label>
+                                    <input id="expiryDate" name="expiryDate" type="date" class="form-control" required />
+                                </div>
+
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary">Record Inbound</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Inbound Receipts</span>
+                            <button id="refreshInboundBtn" class="btn btn-sm btn-outline-primary" type="button">Refresh</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle" id="inboundTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Restock Order ID</th>
+                                            <th>Supplier ID</th>
+                                            <th>Product ID</th>
+                                            <th>Source Postal Code</th>
+                                            <th>Quantity</th>
+                                            <th>Arrival Date</th>
+                                            <th>Expiry Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td colspan="7" class="text-muted">Loading inbound receipts...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const restockApiBase = "/api/restocks";
+        const inboundListUrl = "/api/restocks/inbound";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            wireEvents();
+            await loadAll();
+        });
+
+        function wireEvents() {
+            document.getElementById("createRestockForm").addEventListener("submit", createRestockOrder);
+            document.getElementById("recordInboundForm").addEventListener("submit", recordInboundStock);
+
+            document.getElementById("refreshOrdersBtn").addEventListener("click", async () => {
+                await loadRestockOrders();
+                await loadSubmittedRestockOrders();
+            });
+
+            document.getElementById("refreshInboundBtn").addEventListener("click", async () => {
+                await loadInboundReceipts();
+                await loadSubmittedRestockOrders();
+            });
+        }
+
+        async function loadAll() {
+            await Promise.all([
+                loadRestockOrders(),
+                loadInboundReceipts(),
+                loadSubmittedRestockOrders()
+            ]);
+        }
+
+        async function loadRestockOrders() {
+            const tbody = document.querySelector("#restockOrdersTable tbody");
+            tbody.innerHTML = `<tr><td colspan="8" class="text-muted">Loading restock orders...</td></tr>`;
+
+            try {
+                const response = await fetch(restockApiBase);
+                if (!response.ok) throw new Error(await response.text());
+
+                const data = await response.json();
+
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="text-muted">No restock orders found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = data.map(order => `
+                    <tr>
+                        <td>${order.restockOrderId}</td>
+                        <td>${formatDate(order.orderDate)}</td>
+                        <td>${formatDate(order.expectedDeliveryDate)}</td>
+                        <td>${renderStatusBadge(order.status)}</td>
+                        <td>${order.quantity}</td>
+                        <td>${order.supplierId}</td>
+                        <td>${order.productId}</td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap">
+                                ${order.status === "DRAFT"
+                                    ? `<button class="btn btn-sm btn-outline-primary" onclick="submitOrder(${order.restockOrderId})">Submit</button>`
+                                    : ``}
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteOrder(${order.restockOrderId})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-danger">Failed to load restock orders.</td></tr>`;
+                showAlert(error.message || "Failed to load restock orders.", "danger");
+            }
+        }
+
+        async function loadSubmittedRestockOrders() {
+            const select = document.getElementById("restockOrderSelect");
+
+            try {
+                const response = await fetch(restockApiBase);
+                if (!response.ok) throw new Error(await response.text());
+
+                const data = await response.json();
+                const submittedOrders = (data || []).filter(x => x.status === "SUBMITTED");
+
+                if (submittedOrders.length === 0) {
+                    select.innerHTML = `<option value="">No submitted restock orders available</option>`;
+                    return;
+                }
+
+                select.innerHTML = `
+                    <option value="">Select a submitted restock order</option>
+                    ${submittedOrders.map(order => `
+                        <option value="${order.restockOrderId}">
+                            Order #${order.restockOrderId} | Supplier ${order.supplierId} | Product ${order.productId} | Qty ${order.quantity}
+                        </option>
+                    `).join("")}
+                `;
+            } catch (error) {
+                select.innerHTML = `<option value="">Failed to load submitted orders</option>`;
+                showAlert(error.message || "Failed to load submitted restock orders.", "danger");
+            }
+        }
+
+        async function loadInboundReceipts() {
+            const tbody = document.querySelector("#inboundTable tbody");
+            tbody.innerHTML = `<tr><td colspan="7" class="text-muted">Loading inbound receipts...</td></tr>`;
+
+            try {
+                const response = await fetch(inboundListUrl);
+                if (!response.ok) throw new Error(await response.text());
+
+                const data = await response.json();
+
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-muted">No inbound receipts found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = data.map(inbound => `
+                    <tr>
+                        <td>${inbound.restockOrderId}</td>
+                        <td>${inbound.supplierId}</td>
+                        <td>${inbound.productId}</td>
+                        <td>${escapeHtml(inbound.sourcePostalCode)}</td>
+                        <td>${inbound.quantity}</td>
+                        <td>${formatDate(inbound.arrivalDate)}</td>
+                        <td>${formatDate(inbound.expiryDate)}</td>
+                    </tr>
+                `).join("");
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-danger">Failed to load inbound receipts.</td></tr>`;
+                showAlert(error.message || "Failed to load inbound receipts.", "danger");
+            }
+        }
+
+        async function createRestockOrder(event) {
+            event.preventDefault();
+
+            const payload = {
+                supplierId: parseInt(document.getElementById("supplierId").value),
+                productId: parseInt(document.getElementById("productId").value),
+                quantity: parseInt(document.getElementById("quantity").value),
+                expectedDelivery: document.getElementById("expectedDelivery").value
+            };
+
+            try {
+                const response = await fetch(`${restockApiBase}/create`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                document.getElementById("createRestockForm").reset();
+                showAlert("Restock order created successfully.", "success");
+
+                await loadRestockOrders();
+                await loadSubmittedRestockOrders();
+            } catch (error) {
+                showAlert(error.message || "Failed to create restock order.", "danger");
+            }
+        }
+
+        async function recordInboundStock(event) {
+            event.preventDefault();
+
+            const payload = {
+                restockOrderId: parseInt(document.getElementById("restockOrderSelect").value),
+                sourcePostalCode: document.getElementById("sourcePostalCode").value,
+                quantity: parseInt(document.getElementById("inboundQuantity").value),
+                expiryDate: document.getElementById("expiryDate").value
+            };
+
+            try {
+                const response = await fetch(`${restockApiBase}/inbound/record`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                document.getElementById("recordInboundForm").reset();
+                showAlert("Inbound stock recorded successfully.", "success");
+
+                await loadInboundReceipts();
+                await loadRestockOrders();
+                await loadSubmittedRestockOrders();
+            } catch (error) {
+                showAlert(error.message || "Failed to record inbound stock.", "danger");
+            }
+        }
+
+        async function submitOrder(restockOrderId) {
+            if (!confirm(`Submit restock order #${restockOrderId}?`)) return;
+
+            try {
+                const response = await fetch(`${restockApiBase}/submit/${restockOrderId}`, {
+                    method: "POST"
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert(`Restock order #${restockOrderId} submitted successfully.`, "success");
+
+                await loadRestockOrders();
+                await loadSubmittedRestockOrders();
+            } catch (error) {
+                showAlert(error.message || "Failed to submit restock order.", "danger");
+            }
+        }
+
+        async function deleteOrder(restockOrderId) {
+            if (!confirm(`Delete restock order #${restockOrderId}?`)) return;
+
+            try {
+                const response = await fetch(`${restockApiBase}/delete/${restockOrderId}`, {
+                    method: "DELETE"
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert(`Restock order #${restockOrderId} deleted successfully.`, "success");
+
+                await loadRestockOrders();
+                await loadSubmittedRestockOrders();
+            } catch (error) {
+                showAlert(error.message || "Failed to delete restock order.", "danger");
+            }
+        }
+
+        function renderStatusBadge(status) {
+            const normalized = (status || "").toUpperCase();
+
+            switch (normalized) {
+                case "PENDING":
+                    return `<span class="badge text-bg-warning">PENDING</span>`;
+                case "SUBMITTED":
+                    return `<span class="badge text-bg-primary">SUBMITTED</span>`;
+                case "FULFILLED":
+                    return `<span class="badge text-bg-success">FULFILLED</span>`;
+                case "CANCELLED":
+                    return `<span class="badge text-bg-danger">CANCELLED</span>`;
+                default:
+                    return `<span class="badge text-bg-secondary">${escapeHtml(normalized || "UNKNOWN")}</span>`;
+            }
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            clearTimeout(alert._timeoutId);
+            alert._timeoutId = setTimeout(() => {
+                alert.classList.add("d-none");
+            }, 4000);
+        }
+
+        function formatDate(value) {
+            if (!value) return "-";
+
+            const date = new Date(value);
+            if (!isNaN(date.getTime())) {
+                return date.toLocaleDateString();
+            }
+
+            return value;
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+    </script>
+}

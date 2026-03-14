@@ -1,25 +1,17 @@
 ﻿using CleanBrilliant.Domain.Entity;
+using System.Data;
 
 namespace CleanBrilliant.Domain.BoundaryInterface
 {
     public interface IRestockGateway
     {
-        // Restock Orders 
-        Task<IReadOnlyList<RestockOrder>> GetAllRestockOrdersAsync();
-        Task<RestockOrder?> GetRestockOrderByIdAsync(int restockOrderId);
-        Task<IReadOnlyList<RestockOrder>> GetRestockOrdersBySupplierAsync(int supplierId);
+        Task<DataSet> GetAllRestockOrders();
+        Task<DataSet> GetRestockOrderById(int restockOrderId);
+        Task<DataSet> GetRestockOrdersBySupplier(int supplierId);
 
-        Task<int> CreateRestockOrderAsync(RestockOrder order);
+        Task<int> CreateRestockOrder(RestockOrder order);
+        Task<bool> UpdateRestockOrderStatus(int restockOrderId, RestockOrderStatus status);
+        Task<bool> DeleteRestockOrder(int restockOrderId);
 
-        Task<bool> UpdateRestockOrderStatusAsync(int restockOrderId, RestockOrderStatus status);
-        Task<bool> DeleteRestockOrderAsync(int restockOrderId);
-
-        // Inbound Stock 
-        Task<int> CreateInboundStockAsync(InboundStock inbound);
-        Task<IReadOnlyList<InboundStock>> GetInboundStockBySupplierAsync(int supplierId);
-
-        // so RestockManager can compute timelines correctly
-        Task<IReadOnlyList<InboundStock>> GetInboundStockByRestockOrderIdAsync(int restockOrderId);
-        Task<IReadOnlyList<InboundStock>> GetInboundStockBySupplierAndProductAsync(int supplierId, int productId);
     }
 }

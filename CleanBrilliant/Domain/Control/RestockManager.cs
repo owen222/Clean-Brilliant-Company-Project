@@ -1,24 +1,29 @@
-﻿using CleanBrilliant.Domain.BoundaryInterface;
+﻿using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
 
 namespace CleanBrilliant.Domain.Control
 {
     public sealed class RestockManager
     {
-        private readonly IRestockGateway _gateway;
+        private readonly IRestockGateway _restock_gateway;
+        private readonly IInboundStockGateway _inbound_stock_gateway;
 
-        public RestockManager(IRestockGateway gateway)
+        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway)
         {
-            _gateway = gateway;
+            _restock_gateway = restock_gateway;
+            _inbound_stock_gateway = inbound_stock_gateway;
         }
 
-        // + viewRestockOrders(): List<RestockOrder>
         public async Task<IReadOnlyList<RestockOrder>> ViewRestockOrders()
         {
-            return await _gateway.GetAllRestockOrdersAsync();
+            var dataSet = await _restock_gateway.GetAllRestockOrders();
+            return MapRestockOrders(dataSet);
         }
 
-        // + createRestockOrder(supplierID: Int, productID: Int, qty: Int, DateOnly expectedDelivery): void
         public async Task CreateRestockOrder(int supplierID, int productID, int qty, DateOnly expectedDelivery)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -33,26 +38,31 @@ namespace CleanBrilliant.Domain.Control
                 status: RestockOrderStatus.DRAFT
             );
 
-            await _gateway.CreateRestockOrderAsync(order);
+            await _restock_gateway.CreateRestockOrder(order);
         }
 
-        // deleteRestockOrder(restockOrderID: Int): void
         public async Task DeleteRestockOrder(int restockOrderID)
         {
-            await _gateway.DeleteRestockOrderAsync(restockOrderID);
+            await _restock_gateway.DeleteRestockOrder(restockOrderID);
         }
 
-        // submitRestockOrder(restockOrderID: Int): void
         public async Task SubmitRestockOrder(int restockOrderID)
         {
-            await _gateway.UpdateRestockOrderStatusAsync(restockOrderID, RestockOrderStatus.SUBMITTED);
+            await _restock_gateway.UpdateRestockOrderStatus(restockOrderID, RestockOrderStatus.SUBMITTED);
         }
 
-        // recordInboundRecieipt(supplierID: Int, restockOrderID: Int, productID: Int, source: String, quantity: Int, expiry: Date)
+
+
+        // Inbound Stock Management
+
+        public async Task<IReadOnlyList<InboundStock>> ViewinboundReceipts()
+        {
+            var dataSet = await _inbound_stock_gateway.GetInboundStock();
+            return MapInboundStocks(dataSet);
+        }
+
         public async Task RecordInboundReceipt(
-            int supplierID,
             int restockOrderID,
-            int productID,
             string source,
             int quantity,
             DateOnly expiry
@@ -60,69 +70,162 @@ namespace CleanBrilliant.Domain.Control
         {
             var arrival = DateOnly.FromDateTime(DateTime.UtcNow);
 
+            var restockOrderDataSet = await _restock_gateway.GetRestockOrderById(restockOrderID);
+            var restockOrders = MapRestockOrders(restockOrderDataSet);
+
+            var restockOrder = restockOrders.FirstOrDefault();
+            if (restockOrder == null)
+            {
+                throw new InvalidOperationException($"Restock order {restockOrderID} not found.");
+            }
+
             var inbound = new InboundStock(
-                supplierId: supplierID,
+                supplierId: restockOrder.Get_SupplierId(),
                 restockOrderId: restockOrderID,
-                productId: productID,
+                productId: restockOrder.Get_ProductId(),
                 sourcePostalCode: source,
                 quantity: quantity,
                 arrivalDate: arrival,
                 expiryDate: expiry
             );
 
-            await _gateway.CreateInboundStockAsync(inbound);
+            await _inbound_stock_gateway.CreateInboundStock(inbound);
 
-            // Mark the order as delivered once inbound is recorded
-            await _gateway.UpdateRestockOrderStatusAsync(restockOrderID, RestockOrderStatus.FULFILLED);
+            var inboundDataSet = await _inbound_stock_gateway.GetInboundStockByRestockOrderId(restockOrderID);
+            var inboundStocks = MapInboundStocks(inboundDataSet);
+
+            var totalReceived = inboundStocks.Sum(x => x.Get_Quantity());
+
+            if (totalReceived >= restockOrder.Get_Quantity())
+            {
+                await _restock_gateway.UpdateRestockOrderStatus(
+                    restockOrderID,
+                    RestockOrderStatus.FULFILLED
+                );
+            }
         }
 
-        // getInBoundInformation(supplierID:int): List<Map<String, Int,Int>>
         public async Task<List<Dictionary<string, int>>> GetInBoundInformation(int supplierID)
         {
-            var inboundList = await _gateway.GetInboundStockBySupplierAsync(supplierID);
+            var dataSet = await _inbound_stock_gateway.GetInboundStockBySupplier(supplierID);
+            var inboundList = MapInboundStocks(dataSet);
 
             var result = inboundList
-                .GroupBy(x => x.ProductId)
+                .GroupBy(x => x.Get_ProductId())
                 .Select(g => new Dictionary<string, int>
                 {
                     { "ProductID", g.Key },
-                    { "Quantity", g.Sum(x => x.Quantity) }
+                    { "Quantity", g.Sum(x => x.Get_Quantity()) }
                 })
                 .ToList();
 
             return result;
         }
 
-        // +listSupplierDeliveryTimeline(supplierID: Int):List<Tuple<Int, DateOnly, DateOnly>>
-        // productId, expectedTime, actualTime
         public async Task<List<Tuple<int, DateOnly, DateOnly>>> ListSupplierDeliveryTimeline(int supplierID)
         {
-            var orders = await _gateway.GetRestockOrdersBySupplierAsync(supplierID);
+            var orderDataSet = await _restock_gateway.GetRestockOrdersBySupplier(supplierID);
+            var orders = MapRestockOrders(orderDataSet);
 
             var list = new List<Tuple<int, DateOnly, DateOnly>>();
 
             foreach (var order in orders)
             {
-                // expectedTime directly from entity (already DateOnly)
-                var expectedTime = order.ExpectedDeliveryDate;
+                var expectedTime = order.Get_ExpectedDeliveryDate();
 
-                // Get inbound for this restock order
-                var inboundForOrder =
-                    await _gateway.GetInboundStockByRestockOrderIdAsync(order.RestockOrderId);
+                var inboundDataSet =
+                    await _inbound_stock_gateway.GetInboundStockByRestockOrderId(order.Get_RestockOrderId());
 
-                // Earliest arrival date (if exists)
+                var inboundForOrder = MapInboundStocks(inboundDataSet);
+
                 var actualArrivalDate = inboundForOrder.Count == 0
                     ? DateOnly.MinValue
-                    : inboundForOrder.Min(x => x.ArrivalDate);
+                    : inboundForOrder.Min(x => x.Get_ArrivalDate());
 
                 list.Add(Tuple.Create(
-                    order.ProductId,
+                    order.Get_ProductId(),
                     expectedTime,
                     actualArrivalDate
                 ));
             }
 
             return list;
+        }
+
+
+        //Mapping functions to convert DataSet to domain entities
+        private List<RestockOrder> MapRestockOrders(DataSet dataSet)
+        {
+            var orders = new List<RestockOrder>();
+
+            if (dataSet == null || dataSet.Tables.Count == 0 || dataSet.Tables[0] == null)
+                return orders;
+
+            foreach (DataRow row in dataSet.Tables[0].Rows)
+            {
+                var statusText = row["status"]?.ToString() ?? RestockOrderStatus.DRAFT.ToString();
+
+                if (!Enum.TryParse(statusText, true, out RestockOrderStatus status))
+                {
+                    status = RestockOrderStatus.DRAFT;
+                }
+
+                var order = new RestockOrder(
+                    restockOrderId: Convert.ToInt32(row["restock_order_id"]),
+                    orderDate: ToDateOnly(row["order_date"]),
+                    expectedDeliveryDate: ToDateOnly(row["expected_delivery_date"]),
+                    productId: Convert.ToInt32(row["product_id"]),
+                    supplierId: Convert.ToInt32(row["supplier_id"]),
+                    quantity: Convert.ToInt32(row["quantity"]),
+                    status: status
+                );
+
+                orders.Add(order);
+            }
+
+            return orders;
+        }
+
+        private List<InboundStock> MapInboundStocks(DataSet dataSet)
+        {
+            var inboundStocks = new List<InboundStock>();
+
+            if (dataSet == null || dataSet.Tables.Count == 0 || dataSet.Tables[0] == null)
+                return inboundStocks;
+
+            foreach (DataRow row in dataSet.Tables[0].Rows)
+            {
+                var inbound = new InboundStock(
+                    restockOrderId: Convert.ToInt32(row["restock_order_id"]),
+                    productId: Convert.ToInt32(row["product_id"]),
+                    supplierId: Convert.ToInt32(row["supplier_id"]),
+                    quantity: Convert.ToInt32(row["quantity"]),
+                    sourcePostalCode: row["source_postal_code"]?.ToString() ?? string.Empty,
+                    expiryDate: ToDateOnly(row["expiry_date"]),
+                    arrivalDate: ToDateOnly(row["arrival_date"])
+                );
+
+                inboundStocks.Add(inbound);
+            }
+
+            return inboundStocks;
+        }
+
+        private static DateOnly ToDateOnly(object value)
+        {
+            if (value == null || value == DBNull.Value)
+                throw new InvalidOperationException("Date value is null.");
+
+            return value switch
+            {
+                DateOnly d => d,
+                DateTime dt => DateOnly.FromDateTime(dt),
+                string s when DateOnly.TryParse(s, out var d) => d,
+                string s when DateTime.TryParse(s, out var dt) => DateOnly.FromDateTime(dt),
+                _ => throw new InvalidCastException(
+                    $"Cannot convert value of type '{value.GetType()}' to DateOnly."
+                )
+            };
         }
     }
 }

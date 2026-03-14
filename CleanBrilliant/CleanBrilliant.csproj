@@ -8,6 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="DataSource\EF\Configurations\**" />
+    <Content Remove="DataSource\EF\Configurations\**" />
+    <EmbeddedResource Remove="DataSource\EF\Configurations\**" />
+    <None Remove="DataSource\EF\Configurations\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.3" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.3">
       <PrivateAssets>all</PrivateAssets>
