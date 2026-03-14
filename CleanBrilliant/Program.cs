@@ -1,4 +1,5 @@
 using CleanBrilliant.Data.Gateways;
+using CleanBrilliant.DataSource.Gateways;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.DomainInterface;
@@ -8,25 +9,11 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-var cs = builder.Configuration.GetConnectionString("DefaultConnection")!;
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection")
+    ));
 
-var dsb = new NpgsqlDataSourceBuilder(cs);
-dsb.MapEnum<RestockOrderStatus>("clean_brilliant_company.restock_order_status");
-var dataSource = dsb.Build();
-
-
-builder.Services.AddDbContext<AppDbContext>(opt =>
-    opt.UseNpgsql(dataSource)
-);
-
-//For Json display enums as their string version instead of int
-builder.Services
-    .AddControllersWithViews()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters
-            .Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
-    });
 
 builder.Services.AddScoped<CategoryManager>();
 builder.Services.AddScoped<ProductManager>();
@@ -37,6 +24,7 @@ builder.Services.AddScoped<SupplierManager>();
 builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
 builder.Services.AddScoped<IProductGateway, ProductGateway>();
 builder.Services.AddScoped<IRestockGateway, RestockGateway>();
+builder.Services.AddScoped<IInboundStockGateway, InboundStockGateway>();
 builder.Services.AddScoped<IStockMapper, StockMapper>();
 builder.Services.AddScoped<ISupplierGateway, SupplierGateway>();
 builder.Services.AddScoped<ISupplierQuery, SupplierManager>();
