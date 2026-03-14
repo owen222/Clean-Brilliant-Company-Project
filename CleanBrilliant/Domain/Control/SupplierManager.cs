@@ -1,0 +1,116 @@
+using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.DomainInterface;
+using CleanBrilliant.Domain.Entity;
+using System.Data;
+
+namespace CleanBrilliant.Domain.Control
+{
+    public class SupplierManager : ISupplierQuery
+    {
+        private readonly ISupplierGateway _gateway;
+
+        public SupplierManager(ISupplierGateway gateway)
+        {
+            _gateway = gateway;
+        }
+
+        // + listSuppliers(): List<Supplier>
+        public async Task<List<Supplier>> ListSuppliers()
+        {
+            var list = new List<Supplier>();
+
+            var ds = await _gateway.GetAll();
+            if (ds.Tables.Count > 0)
+            {
+                foreach (DataRow row in ds.Tables[0].Rows)
+                {
+                    list.Add(MapRowToSupplier(row));
+                }
+            }
+
+            return list;
+        }
+
+        // + getSupplierByID(supplierID: Int): Supplier?
+        public async Task<Supplier?> GetSupplierByID(int supplierID)
+        {
+            var ds = await _gateway.GetById(supplierID);
+
+            if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                return null;
+
+            return MapRowToSupplier(ds.Tables[0].Rows[0]);
+        }
+
+        // + searchSupplier(keyword: String): List<Supplier>
+        public async Task<List<Supplier>> SearchSupplier(string keyword)
+        {
+            var list = new List<Supplier>();
+
+            var ds = await _gateway.Search(keyword);
+            if (ds.Tables.Count > 0)
+            {
+                foreach (DataRow row in ds.Tables[0].Rows)
+                {
+                    list.Add(MapRowToSupplier(row));
+                }
+            }
+
+            return list;
+        }
+
+        // + createSupplier(...): Int
+        public Task<int> CreateSupplier(string name, string contactInfo, string countryCode, string postalCode, SupplierCategory category)
+        {
+            return _gateway.Create(name, contactInfo, countryCode, postalCode, category.ToPostgresString());
+        }
+
+        // + updateSupplier(...): Boolean
+        public Task<bool> UpdateSupplier(int supplierID, string name, string contactInfo, string countryCode, string postalCode, SupplierCategory category)
+        {
+            return _gateway.Update(supplierID, name, contactInfo, countryCode, postalCode, category.ToPostgresString());
+        }
+
+        // + removeSupplier(supplierID: Int): Boolean
+        public Task<bool> RemoveSupplier(int supplierID)
+        {
+            return _gateway.Delete(supplierID);
+        }
+
+        // + getCountryCode(supplierID: Int): String?
+        public async Task<string?> GetCountryCode(int supplierID)
+        {
+            var supplier = await GetSupplierByID(supplierID);
+            return supplier?.CountryCode;
+        }
+
+        // + getPostalCode(supplierID: Int): String?
+        public async Task<string?> GetPostalCode(int supplierID)
+        {
+            var supplier = await GetSupplierByID(supplierID);
+            return supplier?.PostalCode;
+        }
+
+        // + supplierExists(supplierID: Int): Boolean
+        public Task<bool> SupplierExists(int supplierID)
+        {
+            return _gateway.Exists(supplierID);
+        }
+
+        // Helper method to map DataRow to Supplier entity
+        private Supplier MapRowToSupplier(DataRow row)
+        {
+            var categoryString = row["category"].ToString() ?? string.Empty;
+            var category = SupplierCategoryExtensions.ParseSupplierCategory(categoryString);
+
+            return new Supplier(
+                supplierID: Convert.ToInt32(row["supplier_id"]),
+                name: row["name"].ToString() ?? string.Empty,
+                contactInfo: row["contact_info"].ToString() ?? string.Empty,
+                countryCode: row["country_code"].ToString() ?? string.Empty,
+                postalCode: row["postal_code"].ToString() ?? string.Empty,
+                category: category
+            );
+        }
+    }
+}

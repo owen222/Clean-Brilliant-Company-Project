@@ -1,6 +1,7 @@
 using CleanBrilliant.Data.Gateways;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Control;
+using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
@@ -31,11 +32,17 @@ builder.Services.AddScoped<CategoryManager>();
 builder.Services.AddScoped<ProductManager>();
 builder.Services.AddScoped<RestockManager>();
 builder.Services.AddScoped<StockManager>();
+builder.Services.AddScoped<SupplierManager>();
 
 builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
 builder.Services.AddScoped<IProductGateway, ProductGateway>();
 builder.Services.AddScoped<IRestockGateway, RestockGateway>();
 builder.Services.AddScoped<IStockMapper, StockMapper>();
+builder.Services.AddScoped<ISupplierGateway, SupplierGateway>();
+builder.Services.AddScoped<ISupplierQuery, SupplierManager>();
+builder.Services.AddScoped<ISupplierProductGateway, SupplierProductGateway>();
+builder.Services.AddScoped<ISupplierProductQuery, SupplierProductManager>();
+builder.Services.AddScoped<SupplierProductManager>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
