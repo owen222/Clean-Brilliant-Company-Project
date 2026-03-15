@@ -1,0 +1,421 @@
+@{
+    ViewData["Title"] = "Product Management";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Product Management</h1>
+            <p class="text-muted mb-0">View all products and perform create, update, and delete operations.</p>
+        </div>
+        <button id="refreshProductsBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">Create Product</div>
+                <div class="card-body">
+                    <form id="createProductForm">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Name</label>
+                            <input id="name" name="name" class="form-control" maxlength="120" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea id="description" name="description" class="form-control" rows="2" maxlength="500"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="categoryId" class="form-label">Category ID</label>
+                            <input id="categoryId" name="categoryId" type="number" min="1" class="form-control" required />
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col">
+                                <label for="volume" class="form-label">Volume</label>
+                                <input id="volume" name="volume" type="number" min="0" step="0.01" class="form-control" required />
+                            </div>
+                            <div class="col">
+                                <label for="weight" class="form-label">Weight</label>
+                                <input id="weight" name="weight" type="number" min="0" class="form-control" required />
+                            </div>
+                        </div>
+
+                        <div class="mb-3 mt-3">
+                            <label for="ingredients" class="form-label">Ingredients</label>
+                            <textarea id="ingredients" name="ingredients" class="form-control" rows="2" maxlength="1000"></textarea>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col">
+                                <label for="unitCost" class="form-label">Unit Cost</label>
+                                <input id="unitCost" name="unitCost" type="number" min="0" step="0.01" class="form-control" required />
+                            </div>
+                            <div class="col">
+                                <label for="sellPrice" class="form-label">Sell Price</label>
+                                <input id="sellPrice" name="sellPrice" type="number" min="0" step="0.01" class="form-control" required />
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Create Product</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">Products</div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="productsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Category</th>
+                                    <th>Volume</th>
+                                    <th>Weight</th>
+                                    <th>Unit Cost</th>
+                                    <th>Sell Price</th>
+                                    <th style="width: 170px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="8" class="text-muted">Loading products...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editProductModal" tabindex="-1" aria-labelledby="editProductModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editProductModalLabel">Edit Product</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editProductForm">
+                    <input id="editProductId" type="hidden" />
+
+                    <div class="mb-3">
+                        <label for="editName" class="form-label">Name</label>
+                        <input id="editName" class="form-control" maxlength="120" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editDescription" class="form-label">Description</label>
+                        <textarea id="editDescription" class="form-control" rows="2" maxlength="500"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editCategoryId" class="form-label">Category ID</label>
+                        <input id="editCategoryId" type="number" min="1" class="form-control" required />
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col">
+                            <label for="editVolume" class="form-label">Volume</label>
+                            <input id="editVolume" type="number" min="0" step="0.01" class="form-control" required />
+                        </div>
+                        <div class="col">
+                            <label for="editWeight" class="form-label">Weight</label>
+                            <input id="editWeight" type="number" min="0" class="form-control" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-3">
+                        <label for="editIngredients" class="form-label">Ingredients</label>
+                        <textarea id="editIngredients" class="form-control" rows="2" maxlength="1000"></textarea>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col">
+                            <label for="editUnitCost" class="form-label">Unit Cost</label>
+                            <input id="editUnitCost" type="number" min="0" step="0.01" class="form-control" required />
+                        </div>
+                        <div class="col">
+                            <label for="editSellPrice" class="form-label">Sell Price</label>
+                            <input id="editSellPrice" type="number" min="0" step="0.01" class="form-control" required />
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="saveProductChangesBtn" class="btn btn-primary">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const productApiBase = "/api/products";
+        let editProductModal;
+        const productCache = new Map();
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            editProductModal = new bootstrap.Modal(document.getElementById("editProductModal"));
+
+            wireEvents();
+            await loadProducts();
+        });
+
+        function wireEvents() {
+            document.getElementById("createProductForm").addEventListener("submit", createProduct);
+            document.getElementById("refreshProductsBtn").addEventListener("click", loadProducts);
+            document.getElementById("saveProductChangesBtn").addEventListener("click", saveProductChanges);
+        }
+
+        async function loadProducts() {
+            const tbody = document.querySelector("#productsTable tbody");
+            tbody.innerHTML = `<tr><td colspan="8" class="text-muted">Loading products...</td></tr>`;
+
+            try {
+                const response = await fetch(productApiBase);
+                if (!response.ok) throw new Error(await response.text());
+
+                const products = await response.json();
+                productCache.clear();
+                (products || []).forEach(p => productCache.set(Number.parseInt(p.id, 10), p));
+
+                if (!products || products.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="text-muted">No products found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = products.map(p => `
+                    <tr>
+                        <td>${p.id}</td>
+                        <td>
+                            <div class="fw-semibold">${escapeHtml(p.name)}</div>
+                            <div class="small text-muted">${escapeHtml(p.description || "-")}</div>
+                        </td>
+                        <td>${p.categoryId}</td>
+                        <td>${formatDecimal(p.volume)}</td>
+                        <td>${p.weight}</td>
+                        <td>${formatCurrency(p.unitCost)}</td>
+                        <td>${formatCurrency(p.sellPrice)}</td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="openEditModalById(${p.id})">Edit</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteProduct(${p.id})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-danger">Failed to load products.</td></tr>`;
+                showAlert(error.message || "Failed to load products.", "danger");
+            }
+        }
+
+        async function createProduct(event) {
+            event.preventDefault();
+
+            const payload = collectCreatePayload();
+            if (!payload) return;
+
+            try {
+                const response = await fetch(productApiBase, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                document.getElementById("createProductForm").reset();
+                showAlert("Product created successfully.", "success");
+                await loadProducts();
+            } catch (error) {
+                showAlert(error.message || "Failed to create product.", "danger");
+            }
+        }
+
+        function openEditModal(product) {
+            document.getElementById("editProductId").value = product.id;
+            document.getElementById("editName").value = product.name || "";
+            document.getElementById("editDescription").value = product.description || "";
+            document.getElementById("editCategoryId").value = product.categoryId;
+            document.getElementById("editVolume").value = product.volume;
+            document.getElementById("editWeight").value = product.weight;
+            document.getElementById("editIngredients").value = product.ingredients || "";
+            document.getElementById("editUnitCost").value = product.unitCost;
+            document.getElementById("editSellPrice").value = product.sellPrice;
+
+            editProductModal.show();
+        }
+
+        function openEditModalById(productId) {
+            const parsedId = Number.parseInt(productId, 10);
+            if (!productCache.has(parsedId)) {
+                showAlert(`Product #${productId} could not be loaded.`, "danger");
+                return;
+            }
+
+            openEditModal(productCache.get(parsedId));
+        }
+
+        async function saveProductChanges() {
+            const id = Number.parseInt(document.getElementById("editProductId").value, 10);
+            const payload = collectEditPayload();
+            if (!payload) return;
+
+            try {
+                const response = await fetch(`${productApiBase}/${id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                editProductModal.hide();
+                showAlert("Product updated successfully.", "success");
+                await loadProducts();
+            } catch (error) {
+                showAlert(error.message || "Failed to update product.", "danger");
+            }
+        }
+
+        async function deleteProduct(productId) {
+            if (!confirm(`Delete product #${productId}?`)) return;
+
+            try {
+                const response = await fetch(`${productApiBase}/${productId}`, {
+                    method: "DELETE"
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert(`Product #${productId} deleted successfully.`, "success");
+                await loadProducts();
+            } catch (error) {
+                showAlert(error.message || "Failed to delete product.", "danger");
+            }
+        }
+
+        function collectCreatePayload() {
+            return buildPayload({
+                name: document.getElementById("name").value,
+                description: document.getElementById("description").value,
+                categoryId: document.getElementById("categoryId").value,
+                volume: document.getElementById("volume").value,
+                weight: document.getElementById("weight").value,
+                ingredients: document.getElementById("ingredients").value,
+                unitCost: document.getElementById("unitCost").value,
+                sellPrice: document.getElementById("sellPrice").value
+            });
+        }
+
+        function collectEditPayload() {
+            return buildPayload({
+                name: document.getElementById("editName").value,
+                description: document.getElementById("editDescription").value,
+                categoryId: document.getElementById("editCategoryId").value,
+                volume: document.getElementById("editVolume").value,
+                weight: document.getElementById("editWeight").value,
+                ingredients: document.getElementById("editIngredients").value,
+                unitCost: document.getElementById("editUnitCost").value,
+                sellPrice: document.getElementById("editSellPrice").value
+            });
+        }
+
+        function buildPayload(source) {
+            const payload = {
+                name: (source.name || "").trim(),
+                description: (source.description || "").trim(),
+                categoryId: Number.parseInt(source.categoryId, 10),
+                volume: Number.parseFloat(source.volume),
+                weight: Number.parseInt(source.weight, 10),
+                ingredients: (source.ingredients || "").trim(),
+                unitCost: Number.parseFloat(source.unitCost),
+                sellPrice: Number.parseFloat(source.sellPrice)
+            };
+
+            if (!payload.name) {
+                showAlert("Name is required.", "warning");
+                return null;
+            }
+
+            if (!Number.isFinite(payload.categoryId) || payload.categoryId <= 0) {
+                showAlert("Category ID must be a positive number.", "warning");
+                return null;
+            }
+
+            if (!Number.isFinite(payload.volume) || payload.volume < 0) {
+                showAlert("Volume must be a valid number.", "warning");
+                return null;
+            }
+
+            if (!Number.isFinite(payload.weight) || payload.weight < 0) {
+                showAlert("Weight must be a valid number.", "warning");
+                return null;
+            }
+
+            if (!Number.isFinite(payload.unitCost) || payload.unitCost < 0) {
+                showAlert("Unit cost must be a valid number.", "warning");
+                return null;
+            }
+
+            if (!Number.isFinite(payload.sellPrice) || payload.sellPrice < 0) {
+                showAlert("Sell price must be a valid number.", "warning");
+                return null;
+            }
+
+            return payload;
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            clearTimeout(alert._timeoutId);
+            alert._timeoutId = setTimeout(() => {
+                alert.classList.add("d-none");
+            }, 4000);
+        }
+
+        function formatCurrency(value) {
+            const amount = Number.parseFloat(value);
+            if (!Number.isFinite(amount)) return "-";
+            return amount.toFixed(2);
+        }
+
+        function formatDecimal(value) {
+            const amount = Number.parseFloat(value);
+            if (!Number.isFinite(amount)) return "-";
+            return amount.toFixed(2);
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+    </script>
+}
