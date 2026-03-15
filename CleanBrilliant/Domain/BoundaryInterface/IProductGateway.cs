@@ -1,17 +1,18 @@
-using CleanBrilliant.Domain.Entity;
-using Npgsql;
+using System.Data;
 
 namespace CleanBrilliant.Domain.BoundaryInterface
 {
     public interface IProductGateway
     {
-        Task<NpgsqlDataReader> GetAll();
-        Task<NpgsqlDataReader> GetById(int productId);
-        Task<NpgsqlDataReader> GetByCategory(int categoryId);
-        Task<NpgsqlDataReader> Search(string keyword);
+        Task<DataSet> GetAll();
+        Task<DataSet> GetById(int productId);
+        Task<DataSet> GetByCategory(int categoryId);
+        Task<DataSet> Search(string keyword);
 
-        Task<int> Create(Product product);
-        Task<bool> Update(Product product);
+        Task<int> Create(string name, string description, int categoryId, decimal volume, 
+                         int weight, string ingredients, decimal unitCost, decimal sellPrice);
+        Task<bool> Update(int productId, string name, string description, int categoryId, 
+                          decimal volume, int weight, string ingredients, decimal unitCost, decimal sellPrice);
         // Task<bool> UpdateToxicPercentage(int productId, float toxicPercentage);
         Task<bool> Delete(int productId);
         Task<bool> Exists(int productId);

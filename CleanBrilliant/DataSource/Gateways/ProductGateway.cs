@@ -15,7 +15,7 @@ namespace CleanBrilliant.Data.Gateways
                 ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in appsettings.json");
         }
 
-        public async Task<NpgsqlDataReader> GetAll()
+        public async Task<DataSet> GetAll()
         {
             const string sql = @"
                 SELECT product_id, name, description, category_id, volume, weight, 
@@ -23,14 +23,17 @@ namespace CleanBrilliant.Data.Gateways
                 FROM product
                 ORDER BY product_id;";
 
-            var conn = new NpgsqlConnection(_connString);
+            await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
 
-            var cmd = new NpgsqlCommand(sql, conn);
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            var adapter = new NpgsqlDataAdapter(cmd);
+            var ds = new DataSet();
+            adapter.Fill(ds);
+            return ds;
         }
 
-        public async Task<NpgsqlDataReader> GetById(int productId)
+        public async Task<DataSet> GetById(int productId)
         {
             const string sql = @"
                 SELECT product_id, name, description, category_id, volume, weight, 
@@ -38,16 +41,19 @@ namespace CleanBrilliant.Data.Gateways
                 FROM product
                 WHERE product_id = @id;";
 
-            var conn = new NpgsqlConnection(_connString);
+            await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
 
-            var cmd = new NpgsqlCommand(sql, conn);
+            await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("id", productId);
 
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            var adapter = new NpgsqlDataAdapter(cmd);
+            var ds = new DataSet();
+            adapter.Fill(ds);
+            return ds;
         }
 
-        public async Task<NpgsqlDataReader> GetByCategory(int categoryId)
+        public async Task<DataSet> GetByCategory(int categoryId)
         {
             const string sql = @"
                 SELECT product_id, name, description, category_id, volume, weight, 
@@ -56,16 +62,19 @@ namespace CleanBrilliant.Data.Gateways
                 WHERE category_id = @categoryId
                 ORDER BY product_id;";
 
-            var conn = new NpgsqlConnection(_connString);
+            await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
 
-            var cmd = new NpgsqlCommand(sql, conn);
+            await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("categoryId", categoryId);
 
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            var adapter = new NpgsqlDataAdapter(cmd);
+            var ds = new DataSet();
+            adapter.Fill(ds);
+            return ds;
         }
 
-        public async Task<NpgsqlDataReader> Search(string keyword)
+        public async Task<DataSet> Search(string keyword)
         {
             const string sql = @"
                 SELECT product_id, name, description, category_id, volume, weight, 
@@ -76,16 +85,20 @@ namespace CleanBrilliant.Data.Gateways
                    OR ingredients ILIKE @keyword
                 ORDER BY product_id;";
 
-            var conn = new NpgsqlConnection(_connString);
+            await using var conn = new NpgsqlConnection(_connString);
             await conn.OpenAsync();
 
-            var cmd = new NpgsqlCommand(sql, conn);
+            await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("keyword", $"%{keyword}%");
 
-            return await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            var adapter = new NpgsqlDataAdapter(cmd);
+            var ds = new DataSet();
+            adapter.Fill(ds);
+            return ds;
         }
 
-        public async Task<int> Create(Product product)
+        public async Task<int> Create(string name, string description, int categoryId, decimal volume, 
+                                       int weight, string ingredients, decimal unitCost, decimal sellPrice)
         {
             const string sql = @"
                 INSERT INTO product (name, description, category_id, volume, weight, 
@@ -98,21 +111,22 @@ namespace CleanBrilliant.Data.Gateways
             await conn.OpenAsync();
 
             await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("name", product.Name);
-            cmd.Parameters.AddWithValue("description", product.Description);
-            cmd.Parameters.AddWithValue("categoryId", product.CategoryId);
-            cmd.Parameters.AddWithValue("volume", product.Volume);
-            cmd.Parameters.AddWithValue("weight", product.Weight);
-            cmd.Parameters.AddWithValue("ingredients", product.Ingredients);
-            cmd.Parameters.AddWithValue("unitCost", product.UnitCost);
-            cmd.Parameters.AddWithValue("sellPrice", product.SellPrice);
-            // cmd.Parameters.AddWithValue("toxicPercentage", product.ToxicPercentage);
+            cmd.Parameters.AddWithValue("name", name);
+            cmd.Parameters.AddWithValue("description", description);
+            cmd.Parameters.AddWithValue("categoryId", categoryId);
+            cmd.Parameters.AddWithValue("volume", volume);
+            cmd.Parameters.AddWithValue("weight", weight);
+            cmd.Parameters.AddWithValue("ingredients", ingredients);
+            cmd.Parameters.AddWithValue("unitCost", unitCost);
+            cmd.Parameters.AddWithValue("sellPrice", sellPrice);
+            // cmd.Parameters.AddWithValue("toxicPercentage", toxicPercentage);
 
             var result = await cmd.ExecuteScalarAsync();
             return result == null ? 0 : Convert.ToInt32(result);
         }
 
-        public async Task<bool> Update(Product product)
+        public async Task<bool> Update(int productId, string name, string description, int categoryId, 
+                                        decimal volume, int weight, string ingredients, decimal unitCost, decimal sellPrice)
         {
             const string sql = @"
                 UPDATE product
@@ -131,16 +145,16 @@ namespace CleanBrilliant.Data.Gateways
             await conn.OpenAsync();
 
             await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id", product.ProductId);
-            cmd.Parameters.AddWithValue("name", product.Name);
-            cmd.Parameters.AddWithValue("description", product.Description);
-            cmd.Parameters.AddWithValue("categoryId", product.CategoryId);
-            cmd.Parameters.AddWithValue("volume", product.Volume);
-            cmd.Parameters.AddWithValue("weight", product.Weight);
-            cmd.Parameters.AddWithValue("ingredients", product.Ingredients);
-            cmd.Parameters.AddWithValue("unitCost", product.UnitCost);
-            cmd.Parameters.AddWithValue("sellPrice", product.SellPrice);
-            // cmd.Parameters.AddWithValue("toxicPercentage", product.ToxicPercentage);
+            cmd.Parameters.AddWithValue("id", productId);
+            cmd.Parameters.AddWithValue("name", name);
+            cmd.Parameters.AddWithValue("description", description);
+            cmd.Parameters.AddWithValue("categoryId", categoryId);
+            cmd.Parameters.AddWithValue("volume", volume);
+            cmd.Parameters.AddWithValue("weight", weight);
+            cmd.Parameters.AddWithValue("ingredients", ingredients);
+            cmd.Parameters.AddWithValue("unitCost", unitCost);
+            cmd.Parameters.AddWithValue("sellPrice", sellPrice);
+            // cmd.Parameters.AddWithValue("toxicPercentage", toxicPercentage);
 
             var affected = await cmd.ExecuteNonQueryAsync();
             return affected == 1;
