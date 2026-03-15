@@ -1,0 +1,406 @@
+@{
+    ViewData["Title"] = "Supplier-Product Links";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Supplier-Product Links</h1>
+            <p class="text-muted mb-0">Manage which suppliers provide which products, along with lead time and unit cost.</p>
+        </div>
+        <button id="refreshLinksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <!-- CREATE FORM -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">Create Link</div>
+                <div class="card-body">
+                    <form id="createLinkForm">
+                        <div class="mb-3">
+                            <label for="supplierID" class="form-label">Supplier ID</label>
+                            <input id="supplierID" name="supplierID" type="number" min="1" class="form-control" placeholder="Enter supplier ID" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="productID" class="form-label">Product ID</label>
+                            <input id="productID" name="productID" type="number" min="1" class="form-control" placeholder="Enter product ID" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="leadTimeDays" class="form-label">Lead Time (days)</label>
+                            <input id="leadTimeDays" name="leadTimeDays" type="number" min="0" class="form-control" placeholder="e.g. 14" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="unitCost" class="form-label">Unit Cost</label>
+                            <input id="unitCost" name="unitCost" type="number" min="0" step="0.01" class="form-control" placeholder="e.g. 12.50" required />
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Create Link</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- LINKS TABLE -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">Supplier-Product Links</div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="linksTable">
+                            <thead>
+                                <tr>
+                                    <th>Link ID</th>
+                                    <th>Supplier ID</th>
+                                    <th>Product ID</th>
+                                    <th>Lead Time (days)</th>
+                                    <th>Unit Cost</th>
+                                    <th style="width: 170px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="6" class="text-muted">Loading links...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ANALYTICS SECTION -->
+    <div class="row g-4 mt-2">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">Average Lead Time Lookup</div>
+                <div class="card-body">
+                    <div class="input-group">
+                        <input id="avgProductId" type="number" min="1" class="form-control" placeholder="Product ID" />
+                        <button id="avgLeadTimeBtn" class="btn btn-outline-primary" type="button">Check</button>
+                    </div>
+                    <div id="avgLeadTimeResult" class="mt-2"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">Single Source Check</div>
+                <div class="card-body">
+                    <div class="input-group">
+                        <input id="ssProductId" type="number" min="1" class="form-control" placeholder="Product ID" />
+                        <button id="singleSourceBtn" class="btn btn-outline-primary" type="button">Check</button>
+                    </div>
+                    <div id="singleSourceResult" class="mt-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editLinkModal" tabindex="-1" aria-labelledby="editLinkModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editLinkModalLabel">Edit Supplier-Product Link</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editLinkForm">
+                    <input id="editLinkId" type="hidden" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Supplier ID</label>
+                        <input id="editLinkSupplierID" class="form-control" disabled />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Product ID</label>
+                        <input id="editLinkProductID" class="form-control" disabled />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editLeadTimeDays" class="form-label">Lead Time (days)</label>
+                        <input id="editLeadTimeDays" type="number" min="0" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editUnitCost" class="form-label">Unit Cost</label>
+                        <input id="editUnitCost" type="number" min="0" step="0.01" class="form-control" required />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="saveLinkChangesBtn" class="btn btn-primary">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const spApiBase = "/api/supplierproduct";
+        let editLinkModal;
+        const linkCache = new Map();
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            editLinkModal = new bootstrap.Modal(document.getElementById("editLinkModal"));
+
+            wireEvents();
+            await loadLinks();
+        });
+
+        function wireEvents() {
+            document.getElementById("createLinkForm").addEventListener("submit", createLink);
+            document.getElementById("refreshLinksBtn").addEventListener("click", loadLinks);
+            document.getElementById("saveLinkChangesBtn").addEventListener("click", saveLinkChanges);
+            document.getElementById("avgLeadTimeBtn").addEventListener("click", checkAvgLeadTime);
+            document.getElementById("singleSourceBtn").addEventListener("click", checkSingleSource);
+        }
+
+        // ── Load ────────────────────────────────────────────────────────
+        async function loadLinks() {
+            const tbody = document.querySelector("#linksTable tbody");
+            tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Loading links...</td></tr>`;
+
+            try {
+                const response = await fetch(spApiBase);
+                if (!response.ok) throw new Error(await response.text());
+
+                const links = await response.json();
+                linkCache.clear();
+                (links || []).forEach(l => linkCache.set(l.supplierProductID, l));
+
+                if (!links || links.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-muted">No links found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = links.map(l => `
+                    <tr>
+                        <td>${l.supplierProductID}</td>
+                        <td>${l.supplierID}</td>
+                        <td>${l.productID}</td>
+                        <td>${l.leadTimeDays}</td>
+                        <td>${formatCurrency(l.unitCost)}</td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="openEditModalById(${l.supplierProductID})">Edit</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteLink(${l.supplierProductID})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-danger">Failed to load links.</td></tr>`;
+                showAlert(error.message || "Failed to load supplier-product links.", "danger");
+            }
+        }
+
+        // ── Create ──────────────────────────────────────────────────────
+        async function createLink(event) {
+            event.preventDefault();
+
+            const payload = collectCreatePayload();
+            if (!payload) return;
+
+            try {
+                const response = await fetch(spApiBase, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const body = await response.json().catch(() => null);
+                    throw new Error(body?.message || "Failed to create link.");
+                }
+
+                document.getElementById("createLinkForm").reset();
+                showAlert("Supplier-product link created successfully.", "success");
+                await loadLinks();
+            } catch (error) {
+                showAlert(error.message || "Failed to create link.", "danger");
+            }
+        }
+
+        // ── Edit Modal ──────────────────────────────────────────────────
+        function openEditModal(link) {
+            document.getElementById("editLinkId").value = link.supplierProductID;
+            document.getElementById("editLinkSupplierID").value = link.supplierID;
+            document.getElementById("editLinkProductID").value = link.productID;
+            document.getElementById("editLeadTimeDays").value = link.leadTimeDays;
+            document.getElementById("editUnitCost").value = link.unitCost;
+
+            editLinkModal.show();
+        }
+
+        function openEditModalById(linkId) {
+            if (!linkCache.has(linkId)) {
+                showAlert(`Link #${linkId} could not be loaded.`, "danger");
+                return;
+            }
+            openEditModal(linkCache.get(linkId));
+        }
+
+        async function saveLinkChanges() {
+            const id = Number.parseInt(document.getElementById("editLinkId").value, 10);
+
+            const leadTimeDays = Number.parseInt(document.getElementById("editLeadTimeDays").value, 10);
+            const unitCost = Number.parseFloat(document.getElementById("editUnitCost").value);
+
+            if (!Number.isFinite(leadTimeDays) || leadTimeDays < 0) {
+                showAlert("Lead time must be a valid non-negative number.", "warning");
+                return;
+            }
+            if (!Number.isFinite(unitCost) || unitCost < 0) {
+                showAlert("Unit cost must be a valid non-negative number.", "warning");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${spApiBase}/${id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ leadTimeDays, unitCost })
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                editLinkModal.hide();
+                showAlert("Link updated successfully.", "success");
+                await loadLinks();
+            } catch (error) {
+                showAlert(error.message || "Failed to update link.", "danger");
+            }
+        }
+
+        // ── Delete ──────────────────────────────────────────────────────
+        async function deleteLink(linkId) {
+            if (!confirm(`Delete supplier-product link #${linkId}?`)) return;
+
+            try {
+                const response = await fetch(`${spApiBase}/${linkId}`, {
+                    method: "DELETE"
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert(`Link #${linkId} deleted successfully.`, "success");
+                await loadLinks();
+            } catch (error) {
+                showAlert(error.message || "Failed to delete link.", "danger");
+            }
+        }
+
+        // ── Analytics ───────────────────────────────────────────────────
+        async function checkAvgLeadTime() {
+            const productId = Number.parseInt(document.getElementById("avgProductId").value, 10);
+            const resultDiv = document.getElementById("avgLeadTimeResult");
+
+            if (!Number.isFinite(productId) || productId <= 0) {
+                resultDiv.innerHTML = `<span class="text-warning">Enter a valid Product ID.</span>`;
+                return;
+            }
+
+            try {
+                const response = await fetch(`${spApiBase}/avgLeadTime/${productId}`);
+                if (!response.ok) throw new Error(await response.text());
+
+                const data = await response.json();
+                resultDiv.innerHTML = `<span class="text-success fw-semibold">Average lead time for product #${productId}: <strong>${data.averageLeadTimeDays} days</strong></span>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
+            }
+        }
+
+        async function checkSingleSource() {
+            const productId = Number.parseInt(document.getElementById("ssProductId").value, 10);
+            const resultDiv = document.getElementById("singleSourceResult");
+
+            if (!Number.isFinite(productId) || productId <= 0) {
+                resultDiv.innerHTML = `<span class="text-warning">Enter a valid Product ID.</span>`;
+                return;
+            }
+
+            try {
+                const response = await fetch(`${spApiBase}/singleSource/${productId}`);
+                if (!response.ok) throw new Error(await response.text());
+
+                const data = await response.json();
+                if (data.hasSingleSource) {
+                    resultDiv.innerHTML = `<span class="badge text-bg-danger">Single source — supply chain risk!</span>`;
+                } else {
+                    resultDiv.innerHTML = `<span class="badge text-bg-success">Multiple suppliers available</span>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
+            }
+        }
+
+        // ── Payload helpers ─────────────────────────────────────────────
+        function collectCreatePayload() {
+            const supplierID = Number.parseInt(document.getElementById("supplierID").value, 10);
+            const productID = Number.parseInt(document.getElementById("productID").value, 10);
+            const leadTimeDays = Number.parseInt(document.getElementById("leadTimeDays").value, 10);
+            const unitCost = Number.parseFloat(document.getElementById("unitCost").value);
+
+            if (!Number.isFinite(supplierID) || supplierID <= 0) {
+                showAlert("Supplier ID must be a positive number.", "warning"); return null;
+            }
+            if (!Number.isFinite(productID) || productID <= 0) {
+                showAlert("Product ID must be a positive number.", "warning"); return null;
+            }
+            if (!Number.isFinite(leadTimeDays) || leadTimeDays < 0) {
+                showAlert("Lead time must be a valid non-negative number.", "warning"); return null;
+            }
+            if (!Number.isFinite(unitCost) || unitCost < 0) {
+                showAlert("Unit cost must be a valid non-negative number.", "warning"); return null;
+            }
+
+            return { supplierID, productID, leadTimeDays, unitCost };
+        }
+
+        // ── UI helpers ──────────────────────────────────────────────────
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            clearTimeout(alert._timeoutId);
+            alert._timeoutId = setTimeout(() => {
+                alert.classList.add("d-none");
+            }, 4000);
+        }
+
+        function formatCurrency(value) {
+            const amount = Number.parseFloat(value);
+            if (!Number.isFinite(amount)) return "-";
+            return amount.toFixed(2);
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+    </script>
+}
