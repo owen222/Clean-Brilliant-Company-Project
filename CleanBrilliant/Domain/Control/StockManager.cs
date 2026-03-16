@@ -92,7 +92,7 @@ namespace CleanBrilliant.Domain.Control
                 batch.GetManufacturingDate(), 
                 batch.GetExpiryDate(),
                 batch.GetReceivedDate(),
-                batch.GetQuantity()
+                batch.GetQuantity() //hello
             );
         }
 
