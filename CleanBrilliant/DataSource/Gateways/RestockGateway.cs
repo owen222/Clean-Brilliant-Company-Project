@@ -1,103 +1,174 @@
+using System.Data;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
-using CleanBrilliantProject.Data.Ef;
-using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace CleanBrilliant.Data.Gateways
 {
     public sealed class RestockGateway : IRestockGateway
     {
-        private readonly AppDbContext _db;
+        private readonly string _connString;
 
-        public RestockGateway(AppDbContext db)
+        public RestockGateway(IConfiguration config)
         {
-            _db = db;
+            _connString = config.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in appsettings.json");
         }
 
-        // Restock Orders
-        public async Task<IReadOnlyList<RestockOrder>> GetAllRestockOrdersAsync()
+        public async Task<DataSet> GetAllRestockOrders()
         {
-            return await _db.RestockOrders
-                .AsNoTracking()
-                .OrderByDescending(x => x.OrderDate)
-                .ToListAsync();
+            const string sql = @"
+                SELECT restock_order_id,
+                       product_id,
+                       supplier_id,
+                       quantity,
+                       order_date,
+                       expected_delivery_date,
+                       status
+                FROM restock_order
+                ORDER BY order_date DESC;";
+
+            return await FillDataSetAsync(sql, "RestockOrders");
         }
 
-        public async Task<RestockOrder?> GetRestockOrderByIdAsync(int restockOrderId)
+        public async Task<DataSet> GetRestockOrderById(int restockOrderId)
         {
-            return await _db.RestockOrders
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.RestockOrderId == restockOrderId);
+            const string sql = @"
+                SELECT restock_order_id,
+                       product_id,
+                       supplier_id,
+                       quantity,
+                       order_date,
+                       expected_delivery_date,
+                       status
+                FROM restock_order
+                WHERE restock_order_id = @id;";
+
+            return await FillDataSetAsync(
+                sql,
+                "RestockOrders",
+                new NpgsqlParameter("id", restockOrderId)
+            );
         }
 
-        public async Task<IReadOnlyList<RestockOrder>> GetRestockOrdersBySupplierAsync(int supplierId)
+        public async Task<DataSet> GetRestockOrdersBySupplier(int supplierId)
         {
-            return await _db.RestockOrders
-                .AsNoTracking()
-                .Where(x => x.SupplierId == supplierId)
-                .OrderByDescending(x => x.OrderDate)
-                .ToListAsync();
+            const string sql = @"
+                SELECT restock_order_id,
+                       product_id,
+                       supplier_id,
+                       quantity,
+                       order_date,
+                       expected_delivery_date,
+                       status
+                FROM restock_order
+                WHERE supplier_id = @supplierId
+                ORDER BY order_date DESC;";
+
+            return await FillDataSetAsync(
+                sql,
+                "RestockOrders",
+                new NpgsqlParameter("supplierId", supplierId)
+            );
         }
 
-        public async Task<int> CreateRestockOrderAsync(RestockOrder order)
+        public async Task<int> CreateRestockOrder(RestockOrder order)
         {
-            _db.RestockOrders.Add(order);
-            await _db.SaveChangesAsync();
-            return order.RestockOrderId;
+            const string sql = @"
+                INSERT INTO restock_order
+                (
+                    product_id,
+                    supplier_id,
+                    quantity,
+                    order_date,
+                    expected_delivery_date,
+                    status
+                )
+                VALUES
+                (
+                    @productId,
+                    @supplierId,
+                    @quantity,
+                    @orderDate,
+                    @expectedDeliveryDate,
+                    @status
+                )
+                RETURNING restock_order_id;";
+
+            await using var conn = new NpgsqlConnection(_connString);
+            await conn.OpenAsync();
+
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("productId", order.Get_ProductId());
+            cmd.Parameters.AddWithValue("supplierId", order.Get_SupplierId());
+            cmd.Parameters.AddWithValue("quantity", order.Get_Quantity());
+            cmd.Parameters.AddWithValue("orderDate", order.Get_OrderDate().ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("expectedDeliveryDate", order.Get_ExpectedDeliveryDate().ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("status", order.Get_Status().ToString());
+
+            var result = await cmd.ExecuteScalarAsync();
+            return Convert.ToInt32(result);
         }
 
-        public async Task<bool> UpdateRestockOrderStatusAsync(int restockOrderId, RestockOrderStatus status)
+        public async Task<bool> UpdateRestockOrderStatus(int restockOrderId, RestockOrderStatus status)
         {
-            
-            var affected = await _db.RestockOrders
-                .Where(x => x.RestockOrderId == restockOrderId)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, status));
+            const string sql = @"
+                UPDATE restock_order
+                SET status = @status
+                WHERE restock_order_id = @id;";
 
+            await using var conn = new NpgsqlConnection(_connString);
+            await conn.OpenAsync();
+
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("status", status.ToString());
+            cmd.Parameters.AddWithValue("id", restockOrderId);
+
+            var affected = await cmd.ExecuteNonQueryAsync();
             return affected == 1;
         }
 
-        public async Task<bool> DeleteRestockOrderAsync(int restockOrderId)
+        public async Task<bool> DeleteRestockOrder(int restockOrderId)
         {
-            var affected = await _db.RestockOrders
-                .Where(x => x.RestockOrderId == restockOrderId)
-                .ExecuteDeleteAsync();
+            const string sql = @"
+                DELETE FROM restock_order
+                WHERE restock_order_id = @id;";
 
+            await using var conn = new NpgsqlConnection(_connString);
+            await conn.OpenAsync();
+
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("id", restockOrderId);
+
+            var affected = await cmd.ExecuteNonQueryAsync();
             return affected == 1;
         }
 
-        // Inbound Stock
-        public async Task<int> CreateInboundStockAsync(InboundStock inbound)
-        {
-            _db.InboundStocks.Add(inbound);
-            await _db.SaveChangesAsync();
-            return inbound.InboundStockId;
-        }
 
-        public async Task<IReadOnlyList<InboundStock>> GetInboundStockBySupplierAsync(int supplierId)
-        {
-            return await _db.InboundStocks
-                .AsNoTracking()
-                .Where(x => x.SupplierId == supplierId)
-                .OrderByDescending(x => x.ArrivalDate)
-                .ToListAsync();
-        }
 
-        public async Task<IReadOnlyList<InboundStock>> GetInboundStockByRestockOrderIdAsync(int restockOrderId)
-        {
-            return await _db.InboundStocks
-                .AsNoTracking()
-                .Where(x => x.RestockOrderId == restockOrderId)
-                .OrderByDescending(x => x.ArrivalDate)
-                .ToListAsync();
-        }
+        // Shared helper
 
-        public async Task<IReadOnlyList<InboundStock>> GetInboundStockBySupplierAndProductAsync(int supplierId, int productId)
+        private async Task<DataSet> FillDataSetAsync(
+            string sql,
+            string tableName,
+            params NpgsqlParameter[] parameters)
         {
-            return await _db.InboundStocks
-                .AsNoTracking()
-                .Where(x => x.SupplierId == supplierId && x.ProductId == productId)
-                .OrderByDescending(x => x.ArrivalDate)
-                .ToListAsync();
+            var dataSet = new DataSet();
+
+            await using var conn = new NpgsqlConnection(_connString);
+            await conn.OpenAsync();
+
+            using var cmd = new NpgsqlCommand(sql, conn);
+
+            if (parameters != null && parameters.Length > 0)
+            {
+                cmd.Parameters.AddRange(parameters);
+            }
+
+            using var adapter = new NpgsqlDataAdapter(cmd);
+            adapter.Fill(dataSet, tableName);
+
+            return dataSet;
         }
     }
 }
