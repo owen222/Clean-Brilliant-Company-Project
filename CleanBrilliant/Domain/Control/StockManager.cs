@@ -1,7 +1,7 @@
 using CleanBrilliant.Domain.BoundaryInterface;
-using CleanBrilliant.Domain.Control.Strategy;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Strategy;
 using CleanBrilliant.DTO;
 using System.Data;
 

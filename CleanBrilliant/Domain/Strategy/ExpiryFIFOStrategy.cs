@@ -1,7 +1,7 @@
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 
-namespace CleanBrilliant.Domain.Control.Strategy
+namespace CleanBrilliant.Domain.Strategy
 {
     // Deducts stock from batches soonest to expire first (FEFO)
     public class ExpiryFIFOStrategy : IStockDeductionStrategy

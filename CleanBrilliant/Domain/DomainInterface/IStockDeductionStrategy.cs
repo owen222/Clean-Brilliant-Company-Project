@@ -1,5 +1,5 @@
-using CleanBrilliant.Domain.Control.Strategy;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Strategy;
 
 namespace CleanBrilliant.Domain.DomainInterface
 {

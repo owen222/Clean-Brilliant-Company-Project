@@ -1,4 +1,4 @@
-namespace CleanBrilliant.Domain.Control.Strategy
+namespace CleanBrilliant.Domain.Strategy
 {
     public class DeductionContext
     {

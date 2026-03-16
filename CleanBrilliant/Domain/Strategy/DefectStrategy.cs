@@ -1,7 +1,7 @@
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 
-namespace CleanBrilliant.Domain.Control.Strategy
+namespace CleanBrilliant.Domain.Strategy
 {
     // Deducts stock from batches that have defect items first, then falls back to FIFO
     public class DefectStrategy : IStockDeductionStrategy
