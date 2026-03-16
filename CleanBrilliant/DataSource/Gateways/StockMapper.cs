@@ -18,8 +18,16 @@ namespace CleanBrilliant.Data.Gateways
         public async Task<DataSet> GetAll()
         {
             const string sql = @"
-                SELECT * FROM stock_threshold
-                ORDER BY product_id;";
+                SELECT 
+                    s.product_id,
+                    s.low_stock_threshold,
+                    COALESCE(SUM(pb.quantity),0) AS quantity
+                FROM stock_threshold s
+                LEFT JOIN product_batch pb
+                    ON s.product_id = pb.product_id
+                GROUP BY s.product_id, s.low_stock_threshold
+                ORDER BY s.product_id;
+            ";
 
             return await FillDataSet(sql);
         }

@@ -12,6 +12,6 @@ namespace CleanBrilliant.Domain.DomainInterface
 
     Task<Dictionary<int, int>> GetAllLowStockLevel();
 
-    Task<List<Tuple<int, int, decimal>>> GetDefectItems();
+    Task<List<DefectItemDTO>> GetDefectItems();
 }
 }

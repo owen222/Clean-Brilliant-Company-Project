@@ -7,8 +7,8 @@ using System.Data;
 
 namespace CleanBrilliant.Domain.Control
 {
-    // public class StockManager : IStockQuery, IStockCommand
-    public class StockManager
+    public class StockManager : IStockQuery, IStockCommand
+    // public class StockManager
     {
         private readonly IStockMapper stockMapper;
         private IStockDeductionStrategy _stockDeductionStrategy;
@@ -24,56 +24,47 @@ namespace CleanBrilliant.Domain.Control
             _stockDeductionStrategy = strategy;
         }
 
-        public async Task<List<Stock>> ListStock()
+        public async Task<List<StockDTO>> ListStock()
         {
-            var list = new List<Stock>();
+            var list = new List<StockDTO>();
             var ds = await stockMapper.GetAll();
 
             if (ds.Tables.Count > 0)
             {
                 foreach (DataRow row in ds.Tables[0].Rows)
                 {
-                    var stock = await GetStock(Convert.ToInt32(row["product_id"]));
-                    if (stock != null) list.Add(stock);
+                    int threshold = Convert.ToInt32(row["low_stock_threshold"]);
+                    int quantity = Convert.ToInt32(row["quantity"]);
+
+                    list.Add(new StockDTO
+                    {
+                        ProductId = Convert.ToInt32(row["product_id"]),
+                        LowStockThreshold = threshold,
+                        CurrentQuantity = quantity,
+                        IsLowStock = quantity <= threshold
+                    });
                 }
             }
             return list;
         }
 
-        public async Task<Stock?> GetStock(int productId)
+        public async Task<StockDTO?> GetStock(int productId)
         {
-            var ds = await stockMapper.GetByProductId(productId);
-            if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0) {
-                return null;
-            }
-
-            // Map base data
-            var stock = MapRowToStock(ds.Tables[0].Rows[0]);
-
-            // Fetch and set Batches
-            var dsBatches = await stockMapper.GetBatchesByProductId(productId);
-            stock.SetBatches(MapDsToBatches(dsBatches));
-
-            // Fetch and set Defects
-            var dsDefects = await stockMapper.GetDefectsByProductId(productId);
-            stock.SetDefects(MapDsToDefects(dsDefects));
-
-            return stock;
+            var stocks = await ListStock();
+            return stocks.FirstOrDefault(s => s.ProductId == productId);
         }
 
-        public async Task<List<Stock>> ListLowStock()
+        public async Task<List<StockDTO>> ListLowStock()
         {
-            var allStocks = await ListStock();
-            return allStocks
-                .Where(s => s.IsLowStock())
-                .ToList();
+            var stocks = await ListStock();
+            return stocks.Where(s => s.IsLowStock).ToList();
         }
 
-        public async Task<int> GetCurrentQuantity(int productId)
-        {
-            var stock = await GetStock(productId);
-            return stock?.GetCurrentQuantity() ?? 0;
-        }
+        // public async Task<int> GetCurrentQuantity(int productId)
+        // {
+        //     var stock = await GetStock(productId);
+        //     return stock?.GetCurrentQuantity() ?? 0;
+        // }
 
         public async Task SetLowStockThreshold(int productId, int threshold)
         {
@@ -83,14 +74,24 @@ namespace CleanBrilliant.Domain.Control
         public async Task<int> GetLowStockThreshold(int productId)
         {
             var stock = await GetStock(productId);
-            return stock?.GetLowStockThreshold() ?? 0;
+            return stock?.LowStockThreshold ?? 0;
         }
 
-        public async Task<List<ProductBatch>> GetBatches(int productId)
+        public async Task<List<ProductBatchDTO>> GetBatches(int productId)
         {
             var ds = await stockMapper.GetBatchesByProductId(productId);
 
-            return MapDsToBatches(ds);
+            return MapDsToBatches(ds)
+                .Select(b => new ProductBatchDTO
+                {
+                    SerialBatchId = b.GetSerialBatchID(),
+                    ProductId = b.GetProductID(),
+                    ManufacturingDate = b.GetManufacturingDate(),
+                    ExpiryDate = b.GetExpiryDate(),
+                    ReceivedDate = b.GetReceivedDate(),
+                    Quantity = b.GetQuantity()
+                })
+                .ToList();
         }
 
         public async Task<int> AddBatch(int productId, ProductBatch batch)
@@ -120,17 +121,47 @@ namespace CleanBrilliant.Domain.Control
             await stockMapper.DeleteBatch(serialBatchId);
         }
 
+        // public async Task DeductStock(int productId, int quantity, string reason = "")
+        // {
+        //     var stock = await GetStock(productId);
+        //     if (stock == null) return;
+
+        //     var context = new DeductionContext(quantity, reason);
+        //     var deductions = _stockDeductionStrategy.DeductStock(stock, context);
+
+        //     foreach (var (serialBatchId, deductQty) in deductions)
+        //     {
+        //         var batch = stock.GetBatches().First(b => b.GetSerialBatchID() == serialBatchId);
+        //         int newQuantity = batch.GetQuantity() - deductQty;
+
+        //         await stockMapper.UpdateBatch(
+        //             serialBatchId,
+        //             batch.GetManufacturingDate(),
+        //             batch.GetExpiryDate(),
+        //             batch.GetReceivedDate(),
+        //             newQuantity
+        //         );
+        //     }
+        // }
+
         public async Task DeductStock(int productId, int quantity, string reason = "")
         {
-            var stock = await GetStock(productId);
-            if (stock == null) return;
+            // Must use entity, not DTO
+            var stock = await GetStockEntity(productId);
+
+            if (stock == null)
+                return;
 
             var context = new DeductionContext(quantity, reason);
+
+            // Strategy decides which batches to deduct
             var deductions = _stockDeductionStrategy.DeductStock(stock, context);
 
             foreach (var (serialBatchId, deductQty) in deductions)
             {
-                var batch = stock.GetBatches().First(b => b.GetSerialBatchID() == serialBatchId);
+                var batch = stock.GetBatches()
+                                .First(b => b.GetSerialBatchID() == serialBatchId);
+
                 int newQuantity = batch.GetQuantity() - deductQty;
 
                 await stockMapper.UpdateBatch(
@@ -143,42 +174,58 @@ namespace CleanBrilliant.Domain.Control
             }
         }
 
+        private async Task<Stock?> GetStockEntity(int productId)
+        {
+            var ds = await stockMapper.GetByProductId(productId);
+
+            if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                return null;
+
+            var stock = MapRowToStock(ds.Tables[0].Rows[0]);
+
+            var dsBatches = await stockMapper.GetBatchesByProductId(productId);
+            stock.SetBatches(MapDsToBatches(dsBatches));
+
+            var dsDefects = await stockMapper.GetDefectsByProductId(productId);
+            stock.SetDefects(MapDsToDefects(dsDefects));
+
+            return stock;
+        }
+
 
 
 
         public async Task<Dictionary<int, int>> GetAllCurrentStockLevel()
         {
-            var allStocks = await ListStock();
-            return allStocks.ToDictionary(
-                s => s.GetProductID(),
-                s => s.GetCurrentQuantity()
+            var stocks = await ListStock();
+            return stocks.ToDictionary(
+                s => s.ProductId,
+                s => s.CurrentQuantity
             );
         }
 
         public async Task<int> GetProductCurrentStockLevel(int productId)
         {
             var stock = await GetStock(productId);
-            return stock?.GetCurrentQuantity() ?? 0;
+            return stock?.CurrentQuantity ?? 0;
         }
 
         public async Task<Dictionary<int, int>> GetAllStockLevelThreshold()
         {
             var allStocks = await ListStock();
             return allStocks.ToDictionary(
-                s => s.GetProductID(),
-                s => s.GetLowStockThreshold()
+                s => s.ProductId,
+                s => s.LowStockThreshold
             );
         }
 
         public async Task<Dictionary<int, int>> GetAllLowStockLevel()
         {
             var allStocks = await ListStock();
-            return allStocks
-                .Where(s => s.IsLowStock())
-                .ToDictionary(
-                    s => s.GetProductID(),
-                    s => s.GetCurrentQuantity()
-                );
+            return allStocks.ToDictionary(
+                s => s.ProductId,
+                s => s.LowStockThreshold
+            );
         }
 
         public async Task<List<DefectItemDTO>> GetDefectItems()
@@ -262,7 +309,7 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task<List<ProductBatchDTO>> RequestQuantity(int productId, int quantity)
         {
-            var stock = await GetStock(productId);
+            var stock = await GetStockEntity(productId);
             var allocations = new List<ProductBatchDTO>();
 
             if (stock == null || quantity <= 0)
@@ -296,18 +343,6 @@ namespace CleanBrilliant.Domain.Control
 
 
 
-
-        public async Task<List<StockDTO>> ListStockDTOs()
-        {
-            var stocks = await ListStock();
-            return stocks.Select(MapToDTO).ToList();
-        }
-
-        public async Task<StockDTO?> GetStockDTO(int productId)
-        {
-            var stock = await GetStock(productId);
-            return stock == null ? null : MapToDTO(stock);
-        }
 
         private StockDTO MapToDTO(Stock stock)
         {

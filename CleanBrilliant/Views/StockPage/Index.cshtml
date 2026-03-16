@@ -1,0 +1,306 @@
+@{
+    ViewData["Title"] = "Stock Management";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Stock Management</h1>
+            <p class="text-muted mb-0">View stock levels and manage product batches.</p>
+        </div>
+        <button id="refreshStocksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+
+        <!-- LEFT PANEL -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">Add Product Batch</div>
+
+                <div class="card-body">
+                    <form id="createBatchForm">
+
+                        <div class="mb-3">
+                            <label class="form-label">Product ID</label>
+                            <input id="productId" type="number" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Manufacturing Date</label>
+                            <input id="manufacturingDate" type="date" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Expiry Date</label>
+                            <input id="expiryDate" type="date" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Received Date</label>
+                            <input id="receivedDate" type="date" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Quantity</label>
+                            <input id="quantity" type="number" class="form-control" min="1" required />
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">
+                                Add Batch
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="col-lg-8">
+            <div class="card">
+
+                <div class="card-header">
+                    Stocks
+                </div>
+
+                <div class="card-body">
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="stocksTable">
+
+                            <thead>
+                                <tr>
+                                    <th>Product ID</th>
+                                    <th>Threshold</th>
+                                    <th>Current Quantity</th>
+                                    <th style="width:180px;">Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <tr>
+                                    <td colspan="4" class="text-muted">
+                                        Loading stocks...
+                                    </td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="batchesModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title">Product Batches</h5>
+                        <button type="button" class="btn-close"
+                                data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Batch ID</th>
+                                    <th>Manufacturing Date</th>
+                                    <th>Expiry Date</th>
+                                    <th>Received Date</th>
+                                    <th>Quantity</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="batchesTableBody">
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const stockApi = "/api/stocks";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            wireEvents();
+            await loadStocks();
+        });
+
+        function wireEvents(){
+            document.getElementById("refreshStocksBtn")
+                .addEventListener("click", loadStocks);
+
+            document.getElementById("createBatchForm")
+                .addEventListener("submit", createBatch);
+        }
+
+        async function loadStocks(){
+            const tbody = document.querySelector("#stocksTable tbody");
+
+            tbody.innerHTML =
+                `<tr><td colspan="4" class="text-muted">Loading stocks...</td></tr>`;
+
+            try{
+                const response = await fetch(stockApi);
+
+                if(!response.ok)
+                    throw new Error(await response.text());
+
+                const stocks = await response.json();
+
+                if(!stocks || stocks.length === 0){
+                    tbody.innerHTML =
+                        `<tr><td colspan="4" class="text-muted">No stock found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = stocks.map(s => `
+                    <tr>
+                        <td>${s.productId}</td>
+                        <td>${s.threshold}</td>
+                        <td>${s.quantity}</td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-sm btn-outline-secondary"
+                                    onclick="viewBatches(${s.productId})">
+                                    Batches
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger"
+                                    onclick="deductStock(${s.productId})">
+                                    Deduct
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join("");
+            }
+            catch(error){
+                tbody.innerHTML =
+                    `<tr><td colspan="4" class="text-danger">Failed to load stocks.</td></tr>`;
+                showAlert(error.message || "Failed to load stocks","danger");
+            }
+        }
+
+        async function createBatch(event){
+            event.preventDefault();
+
+            const productId =
+                Number.parseInt(document.getElementById("productId").value);
+
+            const payload = {
+                manufacturingDate:
+                    document.getElementById("manufacturingDate").value,
+                expiryDate:
+                    document.getElementById("expiryDate").value,
+                receivedDate:
+                    document.getElementById("receivedDate").value,
+                quantity:
+                    Number.parseInt(document.getElementById("quantity").value)
+            };
+
+            try{
+                const response =
+                    await fetch(`${stockApi}/${productId}/batches/add`,{
+                        method:"POST",
+                        headers:{"Content-Type":"application/json"},
+                        body:JSON.stringify(payload)
+
+                    });
+
+                if(!response.ok)
+                    throw new Error(await response.text());
+
+                showAlert("Batch added successfully","success");
+
+                document.getElementById("createBatchForm").reset();
+                await loadStocks();
+            }
+            catch(error){
+                showAlert(error.message || "Failed to create batch","danger");
+            }
+        }
+
+        async function deductStock(productId){
+            const qty = prompt("Enter quantity to deduct:");
+
+            if(!qty) return;
+
+            try{
+                const response =
+                    await fetch(`${stockApi}/deduct?productId=${productId}&quantity=${qty}`,{
+                        method:"POST"
+                    });
+
+                if(!response.ok)
+                    throw new Error(await response.text());
+
+                showAlert("Stock deducted successfully","success");
+                await loadStocks();
+            }
+            catch(error){
+                showAlert(error.message || "Failed to deduct stock","danger");
+            }
+
+        }
+
+        async function viewBatches(productId) {
+            const res = await fetch(`/api/stocks/${productId}/batches`);
+            const batches = await res.json();
+
+            const tableBody = document.getElementById("batchesTableBody");
+            tableBody.innerHTML = "";
+
+            batches.forEach(batch => {
+
+                const row = `
+                    <tr>
+                        <td>${batch.serialBatchId}</td>
+                        <td>${new Date(batch.manufacturingDate).toLocaleDateString()}</td>
+                        <td>${new Date(batch.expiryDate).toLocaleDateString()}</td>
+                        <td>${new Date(batch.receivedDate).toLocaleDateString()}</td>
+                        <td>${batch.quantity}</td>
+                    </tr>
+                `;
+
+                tableBody.innerHTML += row;
+
+            });
+
+            const modal = new bootstrap.Modal(
+                document.getElementById("batchesModal")
+            );
+
+            modal.show();
+        }
+
+        function showAlert(message,type){
+            const alert = document.getElementById("pageAlert");
+
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+            window.scrollTo({top:0,behavior:"smooth"});
+
+            setTimeout(()=>{
+                alert.classList.add("d-none");
+            },4000);
+        }
+    </script>
+}

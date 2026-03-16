@@ -21,7 +21,16 @@ namespace CleanBrilliant.Controllers
         public async Task<IActionResult> GetAll()
         {
             var stocks = await _control.ListStock();
-            return Ok(stocks);
+
+            var payload = stocks.Select(s => new
+            {
+                productId = s.ProductId,
+                threshold = s.LowStockThreshold,
+                quantity = s.CurrentQuantity,
+                isLowStock = s.IsLowStock
+            });
+
+            return Ok(payload);
         }
 
         // GET /api/stocks/{productId}
@@ -36,7 +45,15 @@ namespace CleanBrilliant.Controllers
             if (stock == null)
                 return NotFound();
 
-            return Ok(stock);
+            var payload = new
+            {
+                productId = stock.ProductId,
+                threshold = stock.LowStockThreshold,
+                quantity = stock.CurrentQuantity,
+                isLowStock = stock.IsLowStock
+            };
+
+            return Ok(payload);
         }
 
         // GET /api/stocks/low-stocks
@@ -44,7 +61,15 @@ namespace CleanBrilliant.Controllers
         public async Task<IActionResult> ListLowStock()
         {
             var lowStocks = await _control.ListLowStock();
-            return Ok(lowStocks);
+
+            var payload = lowStocks.Select(s => new
+            {
+                productId = s.ProductId,
+                threshold = s.LowStockThreshold,
+                quantity = s.CurrentQuantity
+            });
+
+            return Ok(payload);
         }
 
         // POST /api/stocks/{productId}/threshold/set?threshold=10
@@ -68,7 +93,13 @@ namespace CleanBrilliant.Controllers
         {
             var levels = await _control.GetAllCurrentStockLevel();
 
-            return Ok(levels);
+            var payload = levels.Select(s => new
+            {
+                productId = s.Key,
+                quantity = s.Value
+            });
+
+            return Ok(payload);
         }
 
         // GET /api/stocks/level/{productId}
@@ -80,15 +111,17 @@ namespace CleanBrilliant.Controllers
 
             var quantity = await _control.GetProductCurrentStockLevel(productId);
 
-            return Ok(new
+            var payload = new
             {
                 productId,
                 quantity
-            });
+            };
+
+            return Ok(payload);
         }
 
-        // GET /api/stocks/batches/{productId}
-        [HttpGet("batches/{productId:int}")]
+        // GET /api/stocks/{productId}/batches
+        [HttpGet("{productId}/batches")]
         public async Task<IActionResult> GetBatches([FromRoute] int productId)
         {
             if (productId <= 0)
@@ -96,7 +129,17 @@ namespace CleanBrilliant.Controllers
 
             var batches = await _control.GetBatches(productId);
 
-            return Ok(batches);
+            var payload = batches.Select(b => new
+            {
+                serialBatchId = b.SerialBatchId,
+                productId = b.ProductId,
+                manufacturingDate = b.ManufacturingDate,
+                expiryDate = b.ExpiryDate,
+                receivedDate = b.ReceivedDate,
+                quantity = b.Quantity
+            });
+
+            return Ok(payload);
         }
 
         // POST /api/stocks/{productId}/batches/add
@@ -182,7 +225,16 @@ namespace CleanBrilliant.Controllers
         public async Task<IActionResult> GetDefectItems()
         {
             var defects = await _control.GetDefectItems();
-            return Ok(defects);
+
+            var payload = defects.Select(d => new
+            {
+                serialNumberId = d.SerialNumberId,
+                productId = d.ProductId,
+                productBatchId = d.ProductBatchId,
+                repricing = d.Reprice
+            });
+            
+            return Ok(payload);
         }
 
         // POST /api/stocks/defects/create

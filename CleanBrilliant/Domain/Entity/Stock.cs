@@ -2,32 +2,32 @@ namespace CleanBrilliant.Domain.Entity
 {
     public class Stock
     {
-        public int ProductId { get; private set; }
-        public int LowStockThreshold { get; private set; }
+        private int _productId;
+        private int _lowStockThreshold;
         private List<ProductBatch> _batches;
         private List<DefectItem> _defectItems;
-        public IReadOnlyCollection<ProductBatch> Batches => _batches.AsReadOnly();
-        public IReadOnlyCollection<DefectItem> DefectItems => _defectItems.AsReadOnly();
 
         public Stock(int productId, int lowStockThreshold)
         {
-            ProductId = productId;
-            LowStockThreshold = lowStockThreshold;
+            _productId = productId;
+            _lowStockThreshold = lowStockThreshold;
             _batches = new List<ProductBatch>();
             _defectItems = new List<DefectItem>();
         }
 
-        // Domain behaviours
-        public int GetProductID() => ProductId;
-        public int GetLowStockThreshold() => LowStockThreshold;
-        public IReadOnlyCollection<ProductBatch> GetBatches() => Batches;
-        
-        public void SetLowStockThreshold(int lowStockThreshold) => LowStockThreshold = lowStockThreshold;
+        // Getters
+        public int GetProductID() => _productId;
+        public int GetLowStockThreshold() => _lowStockThreshold;
+        public IReadOnlyCollection<ProductBatch> GetBatches() => _batches.AsReadOnly();
+        public IReadOnlyCollection<DefectItem> GetDefects() => _defectItems.AsReadOnly();
+
+        // Setters
+        public void SetLowStockThreshold(int lowStockThreshold) => _lowStockThreshold = lowStockThreshold;
         public void SetBatches(List<ProductBatch> batches) => _batches = batches ?? new List<ProductBatch>();
         public void SetDefects(List<DefectItem> defectItems) => _defectItems = defectItems ?? new List<DefectItem>();
 
-
-        public bool IsLowStock() => GetCurrentQuantity() <= LowStockThreshold;
+        // Domain behaviour
+        public bool IsLowStock() => GetCurrentQuantity() <= _lowStockThreshold;
 
         public int GetCurrentQuantity()
         {

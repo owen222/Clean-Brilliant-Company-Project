@@ -2,28 +2,29 @@ namespace CleanBrilliant.Domain.Entity
 {
     public class DefectItem
     {
-        public int SerialNumberID { get; private set; }
-        public int ProductID { get; private set; }
-        public int ProductBatchID { get; private set; }
-        public decimal Repricing { get; private set; }
+        private int _serialNumberID;
+        private int _productID;
+        private int _productBatchID;
+        private decimal _repricing;
 
         public DefectItem(int serialNumberID, int productID, int productBatchID, decimal repricing)
         {
-            SerialNumberID = serialNumberID;
-            ProductID = productID;
-            ProductBatchID = productBatchID;
-            Repricing = repricing;
+            _serialNumberID = serialNumberID;
+            _productID = productID;
+            _productBatchID = productBatchID;
+            _repricing = repricing;
         }
 
-        // Domain behaviours
-        public int GetSerialNumberID() => SerialNumberID;
-        public int GetProductID() => ProductID;
-        public int GetProductBatchID() => ProductBatchID;
-        public decimal GetRepricing() => Repricing;
-        
-        public void SetSerialNumberID(int serialNumberID) => SerialNumberID = serialNumberID;
-        public void SetProductID(int productID) => ProductID = productID;
-        public void SetProductBatchID(int batchID) => ProductBatchID = batchID;
-        public void SetRepricing(decimal repricing) =>Repricing = repricing;
+        // Getters
+        public int GetSerialNumberID() => _serialNumberID;
+        public int GetProductID() => _productID;
+        public int GetProductBatchID() => _productBatchID;
+        public decimal GetRepricing() => _repricing;
+
+        // Setters
+        public void SetSerialNumberID(int serialNumberID) => _serialNumberID = serialNumberID;
+        public void SetProductID(int productID) => _productID = productID;
+        public void SetProductBatchID(int batchID) => _productBatchID = batchID;
+        public void SetRepricing(decimal repricing) => _repricing = repricing;
     }
 }
