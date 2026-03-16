@@ -1,6 +1,7 @@
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Strategy;
 using CleanBrilliant.DTO;
 using System.Data;
 
@@ -10,10 +11,17 @@ namespace CleanBrilliant.Domain.Control
     public class StockManager
     {
         private readonly IStockMapper stockMapper;
+        private IStockDeductionStrategy _stockDeductionStrategy;
 
         public StockManager(IStockMapper stockMapper)
         {
             this.stockMapper = stockMapper;
+            _stockDeductionStrategy = new ExpiryFIFOStrategy();
+        }
+
+        public void SetDeductionStrategy(IStockDeductionStrategy strategy)
+        {
+            _stockDeductionStrategy = strategy;
         }
 
         public async Task<List<Stock>> ListStock()
@@ -103,7 +111,7 @@ namespace CleanBrilliant.Domain.Control
                 updatedBatch.GetManufacturingDate(),
                 updatedBatch.GetExpiryDate(),
                 updatedBatch.GetReceivedDate(),
-                updatedBatch.GetQuantity()
+                updatedBatch.GetQuantity() //hello
             );
         }
 
@@ -112,41 +120,26 @@ namespace CleanBrilliant.Domain.Control
             await stockMapper.DeleteBatch(serialBatchId);
         }
 
-        public async Task DeductStock(int productId, int quantity) 
+        public async Task DeductStock(int productId, int quantity, string reason = "")
         {
             var stock = await GetStock(productId);
             if (stock == null) return;
 
-            // FIFO: Sort by ReceivedDate to sell oldest first
-            var fifoBatches = stock.GetBatches()
-                .OrderBy(b => b.GetReceivedDate())
-                .ToList();
+            var context = new DeductionContext(quantity, reason);
+            var deductions = _stockDeductionStrategy.DeductStock(stock, context);
 
-            int remainingToSell = quantity;
-
-            foreach (var batch in fifoBatches)
+            foreach (var (serialBatchId, deductQty) in deductions)
             {
-                if (remainingToSell <= 0) break;
+                var batch = stock.GetBatches().First(b => b.GetSerialBatchID() == serialBatchId);
+                int newQuantity = batch.GetQuantity() - deductQty;
 
-                int currentBatchQty = batch.GetQuantity();
-
-                // Check if current batch has enough quantity to cover remainingToSell
-                if (currentBatchQty > 0)
-                {
-                    int takeFromThisBatch = Math.Min(currentBatchQty, remainingToSell);
-                    int newQuantity = currentBatchQty - takeFromThisBatch;
-
-                    // Update the actual batch quantity in the DB
-                    await stockMapper.UpdateBatch(
-                    batch.GetSerialBatchID(),
+                await stockMapper.UpdateBatch(
+                    serialBatchId,
                     batch.GetManufacturingDate(),
                     batch.GetExpiryDate(),
                     batch.GetReceivedDate(),
                     newQuantity
                 );
-
-                    remainingToSell -= takeFromThisBatch;
-                }
             }
         }
 
