@@ -1,0 +1,349 @@
+@{
+    ViewData["Title"] = "Lead Time Analytics";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Lead Time Analytics</h1>
+            <p class="text-muted mb-0">Create and review rows from the lead_time_snapshot table by product, captured time, and average lead time.</p>
+        </div>
+        <button id="refreshSnapshotsBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">Create or Search Snapshots</div>
+                <div class="card-body">
+                    <form id="createSnapshotForm" class="mb-4">
+                        <div class="mb-3">
+                            <label for="createProductId" class="form-label">Product ID</label>
+                            <input id="createProductId" name="createProductId" type="number" min="1" class="form-control" value="1" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="averageLeadTimeDays" class="form-label">Average Lead Time Days</label>
+                            <input id="averageLeadTimeDays" name="averageLeadTimeDays" type="number" min="0" class="form-control" value="5" required />
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Create Snapshot</button>
+                        </div>
+                    </form>
+
+                    <hr />
+
+                    <form id="searchForm">
+                        <div class="mb-3">
+                            <label for="searchProductId" class="form-label">Product ID</label>
+                            <input id="searchProductId" name="productId" type="number" min="1" class="form-control" placeholder="Enter product ID" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="dateRange" class="form-label">Date Range (days)</label>
+                            <select id="dateRange" name="dateRange" class="form-select">
+                                <option value="7">Last 7 days</option>
+                                <option value="30" selected>Last 30 days</option>
+                                <option value="90">Last 90 days</option>
+                                <option value="180">Last 6 months</option>
+                                <option value="365">Last year</option>
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Search Snapshots</button>
+                            <button type="button" id="resetSearchBtn" class="btn btn-outline-secondary">Show All</button>
+                        </div>
+                    </form>
+
+                    <hr />
+
+                    <div id="summaryCard" class="d-none">
+                        <h6 class="mb-3">Summary Statistics</h6>
+                        <div class="mb-2">
+                            <small class="text-muted">Product ID:</small>
+                            <div><strong id="summaryProductId">-</strong></div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Avg Lead Time:</small>
+                            <div><strong id="summaryAvgLeadTime">-</strong> days</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Std Dev:</small>
+                            <div><strong id="summaryStdDev">-</strong> days</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Latest Measurement:</small>
+                            <div><strong id="summaryLatestTime">-</strong> days</div>
+                        </div>
+                        <div>
+                            <small class="text-muted">Latest Date:</small>
+                            <div><strong id="summaryLatestDate">-</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">Lead Time Snapshots</div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="snapshotsTable">
+                            <thead>
+                                <tr>
+                                    <th>Snapshot ID</th>
+                                    <th>Product ID</th>
+                                    <th>Lead Time (days)</th>
+                                    <th>Captured At</th>
+                                    <th style="width: 80px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="5" class="text-muted">Search for a product to load snapshots.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="snapshotDetailModal" tabindex="-1" aria-labelledby="snapshotDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="snapshotDetailModalLabel">Snapshot Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label"><strong>Snapshot ID</strong></label>
+                    <div id="detailSnapshotId">-</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label"><strong>Product ID</strong></label>
+                    <div id="detailProductId">-</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label"><strong>Average Lead Time</strong></label>
+                    <div id="detailLeadTime">-</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label"><strong>Captured At</strong></label>
+                    <div id="detailCapturedAt">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const snapshotApiBase = "/api/lead-time-analytics";
+        let snapshotDetailModal;
+        const snapshotCache = new Map();
+        let currentSearchProductId = null;
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            snapshotDetailModal = new bootstrap.Modal(document.getElementById("snapshotDetailModal"));
+            wireEvents();
+            resetSnapshotTable();
+        });
+
+        function wireEvents() {
+            document.getElementById("createSnapshotForm").addEventListener("submit", createSnapshot);
+            document.getElementById("searchForm").addEventListener("submit", searchSnapshots);
+            document.getElementById("resetSearchBtn").addEventListener("click", resetSearch);
+            document.getElementById("refreshSnapshotsBtn").addEventListener("click", refreshCurrentSearch);
+        }
+
+        function resetSnapshotTable() {
+            const tbody = document.querySelector("#snapshotsTable tbody");
+            tbody.innerHTML = `<tr><td colspan="5" class="text-muted">Search for a product to load snapshots.</td></tr>`;
+            document.getElementById("summaryCard").classList.add("d-none");
+            currentSearchProductId = null;
+            snapshotCache.clear();
+        }
+
+        async function createSnapshot(event) {
+            event.preventDefault();
+
+            const productId = Number.parseInt(document.getElementById("createProductId").value, 10);
+            const averageLeadTimeDays = Number.parseInt(document.getElementById("averageLeadTimeDays").value, 10);
+
+            if (!Number.isFinite(productId) || productId <= 0) {
+                showAlert("Product ID must be a positive number.", "warning");
+                return;
+            }
+
+            if (!Number.isFinite(averageLeadTimeDays) || averageLeadTimeDays < 0) {
+                showAlert("Average Lead Time Days cannot be negative.", "warning");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${snapshotApiBase}/snapshot`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ productId, averageLeadTimeDays })
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert("Lead time snapshot created successfully.", "success");
+                document.getElementById("searchProductId").value = productId;
+                await loadSnapshotsForProduct(productId);
+            } catch (error) {
+                showAlert(error.message || "Failed to create snapshot.", "danger");
+            }
+        }
+
+        async function searchSnapshots(event) {
+            event.preventDefault();
+
+            const productId = Number.parseInt(document.getElementById("searchProductId").value, 10);
+            if (!Number.isFinite(productId) || productId <= 0) {
+                showAlert("Product ID must be a positive number.", "warning");
+                return;
+            }
+
+            await loadSnapshotsForProduct(productId);
+        }
+
+        async function loadSnapshotsForProduct(productId) {
+            const tbody = document.querySelector("#snapshotsTable tbody");
+            tbody.innerHTML = `<tr><td colspan="5" class="text-muted">Loading snapshots...</td></tr>`;
+            currentSearchProductId = productId;
+
+            const days = Number.parseInt(document.getElementById("dateRange").value, 10) || 30;
+
+            try {
+                const [historyResponse, avgResponse, stdDevResponse] = await Promise.all([
+                    fetch(`${snapshotApiBase}/product/${productId}/history`),
+                    fetch(`${snapshotApiBase}/product/${productId}/average?days=${days}`),
+                    fetch(`${snapshotApiBase}/product/${productId}/std-dev?days=${days}`)
+                ]);
+
+                if (!historyResponse.ok) throw new Error(await historyResponse.text());
+                if (!avgResponse.ok) throw new Error(await avgResponse.text());
+                if (!stdDevResponse.ok) throw new Error(await stdDevResponse.text());
+
+                const historyData = await historyResponse.json();
+                const avgData = await avgResponse.json();
+                const stdDevData = await stdDevResponse.json();
+                const snapshots = historyData.data || [];
+
+                snapshotCache.clear();
+                snapshots.forEach(s => snapshotCache.set(Number.parseInt(s.snapshotId, 10), s));
+
+                if (!snapshots || snapshots.length === 0) {
+                    document.querySelector("#snapshotsTable tbody").innerHTML = 
+                        `<tr><td colspan="5" class="text-muted">No snapshots found for product ID ${productId}.</td></tr>`;
+                    document.getElementById("summaryCard").classList.add("d-none");
+                    return;
+                }
+
+                renderSnapshots(snapshots);
+                updateSummary(productId, snapshots, avgData.averageLeadTimeDays, stdDevData.stdDevDays);
+            } catch (error) {
+                showAlert(error.message || "Failed to search snapshots.", "danger");
+            }
+        }
+
+        function renderSnapshots(snapshots) {
+            const tbody = document.querySelector("#snapshotsTable tbody");
+            tbody.innerHTML = snapshots.map(s => `
+                <tr>
+                    <td>${s.snapshotId}</td>
+                    <td>${s.productId}</td>
+                    <td><strong>${s.averageLeadTimeDays}</strong></td>
+                    <td>${formatDateTime(s.capturedAt)}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="openDetailModal(${s.snapshotId})">View</button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function updateSummary(productId, snapshots, averageLeadTimeDays, stdDevDays) {
+            if (!snapshots || snapshots.length === 0) {
+                document.getElementById("summaryCard").classList.add("d-none");
+                return;
+            }
+
+            const latest = snapshots[0];
+
+            document.getElementById("summaryProductId").textContent = productId;
+            document.getElementById("summaryAvgLeadTime").textContent = averageLeadTimeDays;
+            document.getElementById("summaryStdDev").textContent = stdDevDays;
+            document.getElementById("summaryLatestTime").textContent = latest.averageLeadTimeDays;
+            document.getElementById("summaryLatestDate").textContent = formatDate(latest.capturedAt);
+
+            document.getElementById("summaryCard").classList.remove("d-none");
+        }
+
+        async function resetSearch() {
+            document.getElementById("searchForm").reset();
+            resetSnapshotTable();
+        }
+
+        async function refreshCurrentSearch() {
+            if (currentSearchProductId) {
+                await loadSnapshotsForProduct(currentSearchProductId);
+                return;
+            }
+
+            showAlert("Enter a product ID to load lead time snapshots.", "info");
+        }
+
+        function openDetailModal(snapshotId) {
+            const snapshot = snapshotCache.get(snapshotId);
+            if (!snapshot) {
+                showAlert(`Snapshot #${snapshotId} not found.`, "danger");
+                return;
+            }
+
+            document.getElementById("detailSnapshotId").textContent = snapshot.snapshotId;
+            document.getElementById("detailProductId").textContent = snapshot.productId;
+            document.getElementById("detailLeadTime").textContent = `${snapshot.averageLeadTimeDays} days`;
+            document.getElementById("detailCapturedAt").textContent = formatDateTime(snapshot.capturedAt);
+
+            snapshotDetailModal.show();
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            clearTimeout(alert._timeoutId);
+            alert._timeoutId = setTimeout(() => {
+                alert.classList.add("d-none");
+            }, 4000);
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return "-";
+            const date = new Date(dateString);
+            return date.toLocaleDateString("en-US");
+        }
+
+        function formatDateTime(dateString) {
+            if (!dateString) return "-";
+            const date = new Date(dateString);
+            return date.toLocaleString("en-US");
+        }
+    </script>
+}

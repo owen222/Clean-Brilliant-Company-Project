@@ -1,0 +1,240 @@
+using Microsoft.AspNetCore.Mvc;
+using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.Entity;
+
+namespace CleanBrilliant.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class ForecastController : ControllerBase
+    {
+        private readonly IForecastMapper _forecastMapper;
+
+        public ForecastController(IForecastMapper forecastMapper)
+        {
+            _forecastMapper = forecastMapper;
+        }
+
+        /// <summary>
+        /// Test endpoint to verify database connection
+        /// GET: api/forecast/test-connection
+        /// </summary>
+        [HttpGet("test-connection")]
+        public async Task<IActionResult> TestConnection()
+        {
+            try
+            {
+                var forecastCount = await _forecastMapper.CountAsync();
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Database connection successful",
+                    forecastTableExists = true,
+                    totalForecasts = forecastCount,
+                    timestamp = DateTime.UtcNow
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Database connection failed",
+                    error = ex.Message,
+                    innerError = ex.InnerException?.Message
+                });
+            }
+        }
+
+        /// <summary>
+        /// Create a test forecast record
+        /// POST: api/forecast/test-insert
+        /// </summary>
+        [HttpPost("test-insert")]
+        public async Task<IActionResult> TestInsert([FromQuery] int productId = 1)
+        {
+            try
+            {
+                var testForecast = new Forecast(
+                    productId: productId,
+                    forecastPeriod: 30,
+                    predictedDemand: new List<double> { 10.5, 12.3, 11.8, 13.2, 14.1 },
+                    confidenceLevel: Forecast.Level.high,
+                    recommendedOrderQuantity: 100,
+                    suggestedReplenishmentDate: DateTime.UtcNow.AddDays(15),
+                    currentStockLevel: 50,
+                    leadTimeBuffer: 7,
+                    forecastMethod: "manual-test"
+                );
+
+                var forecastId = await _forecastMapper.InsertAsync(testForecast);
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Test forecast inserted successfully",
+                    forecastId = forecastId,
+                    productId = productId
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Failed to insert test forecast",
+                    error = ex.Message,
+                    innerError = ex.InnerException?.Message
+                });
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateForecastRequest request)
+        {
+            if (request is null)
+                return BadRequest(new { success = false, message = "Missing body." });
+
+            if (request.ProductId <= 0)
+                return BadRequest(new { success = false, message = "Invalid productId." });
+
+            if (request.ForecastPeriod <= 0)
+                return BadRequest(new { success = false, message = "ForecastPeriod must be greater than 0." });
+
+            if (request.RecommendedOrderQuantity < 0 || request.CurrentStockLevel < 0 || request.LeadTimeBuffer < 0)
+                return BadRequest(new { success = false, message = "Quantity, stock level, and lead time buffer cannot be negative." });
+
+            if (!Enum.TryParse<Forecast.Level>(request.ConfidenceLevel, true, out var confidenceLevel))
+                return BadRequest(new { success = false, message = "ConfidenceLevel must be Low, Medium, or High." });
+
+            var forecast = new Forecast(
+                request.ProductId,
+                request.ForecastPeriod,
+                request.PredictedDemand ?? new List<double>(),
+                confidenceLevel,
+                request.RecommendedOrderQuantity,
+                request.SuggestedReplenishmentDate,
+                request.CurrentStockLevel,
+                request.LeadTimeBuffer,
+                string.IsNullOrWhiteSpace(request.ForecastMethod) ? "manual" : request.ForecastMethod
+            );
+
+            var forecastId = await _forecastMapper.InsertAsync(forecast);
+
+            return Ok(new
+            {
+                success = true,
+                forecastId,
+                message = "Forecast created successfully"
+            });
+        }
+
+        /// <summary>
+        /// Get all forecasts
+        /// GET: api/forecast
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            try
+            {
+                var forecasts = await _forecastMapper.FindAllAsync();
+                return Ok(new
+                {
+                    success = true,
+                    count = forecasts.Count,
+                    data = forecasts
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Failed to retrieve forecasts",
+                    error = ex.Message
+                });
+            }
+        }
+
+        /// <summary>
+        /// Get forecast by product ID
+        /// GET: api/forecast/product/{productId}
+        /// </summary>
+        [HttpGet("product/{productId}")]
+        public async Task<IActionResult> GetByProduct(int productId)
+        {
+            try
+            {
+                var forecast = await _forecastMapper.FindByProductAsync(productId);
+                
+                if (forecast == null)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = $"No forecast found for product ID {productId}"
+                    });
+                }
+
+                return Ok(new
+                {
+                    success = true,
+                    data = forecast
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Failed to retrieve forecast",
+                    error = ex.Message
+                });
+            }
+        }
+
+        /// <summary>
+        /// Delete all test forecasts (cleanup)
+        /// DELETE: api/forecast/test-cleanup
+        /// </summary>
+        [HttpDelete("test-cleanup")]
+        public async Task<IActionResult> TestCleanup()
+        {
+            try
+            {
+                var deletedCount = await _forecastMapper.DeleteAllAsync();
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Test cleanup completed",
+                    deletedCount
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Failed to cleanup test data",
+                    error = ex.Message
+                });
+            }
+        }
+
+        public sealed class CreateForecastRequest
+        {
+            public int ProductId { get; set; }
+            public int ForecastPeriod { get; set; }
+            public List<double>? PredictedDemand { get; set; }
+            public string ConfidenceLevel { get; set; } = "Medium";
+            public int RecommendedOrderQuantity { get; set; }
+            public DateTime SuggestedReplenishmentDate { get; set; }
+            public int CurrentStockLevel { get; set; }
+            public string ForecastMethod { get; set; } = "manual";
+            public int LeadTimeBuffer { get; set; }
+        }
+    }
+}

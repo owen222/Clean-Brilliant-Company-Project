@@ -1,4 +1,5 @@
 using CleanBrilliant.Data.Gateways;
+using CleanBrilliant.Data.Mappers;
 using CleanBrilliant.DataSource.Gateways;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Control;
@@ -31,6 +32,12 @@ builder.Services.AddScoped<ISupplierQuery, SupplierManager>();
 builder.Services.AddScoped<ISupplierProductGateway, SupplierProductGateway>();
 builder.Services.AddScoped<ISupplierProductQuery, SupplierProductManager>();
 builder.Services.AddScoped<SupplierProductManager>();
+
+builder.Services.AddScoped<LeadTimeAnalyticsManager>();
+builder.Services.AddScoped<ILeadTimeAnalyticsService>(sp => sp.GetRequiredService<LeadTimeAnalyticsManager>());
+builder.Services.AddScoped<ReplenishmentForecastManager>();
+builder.Services.AddScoped<IForecastMapper, ForecastMapper>();
+builder.Services.AddScoped<ILeadTimeSnapshotMapper, LeadTimeSnapshotMapper>();  
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

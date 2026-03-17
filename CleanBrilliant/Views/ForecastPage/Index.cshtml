@@ -1,0 +1,366 @@
+﻿@{
+    ViewData["Title"] = "Forecast Management";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Forecast Management</h1>
+            <p class="text-muted mb-0">Manage rows from the forecast table, including demand JSON, confidence level, method, and replenishment timing.</p>
+        </div>
+        <button id="refreshForecastsBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">Create Forecast Record</div>
+                <div class="card-body">
+                    <form id="createForecastForm">
+                        <div class="mb-3">
+                            <label for="productId" class="form-label">Product ID</label>
+                            <input id="productId" name="productId" type="number" min="1" class="form-control" value="1" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="forecastPeriod" class="form-label">Forecast Period (days)</label>
+                            <input id="forecastPeriod" name="forecastPeriod" type="number" min="1" class="form-control" value="30" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="predictedDemand" class="form-label">Predicted Demand (JSON array)</label>
+                            <textarea id="predictedDemand" name="predictedDemand" class="form-control" rows="3" required>[10.5, 12.3, 11.8, 13.2, 14.1]</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="confidenceLevel" class="form-label">Confidence Level</label>
+                            <select id="confidenceLevel" name="confidenceLevel" class="form-select">
+                                <option value="0">Low</option>
+                                <option value="1" selected>Medium</option>
+                                <option value="2">High</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="recommendedOrderQuantity" class="form-label">Recommended Order Qty</label>
+                            <input id="recommendedOrderQuantity" name="recommendedOrderQuantity" type="number" min="0" class="form-control" value="100" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="currentStockLevel" class="form-label">Current Stock Level</label>
+                            <input id="currentStockLevel" name="currentStockLevel" type="number" min="0" class="form-control" value="50" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="forecastMethod" class="form-label">Forecast Method</label>
+                            <input id="forecastMethod" name="forecastMethod" type="text" class="form-control" value="manual" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="suggestedReplenishmentDate" class="form-label">Suggested Replenishment Date</label>
+                            <input id="suggestedReplenishmentDate" name="suggestedReplenishmentDate" type="datetime-local" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="leadTimeBuffer" class="form-label">Lead Time Buffer (days)</label>
+                            <input id="leadTimeBuffer" name="leadTimeBuffer" type="number" min="0" class="form-control" value="7" required />
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Create Forecast</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>All Forecasts</span>
+                    <button id="cleanupForecastsBtn" class="btn btn-sm btn-outline-danger" type="button">Clear All (Test)</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="forecastsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Product</th>
+                                    <th>Method</th>
+                                    <th>Confidence</th>
+                                    <th>Reorder Qty</th>
+                                    <th>Current Stock</th>
+                                    <th>Suggested Date</th>
+                                    <th>Lead Buffer</th>
+                                    <th style="width: 100px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="9" class="text-muted">Loading forecasts...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="viewForecastModal" tabindex="-1" aria-labelledby="viewForecastModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewForecastModalLabel">Forecast Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div><strong>Forecast ID:</strong> <span id="viewForecastId">-</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Product ID:</strong> <span id="viewProductId">-</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Forecast Period:</strong> <span id="viewForecastPeriod">-</span> days</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Confidence Level:</strong> <span id="viewConfidenceLevel">-</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Recommended Order Qty:</strong> <span id="viewRecommendedOrderQuantity">-</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Current Stock Level:</strong> <span id="viewCurrentStockLevel">-</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Forecast Method:</strong> <span id="viewForecastMethod">-</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Suggested Replenishment Date:</strong> <span id="viewSuggestedReplenishmentDate">-</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div><strong>Lead Time Buffer:</strong> <span id="viewLeadTimeBuffer">-</span> days</div>
+                    </div>
+                    <div class="col-12">
+                        <div><strong>Last Updated:</strong> <span id="viewLastUpdated">-</span></div>
+                    </div>
+                    <div class="col-12">
+                        <div><strong>Predicted Demand (next 5):</strong></div>
+                        <div id="viewPredictedDemand" class="small text-muted">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const forecastApiBase = "/api/forecast";
+        let viewForecastModal;
+        const forecastCache = new Map();
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            viewForecastModal = new bootstrap.Modal(document.getElementById("viewForecastModal"));
+            initializeSuggestedDate();
+            wireEvents();
+            await loadForecasts();
+        });
+
+        function initializeSuggestedDate() {
+            const input = document.getElementById("suggestedReplenishmentDate");
+            const defaultDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+            input.value = toLocalDateTimeInputValue(defaultDate);
+        }
+
+        function wireEvents() {
+            document.getElementById("createForecastForm").addEventListener("submit", createForecast);
+            document.getElementById("refreshForecastsBtn").addEventListener("click", loadForecasts);
+            document.getElementById("cleanupForecastsBtn").addEventListener("click", cleanupForecasts);
+        }
+
+        async function loadForecasts() {
+            const tbody = document.querySelector("#forecastsTable tbody");
+            tbody.innerHTML = `<tr><td colspan="9" class="text-muted">Loading forecasts...</td></tr>`;
+
+            try {
+                const response = await fetch(forecastApiBase);
+                if (!response.ok) throw new Error(await response.text());
+
+                const data = await response.json();
+                const forecasts = data.data || [];
+                
+                forecastCache.clear();
+                forecasts.forEach(f => forecastCache.set(Number.parseInt(f.forecastId, 10), f));
+
+                if (!forecasts || forecasts.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="9" class="text-muted">No forecasts found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = forecasts.map(f => `
+                    <tr>
+                        <td>${f.forecastId}</td>
+                        <td>${f.productId}</td>
+                        <td>${f.forecastMethod || "-"}</td>
+                        <td><span class="badge bg-${getConfidenceBadgeColor(f.confidenceLevel)}">${getConfidenceLabel(f.confidenceLevel)}</span></td>
+                        <td>${f.recommendedOrderQuantity}</td>
+                        <td>${f.currentStockLevel}</td>
+                        <td>${formatDate(f.suggestedReplenishmentDate)}</td>
+                        <td>${f.leadTimeBuffer}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-info" onclick="openViewModal(${f.forecastId})">View</button>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="9" class="text-danger">Failed to load forecasts.</td></tr>`;
+                showAlert(error.message || "Failed to load forecasts.", "danger");
+            }
+        }
+
+        async function createForecast(event) {
+            event.preventDefault();
+
+            const productId = Number.parseInt(document.getElementById("productId").value, 10);
+            const forecastPeriod = Number.parseInt(document.getElementById("forecastPeriod").value, 10);
+            const recommendedOrderQuantity = Number.parseInt(document.getElementById("recommendedOrderQuantity").value, 10);
+            const currentStockLevel = Number.parseInt(document.getElementById("currentStockLevel").value, 10);
+            const leadTimeBuffer = Number.parseInt(document.getElementById("leadTimeBuffer").value, 10);
+            const confidenceLevel = getConfidenceLabel(Number.parseInt(document.getElementById("confidenceLevel").value, 10));
+            const forecastMethod = document.getElementById("forecastMethod").value.trim();
+            const suggestedReplenishmentDate = document.getElementById("suggestedReplenishmentDate").value;
+
+            if (!Number.isFinite(productId) || productId <= 0) {
+                showAlert("Product ID must be a positive number.", "warning");
+                return;
+            }
+
+            let predictedDemand;
+            try {
+                predictedDemand = JSON.parse(document.getElementById("predictedDemand").value);
+                if (!Array.isArray(predictedDemand)) throw new Error();
+            } catch {
+                showAlert("Predicted Demand must be a valid JSON array, for example [10.5, 12.3].", "warning");
+                return;
+            }
+
+            try {
+                const response = await fetch(forecastApiBase, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        productId,
+                        forecastPeriod,
+                        predictedDemand,
+                        confidenceLevel,
+                        recommendedOrderQuantity,
+                        suggestedReplenishmentDate,
+                        currentStockLevel,
+                        forecastMethod,
+                        leadTimeBuffer
+                    })
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert("Forecast created successfully.", "success");
+                await loadForecasts();
+            } catch (error) {
+                showAlert(error.message || "Failed to create forecast.", "danger");
+            }
+        }
+
+        async function cleanupForecasts() {
+            if (!confirm("Delete ALL forecasts? This cannot be undone.")) return;
+
+            try {
+                const response = await fetch(`${forecastApiBase}/test-cleanup`, {
+                    method: "DELETE"
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert("All forecasts cleared.", "success");
+                await loadForecasts();
+            } catch (error) {
+                showAlert(error.message || "Failed to cleanup forecasts.", "danger");
+            }
+        }
+
+        function openViewModal(forecastId) {
+            const forecast = forecastCache.get(forecastId);
+            if (!forecast) {
+                showAlert(`Forecast #${forecastId} not found.`, "danger");
+                return;
+            }
+
+            document.getElementById("viewForecastId").textContent = forecast.forecastId;
+            document.getElementById("viewProductId").textContent = forecast.productId;
+            document.getElementById("viewForecastPeriod").textContent = forecast.forecastPeriod;
+            document.getElementById("viewConfidenceLevel").textContent = getConfidenceLabel(forecast.confidenceLevel);
+            document.getElementById("viewRecommendedOrderQuantity").textContent = forecast.recommendedOrderQuantity;
+            document.getElementById("viewCurrentStockLevel").textContent = forecast.currentStockLevel;
+            document.getElementById("viewForecastMethod").textContent = forecast.forecastMethod || "-";
+            document.getElementById("viewSuggestedReplenishmentDate").textContent = formatDate(forecast.suggestedReplenishmentDate);
+            document.getElementById("viewLeadTimeBuffer").textContent = forecast.leadTimeBuffer;
+            document.getElementById("viewLastUpdated").textContent = formatDateTime(forecast.lastUpdated);
+            
+            const demandStr = forecast.predictedDemand && forecast.predictedDemand.length > 0
+                ? forecast.predictedDemand.slice(0, 5).map(d => d.toFixed(2)).join(", ")
+                : "No data";
+            document.getElementById("viewPredictedDemand").textContent = demandStr;
+
+            viewForecastModal.show();
+        }
+
+        function getConfidenceLabel(level) {
+            const labels = { 0: "Low", 1: "Medium", 2: "High" };
+            return labels[level] || "Unknown";
+        }
+
+        function getConfidenceBadgeColor(level) {
+            const colors = { 0: "warning", 1: "info", 2: "success" };
+            return colors[level] || "secondary";
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            clearTimeout(alert._timeoutId);
+            alert._timeoutId = setTimeout(() => {
+                alert.classList.add("d-none");
+            }, 4000);
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return "-";
+            const date = new Date(dateString);
+            return date.toLocaleDateString("en-US");
+        }
+
+        function formatDateTime(dateString) {
+            if (!dateString) return "-";
+            const date = new Date(dateString);
+            return date.toLocaleString("en-US");
+        }
+
+        function toLocalDateTimeInputValue(date) {
+            const offset = date.getTimezoneOffset();
+            const local = new Date(date.getTime() - offset * 60000);
+            return local.toISOString().slice(0, 16);
+        }
+    </script>
+}
