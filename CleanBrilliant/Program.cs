@@ -9,6 +9,7 @@ using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
@@ -38,6 +39,11 @@ builder.Services.AddScoped<ILeadTimeAnalyticsService>(sp => sp.GetRequiredServic
 builder.Services.AddScoped<ReplenishmentForecastManager>();
 builder.Services.AddScoped<IForecastMapper, ForecastMapper>();
 builder.Services.AddScoped<ILeadTimeSnapshotMapper, LeadTimeSnapshotMapper>();  
+
+
+builder.Services.AddScoped<TransactionManager>();
+builder.Services.AddScoped<ITransaction, TransactionManager>();
+builder.Services.AddScoped<ITransactionDataGateway, TransactionDataGateway>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
