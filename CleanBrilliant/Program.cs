@@ -10,10 +10,52 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var envFilePath = Path.Combine(builder.Environment.ContentRootPath, ".env");
+if (File.Exists(envFilePath))
+{
+    foreach (var line in File.ReadLines(envFilePath))
+    {
+        if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#"))
+        {
+            continue;
+        }
+
+        var pair = line.Split('=', 2);
+        if (pair.Length != 2)
+        {
+            continue;
+        }
+
+        Environment.SetEnvironmentVariable(pair[0], pair[1]);
+    }
+}
+
+var dbUser = Environment.GetEnvironmentVariable("DB_USER") ?? throw new InvalidOperationException("Missing required environment variable: DB_USER");
+var dbPassword = Environment.GetEnvironmentVariable("DB_PASSWORD") ?? throw new InvalidOperationException("Missing required environment variable: DB_PASSWORD");
+var dbHost = Environment.GetEnvironmentVariable("DB_HOST") ?? throw new InvalidOperationException("Missing required environment variable: DB_HOST");
+var dbPort = Environment.GetEnvironmentVariable("DB_PORT") ?? throw new InvalidOperationException("Missing required environment variable: DB_PORT");
+var dbName = Environment.GetEnvironmentVariable("DB_NAME") ?? throw new InvalidOperationException("Missing required environment variable: DB_NAME");
+
+if (!int.TryParse(dbPort, out _))
+{
+    throw new InvalidOperationException("DB_PORT must be a valid integer.");
+}
+
+var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in configuration.");
+
+var connectionString = defaultConnectionString
+    .Replace("${DB_USER}", dbUser)
+    .Replace("${DB_PASSWORD}", dbPassword)
+    .Replace("${DB_HOST}", dbHost)
+    .Replace("${DB_PORT}", dbPort)
+    .Replace("${DB_NAME}", dbName);
+
+builder.Configuration["ConnectionStrings:DefaultConnection"] = connectionString;
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    ));
+    options.UseNpgsql(connectionString));
 
 
 builder.Services.AddScoped<CategoryManager>();
