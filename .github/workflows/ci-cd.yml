@@ -9,7 +9,7 @@ on:
 
 env:
   DOTNET_VERSION: 10.0.x
-  PROJECT_PATH: CleanBrilliant/CleanBrilliant.csproj
+  PROJECT_PATH: CleanBrilliant.csproj
   BUILD_CONFIGURATION: Release
 
 jobs:
@@ -17,6 +17,9 @@ jobs:
     name: Build, Test, Publish
     runs-on: ubuntu-latest
     environment: production
+    defaults:
+      run:
+        working-directory: CleanBrilliant
     env:
       DB_USER: ${{ secrets.DB_USER }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
