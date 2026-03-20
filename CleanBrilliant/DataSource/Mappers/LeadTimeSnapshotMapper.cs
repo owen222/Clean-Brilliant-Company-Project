@@ -1,5 +1,6 @@
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Infrastructure;
 using Npgsql;
 using System.Reflection;
 
@@ -19,8 +20,7 @@ namespace CleanBrilliant.Data.Mappers
 
         public LeadTimeSnapshotMapper(IConfiguration config)
         {
-            _connString = config.GetConnectionString("DefaultConnection")
-                ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in appsettings.json");
+            _connString = DbConnectionStringFactory.Create(config);
         }
 
         public async Task<int> InsertAsync(LeadTimeSnapshot snapshot)

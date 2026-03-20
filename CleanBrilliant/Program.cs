@@ -5,15 +5,20 @@ using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Infrastructure;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    ));
+var connectionString = DbConnectionStringFactory.Create(builder.Configuration);
+
+var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+dataSourceBuilder.MapEnum<MovementCategory>("clean_brilliant_company.movement_category");
+var dataSource = dataSourceBuilder.Build();
+
+builder.Services.AddSingleton(dataSource);
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(dataSource));
 
 
 builder.Services.AddScoped<CategoryManager>();
@@ -37,7 +42,12 @@ builder.Services.AddScoped<LeadTimeAnalyticsManager>();
 builder.Services.AddScoped<ILeadTimeAnalyticsService>(sp => sp.GetRequiredService<LeadTimeAnalyticsManager>());
 builder.Services.AddScoped<ReplenishmentForecastManager>();
 builder.Services.AddScoped<IForecastMapper, ForecastMapper>();
-builder.Services.AddScoped<ILeadTimeSnapshotMapper, LeadTimeSnapshotMapper>();  
+builder.Services.AddScoped<ILeadTimeSnapshotMapper, LeadTimeSnapshotMapper>();
+builder.Services.AddScoped<IInventoryMovementSnapshotMapper, InventoryMovementSnapshotMapper>();
+builder.Services.AddScoped<IInventoryMovementMetrics, MovementMetricsCalculator>();
+builder.Services.AddScoped<IMovementSnapshotService, MovementSnapshotService>();
+builder.Services.AddScoped<IMovementRankingService, MovementRankingManager>();
+builder.Services.AddScoped<IInventoryMovementAnalysisService, InventoryMovementAnalysisService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

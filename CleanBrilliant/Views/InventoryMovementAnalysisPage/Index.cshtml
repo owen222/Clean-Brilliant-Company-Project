@@ -1,0 +1,722 @@
+@{
+    ViewData["Title"] = "Inventory Movement Analysis";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Inventory Movement Analysis</h1>
+            <p class="text-muted mb-0">Review the latest available movement snapshot, rankings, and clearance candidates.</p>
+        </div>
+        <button id="refreshAnalysisBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">Analysis Controls</div>
+                <div class="card-body">
+                    <form id="analysisForm">
+                        <div class="mb-3">
+                            <div class="p-3 border rounded bg-light-subtle">
+                                <div class="fw-semibold mb-1">Analysis Window</div>
+                                <div class="text-muted small mb-0">
+                                    This page uses the latest available rolling 90-day snapshot. Non-moving products can still appear when they have had no outbound movement for 90 or more days by the snapshot end date.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="resultLimit" class="form-label">Rows per Ranking</label>
+                            <input id="resultLimit" type="number" min="1" class="form-control" value="10" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="minVelocity" class="form-label">Min Velocity</label>
+                            <input id="minVelocity" type="number" min="0" step="0.01" class="form-control" placeholder="Optional" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="maxVelocity" class="form-label">Max Velocity</label>
+                            <input id="maxVelocity" type="number" min="0" step="0.01" class="form-control" placeholder="Optional" />
+                            <div class="form-text">
+                                Sales velocity is total outbound quantity divided by the selected day range. It stays at 0 when no outbound transactions exist in that period.
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button id="generateBtn" type="submit" class="btn btn-primary">Generate / Refresh Current Analysis</button>
+                        </div>
+                    </form>
+
+                    <hr />
+
+                    <div id="summaryCard" class="d-none">
+                        <h6 class="mb-3">Latest Run</h6>
+                        <div class="mb-2">
+                            <small class="text-muted">Snapshot Count</small>
+                            <div><strong id="snapshotCount">-</strong></div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Analysis Window</small>
+                            <div><strong id="analysisWindow">-</strong></div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Generated At</small>
+                            <div><strong id="generatedAt">-</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="row g-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">Top Fast-Moving Products</div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle" id="fastTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Rank</th>
+                                            <th>Product</th>
+                                            <th>Velocity</th>
+                                            <th>Received Date</th>
+                                            <th>Days Since Last Outbound</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="5" class="text-muted">Generate analysis to load data.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">Top Slow-Moving Products</div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle" id="slowTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Rank</th>
+                                            <th>Product</th>
+                                            <th>Velocity</th>
+                                            <th>Received Date</th>
+                                            <th>Days Since Last Outbound</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="5" class="text-muted">Generate analysis to load data.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">Top Non-Moving Products</div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle" id="nonMovingTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Rank</th>
+                                            <th>Product</th>
+                                            <th>Velocity</th>
+                                            <th>Received Date</th>
+                                            <th>Days Since Last Outbound</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="5" class="text-muted">Generate analysis to load data.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">Clearance Recommendations</div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle" id="clearanceTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Product ID</th>
+                                            <th>Name</th>
+                                            <th>Movement Category</th>
+                                            <th>Days Since Last Outbound</th>
+                                            <th>Unit Cost</th>
+                                            <th>Sell Price</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="6" class="text-muted">Generate analysis to load data.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const movementApiBase = "/api/inventory-movement-analysis";
+        const productApiBase = "/api/products";
+        let productCatalogPromise = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            wireEvents();
+            loadExistingAnalysis();
+        });
+
+        function wireEvents() {
+            document.getElementById("analysisForm").addEventListener("submit", runAnalysis);
+            document.getElementById("refreshAnalysisBtn").addEventListener("click", loadExistingAnalysis);
+        }
+
+        async function refreshAnalysis() {
+            await loadExistingAnalysis();
+        }
+
+        async function loadExistingAnalysis() {
+            const filters = readFilters();
+            if (!filters) {
+                return;
+            }
+
+            setLoadingState(true);
+            clearTables();
+
+            try {
+                const [snapshotPayload, productCatalog] = await Promise.all([
+                    fetchJsonOrThrow(`${movementApiBase}/snapshots`),
+                    loadProductCatalog()
+                ]);
+                const snapshotRows = normalizeSnapshotRows(snapshotPayload.data || []);
+                const analysisRange = extractAnalysisRange(snapshotPayload);
+                const rankingState = await loadRankings(filters, snapshotRows, analysisRange, productCatalog);
+                updateSummary(snapshotRows, analysisRange);
+
+                if (snapshotRows.length > 0) {
+                    showAlert(
+                        rankingState.usedFallback
+                            ? "Loaded the latest available inventory movement snapshot. Some tables are using snapshot fallback data."
+                            : "Loaded the latest available inventory movement snapshot.",
+                        rankingState.usedFallback ? "warning" : "info"
+                    );
+                } else {
+                    showAlert("No movement snapshots are available yet. Use Generate / Refresh Current Analysis to create one.", "warning");
+                }
+            } catch (error) {
+                console.error("Failed to load existing analysis.", error);
+                showAlert(error.message || "Failed to load existing analysis.", "danger");
+                renderFailureState("Failed to load analysis.");
+            } finally {
+                setLoadingState(false);
+            }
+        }
+
+        async function runAnalysis(event) {
+            if (event) {
+                event.preventDefault();
+            }
+
+            const filters = readFilters();
+            if (!filters) {
+                return;
+            }
+
+            setLoadingState(true);
+            clearTables();
+
+            try {
+                const generateResponse = await fetch(`${movementApiBase}/snapshots/generate`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({})
+                });
+
+                if (!generateResponse.ok) {
+                    throw new Error(await generateResponse.text());
+                }
+
+                const generatedPayload = await generateResponse.json();
+                const productCatalog = await loadProductCatalog();
+                const snapshotRows = normalizeSnapshotRows(generatedPayload.data || []);
+                const analysisRange = extractAnalysisRange(generatedPayload);
+                const rankingState = await loadRankings(filters, snapshotRows, analysisRange, productCatalog);
+                updateSummary(snapshotRows, analysisRange);
+
+                const baseMessage = generatedPayload.generated === false
+                    ? "Loaded the latest saved inventory movement snapshot because regeneration failed."
+                    : "Current inventory movement analysis refreshed successfully.";
+                showAlert(
+                    rankingState.usedFallback
+                        ? `${baseMessage} Some tables are using snapshot fallback data.`
+                        : baseMessage,
+                    generatedPayload.generated === false || rankingState.usedFallback ? "warning" : "success"
+                );
+            } catch (error) {
+                console.error("Failed to generate analysis.", error);
+                showAlert(error.message || "Failed to generate analysis.", "danger");
+                renderFailureState("Failed to refresh analysis.");
+            } finally {
+                setLoadingState(false);
+            }
+        }
+
+        function readFilters() {
+            const resultLimit = Number.parseInt(document.getElementById("resultLimit").value, 10);
+            const minVelocityRaw = document.getElementById("minVelocity").value;
+            const maxVelocityRaw = document.getElementById("maxVelocity").value;
+
+            if (!Number.isFinite(resultLimit) || resultLimit <= 0) {
+                showAlert("Rows per ranking must be greater than 0.", "warning");
+                return null;
+            }
+
+            const minVelocity = minVelocityRaw === "" ? null : Number.parseFloat(minVelocityRaw);
+            const maxVelocity = maxVelocityRaw === "" ? null : Number.parseFloat(maxVelocityRaw);
+
+            if (minVelocity !== null && (!Number.isFinite(minVelocity) || minVelocity < 0)) {
+                showAlert("Min velocity must be a non-negative number.", "warning");
+                return null;
+            }
+
+            if (maxVelocity !== null && (!Number.isFinite(maxVelocity) || maxVelocity < 0)) {
+                showAlert("Max velocity must be a non-negative number.", "warning");
+                return null;
+            }
+
+            if (minVelocity !== null && maxVelocity !== null && maxVelocity < minVelocity) {
+                showAlert("Max velocity cannot be less than min velocity.", "warning");
+                return null;
+            }
+
+            return {
+                resultLimit,
+                minVelocity,
+                maxVelocity
+            };
+        }
+
+        async function loadRankings(filters, snapshotRows, analysisRange, productCatalog) {
+            const derivedAnalysis = buildDerivedAnalysis(filters, snapshotRows, analysisRange, productCatalog);
+            renderDerivedAnalysis(derivedAnalysis);
+
+            if (!snapshotRows || snapshotRows.length === 0 || !analysisRange) {
+                return { usedFallback: false };
+            }
+
+            const rankingQuery = new URLSearchParams({
+                startDate: analysisRange.startDate,
+                endDate: analysisRange.endDate,
+                n: String(filters.resultLimit)
+            });
+
+            if (filters.minVelocity !== null) {
+                rankingQuery.set("minVelocity", filters.minVelocity);
+            }
+
+            if (filters.maxVelocity !== null) {
+                rankingQuery.set("maxVelocity", filters.maxVelocity);
+            }
+
+            const clearanceQuery = new URLSearchParams({
+                asOf: analysisRange.endDate,
+                limit: String(filters.resultLimit)
+            });
+
+            const [fastResult, slowResult, nonMovingResult, clearanceResult] = await Promise.allSettled([
+                fetchJsonOrThrow(`${movementApiBase}/top-fast?${rankingQuery}`),
+                fetchJsonOrThrow(`${movementApiBase}/top-slow?${rankingQuery}`),
+                fetchJsonOrThrow(`${movementApiBase}/top-non-moving?${rankingQuery}`),
+                fetchJsonOrThrow(`${movementApiBase}/clearance-recommendations?${clearanceQuery}`)
+            ]);
+
+            const rankingFailures = [fastResult, slowResult, nonMovingResult]
+                .filter(result => result.status === "rejected")
+                .length;
+            const rankingFallbacks = [
+                shouldUseFallbackRows(fastResult, derivedAnalysis.fastRows),
+                shouldUseFallbackRows(slowResult, derivedAnalysis.slowRows),
+                shouldUseFallbackRows(nonMovingResult, derivedAnalysis.nonMovingRows)
+            ].filter(Boolean).length;
+            const clearanceFallback = shouldUseFallbackRows(clearanceResult, derivedAnalysis.clearanceRows);
+
+            applyRankingResult("fastTable", fastResult, derivedAnalysis.fastRows);
+            applyRankingResult("slowTable", slowResult, derivedAnalysis.slowRows);
+            applyRankingResult("nonMovingTable", nonMovingResult, derivedAnalysis.nonMovingRows);
+            applyClearanceResult(clearanceResult, derivedAnalysis.clearanceRows);
+
+            return {
+                usedFallback: rankingFailures > 0 || rankingFallbacks > 0 || clearanceFallback
+            };
+        }
+
+        async function fetchJsonOrThrow(url, timeoutMs = 15000) {
+            const controller = new AbortController();
+            const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+
+            try {
+                const response = await fetch(url, { signal: controller.signal });
+                if (!response.ok) {
+                    throw new Error(await response.text());
+                }
+
+                return await response.json();
+            } catch (error) {
+                if (error?.name === "AbortError") {
+                    const path = new URL(url, window.location.origin).pathname;
+                    throw new Error(`Request timed out while loading ${path}.`);
+                }
+
+                throw error;
+            } finally {
+                window.clearTimeout(timeoutId);
+            }
+        }
+
+        async function loadProductCatalog() {
+            if (!productCatalogPromise) {
+                productCatalogPromise = fetchJsonOrThrow(productApiBase)
+                    .then(normalizeProductCatalog)
+                    .catch(() => new Map());
+            }
+
+            return productCatalogPromise;
+        }
+
+        function applyRankingResult(tableId, result, fallbackRows) {
+            if (result.status === "fulfilled" && !shouldUseFallbackRows(result, fallbackRows)) {
+                renderRankingTable(tableId, result.value.data || []);
+                return;
+            }
+
+            renderRankingTable(tableId, fallbackRows || []);
+        }
+
+        function applyClearanceResult(result, fallbackRows) {
+            if (result.status === "fulfilled" && !shouldUseFallbackRows(result, fallbackRows)) {
+                renderClearanceTable(result.value.data || []);
+                return;
+            }
+
+            renderClearanceTable(fallbackRows || []);
+        }
+
+        function shouldUseFallbackRows(result, fallbackRows) {
+            if (result.status !== "fulfilled") {
+                return (fallbackRows || []).length > 0;
+            }
+
+            const resultRows = result.value?.data || [];
+            return resultRows.length === 0 && (fallbackRows || []).length > 0;
+        }
+
+        function renderRankingTable(tableId, rows) {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+
+            if (!rows || rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-muted">No results found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(row => `
+                <tr>
+                    <td>${row.rank}</td>
+                    <td>${row.productId} - ${escapeHtml(row.productName)}</td>
+                    <td>${formatDecimal(row.salesVelocity)}</td>
+                    <td>${formatDate(row.receivedDate)}</td>
+                    <td>${row.daysSinceLastOutbound}</td>
+                </tr>
+            `).join("");
+        }
+
+        function renderClearanceTable(rows) {
+            const tbody = document.querySelector("#clearanceTable tbody");
+
+            if (!rows || rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-muted">No clearance candidates found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(row => `
+                <tr>
+                    <td>${row.productId}</td>
+                    <td>${escapeHtml(row.name)}</td>
+                    <td>${escapeHtml(row.movementCategory)}</td>
+                    <td>${row.daysSinceLastOutbound}</td>
+                    <td>${formatMoney(row.unitCost)}</td>
+                    <td>${formatMoney(row.sellPrice)}</td>
+                </tr>
+            `).join("");
+        }
+
+        function clearTables() {
+            for (const tableId of ["fastTable", "slowTable", "nonMovingTable", "clearanceTable"]) {
+                renderTableMessage(tableId, "Loading...");
+            }
+        }
+
+        function renderFailureState(message) {
+            for (const tableId of ["fastTable", "slowTable", "nonMovingTable", "clearanceTable"]) {
+                renderTableMessage(tableId, message);
+            }
+        }
+
+        function updateSummary(snapshotRows, analysisRange) {
+            document.getElementById("summaryCard").classList.remove("d-none");
+            document.getElementById("snapshotCount").textContent = snapshotRows.length;
+            document.getElementById("analysisWindow").textContent = formatAnalysisWindow(analysisRange);
+            document.getElementById("generatedAt").textContent = getLatestGeneratedAtText(snapshotRows);
+        }
+
+        function setLoadingState(isLoading) {
+            document.getElementById("generateBtn").disabled = isLoading;
+            document.getElementById("refreshAnalysisBtn").disabled = isLoading;
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+        }
+
+        function renderTableMessage(tableId, message) {
+            const colspan = tableId === "clearanceTable" ? 6 : 5;
+            document.querySelector(`#${tableId} tbody`).innerHTML =
+                `<tr><td colspan="${colspan}" class="text-muted">${escapeHtml(message)}</td></tr>`;
+        }
+
+        function normalizeSnapshotRows(rows) {
+            return (rows || []).map(row => ({
+                inventorySnapshotId: Number.parseInt(row.inventorySnapshotId, 10) || 0,
+                productId: Number.parseInt(row.productId, 10) || 0,
+                totalOutboundQty: Number.parseInt(row.totalOutboundQty, 10) || 0,
+                salesVelocity: Number.parseFloat(row.salesVelocity) || 0,
+                daysInStock: Number.parseInt(row.daysInStock, 10) || 0,
+                movementCategory: String(row.movementCategory || ""),
+                generatedAt: row.generatedAt || null
+            }));
+        }
+
+        function normalizeProductCatalog(rows) {
+            const productsById = new Map();
+
+            for (const row of rows || []) {
+                const productId = Number.parseInt(row.id ?? row.productId, 10);
+                if (!Number.isFinite(productId) || productId <= 0) {
+                    continue;
+                }
+
+                productsById.set(productId, {
+                    productId,
+                    name: String(row.name || ""),
+                    unitCost: Number.parseFloat(row.unitCost) || 0,
+                    sellPrice: Number.parseFloat(row.sellPrice) || 0
+                });
+            }
+
+            return productsById;
+        }
+
+        function extractAnalysisRange(payload) {
+            const startDate = payload?.periodStart;
+            const endDate = payload?.periodEnd;
+            if (!startDate || !endDate) {
+                return null;
+            }
+
+            return { startDate, endDate };
+        }
+
+        function buildDerivedAnalysis(filters, snapshotRows, analysisRange, productCatalog) {
+            const minVelocity = filters.minVelocity ?? 0;
+            const maxVelocity = filters.maxVelocity ?? Number.POSITIVE_INFINITY;
+            const latestSnapshots = selectLatestSnapshots(snapshotRows)
+                .filter(row => row.salesVelocity >= minVelocity && row.salesVelocity <= maxVelocity);
+
+            const fastRows = latestSnapshots
+                .filter(row => row.movementCategory === "FAST")
+                .sort((left, right) =>
+                    right.salesVelocity - left.salesVelocity ||
+                    right.totalOutboundQty - left.totalOutboundQty ||
+                    left.productId - right.productId)
+                .slice(0, filters.resultLimit)
+                .map((row, index) => mapSnapshotToRankingRow(row, index + 1, analysisRange, productCatalog));
+
+            const slowRows = latestSnapshots
+                .filter(row => row.movementCategory === "SLOW")
+                .sort(compareSlowestFirst)
+                .slice(0, filters.resultLimit)
+                .map((row, index) => mapSnapshotToRankingRow(row, index + 1, analysisRange, productCatalog));
+
+            const nonMovingRows = latestSnapshots
+                .filter(row => row.movementCategory === "NON_MOVING")
+                .sort(compareSlowestFirst)
+                .slice(0, filters.resultLimit)
+                .map((row, index) => mapSnapshotToRankingRow(row, index + 1, analysisRange, productCatalog));
+
+            const clearanceRows = latestSnapshots
+                .filter(row => row.movementCategory !== "FAST")
+                .sort((left, right) =>
+                    compareMovementPriority(left.movementCategory, right.movementCategory) ||
+                    compareSlowestFirst(left, right))
+                .slice(0, filters.resultLimit)
+                .map(row => mapSnapshotToClearanceRow(row, productCatalog));
+
+            return {
+                fastRows,
+                slowRows,
+                nonMovingRows,
+                clearanceRows
+            };
+        }
+
+        function renderDerivedAnalysis(derivedAnalysis) {
+            renderRankingTable("fastTable", derivedAnalysis.fastRows);
+            renderRankingTable("slowTable", derivedAnalysis.slowRows);
+            renderRankingTable("nonMovingTable", derivedAnalysis.nonMovingRows);
+            renderClearanceTable(derivedAnalysis.clearanceRows);
+        }
+
+        function selectLatestSnapshots(snapshotRows) {
+            const latestByProductId = new Map();
+
+            for (const row of [...snapshotRows].sort(compareSnapshotFreshness)) {
+                if (!latestByProductId.has(row.productId)) {
+                    latestByProductId.set(row.productId, row);
+                }
+            }
+
+            return Array.from(latestByProductId.values());
+        }
+
+        function compareSnapshotFreshness(left, right) {
+            const leftTime = Date.parse(left.generatedAt || "") || 0;
+            const rightTime = Date.parse(right.generatedAt || "") || 0;
+            return rightTime - leftTime || right.inventorySnapshotId - left.inventorySnapshotId;
+        }
+
+        function compareSlowestFirst(left, right) {
+            return right.daysInStock - left.daysInStock || left.productId - right.productId;
+        }
+
+        function compareMovementPriority(leftCategory, rightCategory) {
+            return movementPriority(leftCategory) - movementPriority(rightCategory);
+        }
+
+        function movementPriority(category) {
+            return category === "NON_MOVING" ? 0 : 1;
+        }
+
+        function mapSnapshotToRankingRow(row, rank, analysisRange, productCatalog) {
+            const product = productCatalog?.get(row.productId);
+            return {
+                rank,
+                productId: row.productId,
+                productName: product?.name || `Product ${row.productId}`,
+                salesVelocity: row.salesVelocity,
+                daysInStock: row.daysInStock,
+                receivedDate: calculateReceivedDate(analysisRange, row.daysInStock),
+                movementCategory: row.movementCategory,
+                daysSinceLastOutbound: row.daysInStock
+            };
+        }
+
+        function mapSnapshotToClearanceRow(row, productCatalog) {
+            const product = productCatalog?.get(row.productId);
+            return {
+                productId: row.productId,
+                name: product?.name || `Product ${row.productId}`,
+                movementCategory: row.movementCategory,
+                daysSinceLastOutbound: row.daysInStock,
+                unitCost: product?.unitCost || 0,
+                sellPrice: product?.sellPrice || 0
+            };
+        }
+
+        function calculateReceivedDate(analysisRange, daysInStock) {
+            if (!analysisRange?.endDate || !Number.isFinite(daysInStock)) {
+                return "";
+            }
+
+            return addDaysToIsoDate(analysisRange.endDate, -daysInStock);
+        }
+
+        function addDaysToIsoDate(isoDate, dayOffset) {
+            const [year, month, day] = String(isoDate).split("-").map(Number);
+            if (!year || !month || !day) {
+                return "";
+            }
+
+            const date = new Date(Date.UTC(year, month - 1, day));
+            date.setUTCDate(date.getUTCDate() + dayOffset);
+
+            return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+        }
+
+        function formatDate(value) {
+            return value || "-";
+        }
+
+        function getLatestGeneratedAtText(snapshotRows) {
+            const latestTime = snapshotRows
+                .map(row => Date.parse(row.generatedAt || ""))
+                .filter(value => Number.isFinite(value) && value > 0)
+                .sort((left, right) => right - left)[0];
+
+            return latestTime ? new Date(latestTime).toLocaleString() : "-";
+        }
+
+        function formatAnalysisWindow(analysisRange) {
+            return analysisRange
+                ? `${analysisRange.startDate} to ${analysisRange.endDate}`
+                : "Latest available 90-day snapshot";
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll("\"", "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+
+        function formatDecimal(value) {
+            return Number.parseFloat(value).toFixed(2);
+        }
+
+        function formatMoney(value) {
+            return Number.parseFloat(value).toFixed(2);
+        }
+
+        function toDateInputValue(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, "0");
+            const day = String(date.getDate()).padStart(2, "0");
+            return `${year}-${month}-${day}`;
+        }
+    </script>
+}
