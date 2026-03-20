@@ -1,5 +1,6 @@
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Infrastructure;
 using Npgsql;
 using NpgsqlTypes;
 using System.Reflection;
@@ -21,8 +22,7 @@ namespace CleanBrilliant.Data.Mappers
 
         public ForecastMapper(IConfiguration config)
         {
-            _connString = config.GetConnectionString("DefaultConnection")
-                ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in appsettings.json");
+            _connString = DbConnectionStringFactory.Create(config);
         }
 
         public async Task<List<Forecast>> FindAllAsync()
