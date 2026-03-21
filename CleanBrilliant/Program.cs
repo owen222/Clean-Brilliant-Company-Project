@@ -8,6 +8,7 @@ using CleanBrilliant.Domain.Entity;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using CleanBrilliant.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -32,6 +33,9 @@ builder.Services.AddScoped<ISupplierQuery, SupplierManager>();
 builder.Services.AddScoped<ISupplierProductGateway, SupplierProductGateway>();
 builder.Services.AddScoped<ISupplierProductQuery, SupplierProductManager>();
 builder.Services.AddScoped<SupplierProductManager>();
+
+builder.Services.AddScoped<IKpiConfigurationMapper, KpiConfigurationMapper>();
+builder.Services.AddScoped<IExecutiveDashboardService, ExecutiveDashboardService>();
 
 builder.Services.AddScoped<LeadTimeAnalyticsManager>();
 builder.Services.AddScoped<ILeadTimeAnalyticsService>(sp => sp.GetRequiredService<LeadTimeAnalyticsManager>());
