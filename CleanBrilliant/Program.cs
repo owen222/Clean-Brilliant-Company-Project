@@ -32,6 +32,9 @@ builder.Services.AddScoped<ISupplierProductGateway, SupplierProductGateway>();
 builder.Services.AddScoped<ISupplierProductQuery, SupplierProductManager>();
 builder.Services.AddScoped<SupplierProductManager>();
 
+// Register the new PerformanceRecord mapper for the dashboard
+builder.Services.AddScoped<IPerformanceRecordMapper, PerformanceRecordMapper>();
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
