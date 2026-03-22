@@ -61,6 +61,7 @@ builder.Configuration["ConnectionStrings:DefaultConnection"] = resolvedConnectio
 var connectionString = DbConnectionStringFactory.Create(builder.Configuration);
 
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+dataSourceBuilder.EnableUnmappedTypes();
 dataSourceBuilder.MapEnum<MovementCategory>("clean_brilliant_company.movement_category");
 var dataSource = dataSourceBuilder.Build();
 

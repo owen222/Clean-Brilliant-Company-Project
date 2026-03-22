@@ -4,6 +4,7 @@ using CleanBrilliant.DTO;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
 using CleanBrilliant.Domain.Entity;
+using ProductRankingEntryDto = CleanBrilliant.DTO.ProductRankingEntry;
 
 namespace CleanBrilliant.Domain.Control
 {
@@ -53,23 +54,23 @@ namespace CleanBrilliant.Domain.Control
             var productNameMap = productCatalog.ToDictionary(p => p.Id, p => p.Name);
 
             var snapshots = await _db.InventoryMovementSnapshots
-                .Where(s => s.PeriodStart.Date <= end.Date && s.PeriodEnd.Date >= start.Date)
+                .Where(s => s.PeriodStart <= DateOnly.FromDateTime(end) && s.PeriodEnd >= DateOnly.FromDateTime(start))
                 .ToListAsync();
 
-            List<ProductRankingEntry> BuildRankings(
+            List<ProductRankingEntryDto> BuildRankings(
                 string category,
                 IEnumerable<InventoryMovementSnapshot> source)
             {
                 return source
                     .Take(topN)
-                    .Select(s => new ProductRankingEntry
+                    .Select(s => new ProductRankingEntryDto
                     {
                         ProductId = s.ProductId,
                         ProductName = productNameMap.TryGetValue(s.ProductId, out var name)
                             ? name
                             : $"Product {s.ProductId}",
                         TotalOutboundQty = s.TotalOutboundQty,
-                        SalesVelocity = s.SalesVelocity,
+                        SalesVelocity = (float)s.SalesVelocity,
                         DaysInStock = s.DaysInStock,
                         MovementCategory = category
                     })
@@ -100,18 +101,18 @@ namespace CleanBrilliant.Domain.Control
             {
                 if (movementCategory == "FAST")
                 {
-                    slow = new List<ProductRankingEntry>();
-                    nonMoving = new List<ProductRankingEntry>();
+                    slow = new List<ProductRankingEntryDto>();
+                    nonMoving = new List<ProductRankingEntryDto>();
                 }
                 else if (movementCategory == "SLOW")
                 {
-                    fast = new List<ProductRankingEntry>();
-                    nonMoving = new List<ProductRankingEntry>();
+                    fast = new List<ProductRankingEntryDto>();
+                    nonMoving = new List<ProductRankingEntryDto>();
                 }
                 else if (movementCategory == "NON_MOVING")
                 {
-                    fast = new List<ProductRankingEntry>();
-                    slow = new List<ProductRankingEntry>();
+                    fast = new List<ProductRankingEntryDto>();
+                    slow = new List<ProductRankingEntryDto>();
                 }
             }
 
@@ -136,7 +137,7 @@ namespace CleanBrilliant.Domain.Control
         private async Task<List<ProductDTO>> GetClearanceRecommendations(DateTime start, DateTime end)
         {
             var snapshots = await _db.InventoryMovementSnapshots
-                .Where(s => s.PeriodStart.Date <= end.Date && s.PeriodEnd.Date >= start.Date)
+                .Where(s => s.PeriodStart <= DateOnly.FromDateTime(end) && s.PeriodEnd >= DateOnly.FromDateTime(start))
                 .ToListAsync();
 
             var productCatalog = await _productManager.ListProductCatalog();
