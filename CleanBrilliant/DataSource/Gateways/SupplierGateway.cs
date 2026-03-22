@@ -17,7 +17,7 @@ namespace CleanBrilliant.Data.Gateways
         public async Task<DataSet> GetAll()
         {
             const string sql = @"
-                SELECT supplier_id, name, contact_info, country_code, postal_code, category
+                SELECT supplier_id, name, contact_info, country_code, postal_code, category::text AS category
                 FROM supplier
                 ORDER BY supplier_id;";
 
@@ -34,7 +34,7 @@ namespace CleanBrilliant.Data.Gateways
         public async Task<DataSet> GetById(int supplierId)
         {
             const string sql = @"
-                SELECT supplier_id, name, contact_info, country_code, postal_code, category
+                SELECT supplier_id, name, contact_info, country_code, postal_code, category::text AS category
                 FROM supplier
                 WHERE supplier_id = @id;";
 

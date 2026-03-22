@@ -9,11 +9,15 @@ namespace CleanBrilliant.Domain.Control
     public class SupplierScoringManager : ISupplierScoreSubject
     {
         private readonly IPerformanceRecordMapper _recordMapper;
+        private readonly IRestockGateway _restockGateway;
+        private readonly IInboundStockGateway _inboundStockGateway;
         private readonly List<ISupplierScoreObserver> observers = new();
 
-        public SupplierScoringManager(IPerformanceRecordMapper recordMapper)
+        public SupplierScoringManager(IPerformanceRecordMapper recordMapper, IRestockGateway restockGateway, IInboundStockGateway inboundStockGateway)
         {
             _recordMapper = recordMapper;
+            _restockGateway = restockGateway;
+            _inboundStockGateway = inboundStockGateway;
         }
 
         public float CalculateTimeliness(DateTime expectedDate, DateTime receivedDate)
@@ -32,17 +36,147 @@ namespace CleanBrilliant.Domain.Control
 
         public void GenerateScore(int supplierId)
         {
-            var records = _recordMapper.FindBySupplier(supplierId);
-            if (!records.Any()) return;
+            // Fetch all restock orders for this supplier
+            var restockOrdersDataSet = _restockGateway.GetRestockOrdersBySupplier(supplierId).GetAwaiter().GetResult();
+            var restockOrders = MapRestockOrders(restockOrdersDataSet);
 
-            var latest = records.OrderByDescending(r => r.TransactionDate).First();
-            latest.FinalScore = (latest.OnTimeScore + latest.AccuracyScore) / 2f;
-            latest.RiskLevel = latest.FinalScore >= 0.8f ? RiskLevel.LOW
-                              : latest.FinalScore >= 0.5f ? RiskLevel.MEDIUM
-                              : RiskLevel.HIGH;
-            _recordMapper.Update(latest);
+            float totalOrdered = 0f;
+            float totalReceived = 0f;
+            float totalOnTime = 0f;
+            int orderCount = 0;
+
+            foreach (var order in restockOrders)
+            {
+                totalOrdered += order.Get_Quantity();
+                // Get all inbound stock for this restock order
+                var inboundDataSet = _inboundStockGateway.GetInboundStockByRestockOrderId(order.Get_RestockOrderId()).GetAwaiter().GetResult();
+                var inboundStocks = MapInboundStocks(inboundDataSet);
+                var receivedQty = inboundStocks.Sum(x => x.Get_Quantity());
+                totalReceived += receivedQty;
+
+                // Timeliness: compare earliest arrival to expected delivery
+                if (inboundStocks.Count > 0)
+                {
+                    var earliestArrival = inboundStocks.Min(x => x.Get_ArrivalDate());
+                    var expected = order.Get_ExpectedDeliveryDate();
+                    // Convert DateOnly to DateTime for calculation
+                    var expectedDate = new DateTime(expected.Year, expected.Month, expected.Day);
+                    var arrivalDate = new DateTime(earliestArrival.Year, earliestArrival.Month, earliestArrival.Day);
+                    totalOnTime += CalculateTimeliness(expectedDate, arrivalDate);
+                    orderCount++;
+                }
+            }
+
+
+            float accuracy = totalOrdered > 0 ? totalReceived / totalOrdered : 1.0f;
+            accuracy = Math.Clamp(accuracy, 0f, 1f);
+            float onTime = orderCount > 0 ? totalOnTime / orderCount : 1.0f;
+            onTime = Math.Clamp(onTime, 0f, 1f);
+
+            // Scale to 50 points each
+            float accuracyScore = accuracy * 50f;
+            float onTimeScore = onTime * 50f;
+            float finalScore = accuracyScore + onTimeScore;
+            if (finalScore > 100f) finalScore = 100f;
+
+            var records = _recordMapper.FindBySupplier(supplierId);
+            PerformanceRecord record;
+            if (!records.Any())
+            {
+                record = new PerformanceRecord
+                {
+                    SupplierId = supplierId,
+                    TransactionDate = DateTime.UtcNow,
+                    OnTimeScore = onTimeScore,
+                    AccuracyScore = accuracyScore,
+                    FinalScore = finalScore
+                };
+                // RiskLevel: >90 = LOW, 70-90 = MEDIUM, <70 = HIGH
+                record.RiskLevel = finalScore > 90f ? RiskLevel.LOW
+                                    : finalScore >= 70f ? RiskLevel.MEDIUM
+                                    : RiskLevel.HIGH;
+                _recordMapper.Insert(record);
+            }
+            else
+            {
+                record = records.OrderByDescending(r => r.TransactionDate).First();
+                record.OnTimeScore = onTimeScore;
+                record.AccuracyScore = accuracyScore;
+                record.FinalScore = finalScore;
+                record.RiskLevel = finalScore > 90f ? RiskLevel.LOW
+                                    : finalScore >= 70f ? RiskLevel.MEDIUM
+                                    : RiskLevel.HIGH;
+                _recordMapper.Update(record);
+            }
 
             NotifyObservers();
+        }
+
+        // Helper methods to map DataSet to domain objects (copied from RestockManager for reuse)
+        private List<RestockOrder> MapRestockOrders(System.Data.DataSet dataSet)
+        {
+            var list = new List<RestockOrder>();
+            if (dataSet == null || dataSet.Tables.Count == 0) return list;
+            foreach (System.Data.DataRow row in dataSet.Tables[0].Rows)
+            {
+                DateOnly expectedDeliveryDate;
+                var expectedObj = row["expected_delivery_date"];
+                if (expectedObj is DateOnly d1)
+                    expectedDeliveryDate = d1;
+                else
+                    expectedDeliveryDate = DateOnly.FromDateTime(Convert.ToDateTime(expectedObj));
+
+                DateOnly orderDate;
+                var orderObj = row["order_date"];
+                if (orderObj is DateOnly d2)
+                    orderDate = d2;
+                else
+                    orderDate = DateOnly.FromDateTime(Convert.ToDateTime(orderObj));
+
+                list.Add(new RestockOrder(
+                    productId: Convert.ToInt32(row["product_id"]),
+                    supplierId: Convert.ToInt32(row["supplier_id"]),
+                    quantity: Convert.ToInt32(row["quantity"]),
+                    expectedDeliveryDate: expectedDeliveryDate,
+                    status: Enum.TryParse<RestockOrderStatus>(row["status"].ToString(), out var s) ? s : RestockOrderStatus.DRAFT,
+                    orderDate: orderDate,
+                    restockOrderId: Convert.ToInt32(row["restock_order_id"])
+                ));
+            }
+            return list;
+        }
+
+        private List<InboundStock> MapInboundStocks(System.Data.DataSet dataSet)
+        {
+            var list = new List<InboundStock>();
+            if (dataSet == null || dataSet.Tables.Count == 0) return list;
+            foreach (System.Data.DataRow row in dataSet.Tables[0].Rows)
+            {
+                DateOnly expiryDate;
+                var expiryObj = row["expiry_date"];
+                if (expiryObj is DateOnly ed)
+                    expiryDate = ed;
+                else
+                    expiryDate = DateOnly.FromDateTime(Convert.ToDateTime(expiryObj));
+
+                DateOnly arrivalDate;
+                var arrivalObj = row["arrival_date"];
+                if (arrivalObj is DateOnly ad)
+                    arrivalDate = ad;
+                else
+                    arrivalDate = DateOnly.FromDateTime(Convert.ToDateTime(arrivalObj));
+
+                list.Add(new InboundStock(
+                    restockOrderId: Convert.ToInt32(row["restock_order_id"]),
+                    productId: Convert.ToInt32(row["product_id"]),
+                    supplierId: Convert.ToInt32(row["supplier_id"]),
+                    quantity: Convert.ToInt32(row["quantity"]),
+                    sourcePostalCode: row["source_postal_code"].ToString(),
+                    expiryDate: expiryDate,
+                    arrivalDate: arrivalDate
+                ));
+            }
+            return list;
         }
 
         public void UpdateSupplierCategory(int supplierId)

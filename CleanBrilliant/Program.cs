@@ -7,11 +7,22 @@ using CleanBrilliant.Domain.Entity;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+// Enable unmapped enum/composite types globally for Npgsql 8+
+NpgsqlConnection.GlobalTypeMapper.EnableUnmappedTypes();
+// Register the supplier_category enum with Npgsql's global type mapper as early as possible
+NpgsqlConnection.GlobalTypeMapper.MapEnum<SupplierCategory>("clean_brilliant_company.supplier_category");
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Register the supplier_category enum with Npgsql's global type mapper
+NpgsqlConnection.GlobalTypeMapper.MapEnum<SupplierCategory>("clean_brilliant_company.supplier_category");
+
+// Add enum mapping for RiskLevel to Npgsql (only in UseNpgsql, not global)
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true); // Optional: for timestamp compatibility
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        npgsqlOptions => npgsqlOptions.MapEnum<RiskLevel>("risk_level")
     ));
 
 
@@ -20,6 +31,7 @@ builder.Services.AddScoped<ProductManager>();
 builder.Services.AddScoped<RestockManager>();
 builder.Services.AddScoped<StockManager>();
 builder.Services.AddScoped<SupplierManager>();
+builder.Services.AddScoped<SupplierScoringManager>();
 
 builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
 builder.Services.AddScoped<IProductGateway, ProductGateway>();

@@ -1,3 +1,6 @@
+using CleanBrilliantProject.Data.Ef;
+
+using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +17,30 @@ namespace CleanBrilliant.Controllers
         public PerformanceDashboardPage(IPerformanceRecordMapper recordMapper)
         {
             _recordMapper = recordMapper;
+        }
+
+        [HttpGet("/test-observer")]
+        public IActionResult TestObserver(
+            [FromServices] SupplierScoringManager scoringManager,
+            [FromServices] AppDbContext dbContext)
+        {
+            // Attach this dashboard as an observer
+            scoringManager.Attach(this);
+
+
+            // Get all supplier IDs from the suppliers table
+            var supplierIds = dbContext.Set<Supplier>().Select(s => s.SupplierID).ToList();
+
+            // Trigger a score update for every supplier
+            foreach (var supplierId in supplierIds)
+            {
+                scoringManager.GenerateScore(supplierId);
+            }
+
+            // Optionally detach to avoid duplicate notifications in future
+            scoringManager.Detach(this);
+
+            return Content($"Observer test triggered for {supplierIds.Count} suppliers. Check your terminal for the observer log.");
         }
 
         [HttpGet("/performance-dashboard")]
@@ -46,6 +73,7 @@ namespace CleanBrilliant.Controllers
 
         public void Update(int supplierId, float newScore, RiskLevel riskLevel)
         {
+            Console.WriteLine($"Observer triggered: Supplier {supplierId}, New Score: {newScore}, Risk Level: {riskLevel}");
             FilterByRiskLevel(riskLevel);
         }
     }
