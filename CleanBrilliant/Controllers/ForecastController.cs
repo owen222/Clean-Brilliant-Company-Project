@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.Entity;
 
 namespace CleanBrilliant.Controllers
@@ -9,10 +10,34 @@ namespace CleanBrilliant.Controllers
     public class ForecastController : ControllerBase
     {
         private readonly IForecastMapper _forecastMapper;
+        private readonly ReplenishmentForecastManager _forecastManager;
 
-        public ForecastController(IForecastMapper forecastMapper)
+        public ForecastController(IForecastMapper forecastMapper, ReplenishmentForecastManager forecastManager)
         {
             _forecastMapper = forecastMapper;
+            _forecastManager = forecastManager;
+        }
+
+        [HttpPost("predict")]
+        public async Task<IActionResult> Predict([FromBody] PredictForecastRequest request)
+        {
+            if (request is null)
+                return BadRequest(new { success = false, message = "Missing body." });
+
+            if (request.ProductId <= 0)
+                return BadRequest(new { success = false, message = "Invalid productId." });
+
+            if (request.ForecastPeriod <= 0)
+                return BadRequest(new { success = false, message = "ForecastPeriod must be greater than 0." });
+
+            var forecast = await _forecastManager.CalculateDemandForecastAsync(request.ProductId, request.ForecastPeriod);
+
+            return Ok(new
+            {
+                success = true,
+                message = "Forecast prediction completed.",
+                data = forecast
+            });
         }
 
         /// <summary>
@@ -235,6 +260,12 @@ namespace CleanBrilliant.Controllers
             public int CurrentStockLevel { get; set; }
             public string ForecastMethod { get; set; } = "manual";
             public int LeadTimeBuffer { get; set; }
+        }
+
+        public sealed class PredictForecastRequest
+        {
+            public int ProductId { get; set; }
+            public int ForecastPeriod { get; set; } = 30;
         }
     }
 }

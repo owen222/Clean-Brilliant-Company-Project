@@ -3,6 +3,19 @@
     Layout = "_Layout";
 }
 
+<style>
+    .leadtime-chart-canvas {
+        width: 100%;
+        height: 220px;
+        display: block;
+        max-width: 100%;
+    }
+
+    .leadtime-chart-canvas.distribution {
+        height: 180px;
+    }
+</style>
+
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -80,6 +93,18 @@
                             <small class="text-muted">Latest Measurement:</small>
                             <div><strong id="summaryLatestTime">-</strong> days</div>
                         </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Supplier Count:</small>
+                            <div><strong id="summarySupplierCount">-</strong></div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Supplier IDs:</small>
+                            <div><strong id="summarySupplierIds">-</strong></div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Source Risk:</small>
+                            <div><strong id="summarySourceRisk">-</strong></div>
+                        </div>
                         <div>
                             <small class="text-muted">Latest Date:</small>
                             <div><strong id="summaryLatestDate">-</strong></div>
@@ -93,6 +118,16 @@
             <div class="card">
                 <div class="card-header">Lead Time Snapshots</div>
                 <div class="card-body">
+                    <div class="row g-3 mb-4">
+                        <div class="col-12">
+                            <h6 class="mb-2">Lead Time Trend</h6>
+                            <canvas id="leadTimeTrendChart" class="leadtime-chart-canvas"></canvas>
+                        </div>
+                        <div class="col-12">
+                            <h6 class="mb-2">Lead Time Distribution</h6>
+                            <canvas id="leadTimeDistributionChart" class="leadtime-chart-canvas distribution"></canvas>
+                        </div>
+                    </div>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle" id="snapshotsTable">
                             <thead>
@@ -152,6 +187,8 @@
         let snapshotDetailModal;
         const snapshotCache = new Map();
         let currentSearchProductId = null;
+        let activeSnapshots = [];
+        let chartResizeTimeoutId;
 
         document.addEventListener("DOMContentLoaded", async () => {
             snapshotDetailModal = new bootstrap.Modal(document.getElementById("snapshotDetailModal"));
@@ -164,6 +201,7 @@
             document.getElementById("searchForm").addEventListener("submit", searchSnapshots);
             document.getElementById("resetSearchBtn").addEventListener("click", resetSearch);
             document.getElementById("refreshSnapshotsBtn").addEventListener("click", refreshCurrentSearch);
+            window.addEventListener("resize", onChartResize);
         }
 
         function resetSnapshotTable() {
@@ -171,7 +209,10 @@
             tbody.innerHTML = `<tr><td colspan="5" class="text-muted">Search for a product to load snapshots.</td></tr>`;
             document.getElementById("summaryCard").classList.add("d-none");
             currentSearchProductId = null;
+            activeSnapshots = [];
             snapshotCache.clear();
+            drawLeadTimeTrendChart([]);
+            drawLeadTimeDistributionChart([]);
         }
 
         async function createSnapshot(event) {
@@ -227,20 +268,24 @@
             const days = Number.parseInt(document.getElementById("dateRange").value, 10) || 30;
 
             try {
-                const [historyResponse, avgResponse, stdDevResponse] = await Promise.all([
+                const [historyResponse, avgResponse, stdDevResponse, supplierInsightResponse] = await Promise.all([
                     fetch(`${snapshotApiBase}/product/${productId}/history`),
                     fetch(`${snapshotApiBase}/product/${productId}/average?days=${days}`),
-                    fetch(`${snapshotApiBase}/product/${productId}/std-dev?days=${days}`)
+                    fetch(`${snapshotApiBase}/product/${productId}/std-dev?days=${days}`),
+                    fetch(`${snapshotApiBase}/product/${productId}/supplier-insight`)
                 ]);
 
                 if (!historyResponse.ok) throw new Error(await historyResponse.text());
                 if (!avgResponse.ok) throw new Error(await avgResponse.text());
                 if (!stdDevResponse.ok) throw new Error(await stdDevResponse.text());
+                if (!supplierInsightResponse.ok) throw new Error(await supplierInsightResponse.text());
 
                 const historyData = await historyResponse.json();
                 const avgData = await avgResponse.json();
                 const stdDevData = await stdDevResponse.json();
-                const snapshots = historyData.data || [];
+                const supplierInsightData = await supplierInsightResponse.json();
+                const snapshots = filterSnapshotsByDays(historyData.data || [], days);
+                activeSnapshots = snapshots;
 
                 snapshotCache.clear();
                 snapshots.forEach(s => snapshotCache.set(Number.parseInt(s.snapshotId, 10), s));
@@ -249,14 +294,31 @@
                     document.querySelector("#snapshotsTable tbody").innerHTML = 
                         `<tr><td colspan="5" class="text-muted">No snapshots found for product ID ${productId}.</td></tr>`;
                     document.getElementById("summaryCard").classList.add("d-none");
+                    drawLeadTimeTrendChart([]);
+                    drawLeadTimeDistributionChart([]);
                     return;
                 }
 
                 renderSnapshots(snapshots);
-                updateSummary(productId, snapshots, avgData.averageLeadTimeDays, stdDevData.stdDevDays);
+                updateSummary(
+                    productId,
+                    snapshots,
+                    avgData.averageLeadTimeDays,
+                    stdDevData.stdDevDays,
+                    supplierInsightData.data || null
+                );
+                drawLeadTimeTrendChart(snapshots);
+                drawLeadTimeDistributionChart(snapshots);
             } catch (error) {
                 showAlert(error.message || "Failed to search snapshots.", "danger");
             }
+        }
+
+        function filterSnapshotsByDays(snapshots, days) {
+            const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+            return (snapshots || [])
+                .filter(s => new Date(s.capturedAt).getTime() >= cutoff)
+                .sort((a, b) => new Date(b.capturedAt) - new Date(a.capturedAt));
         }
 
         function renderSnapshots(snapshots) {
@@ -274,7 +336,7 @@
             `).join("");
         }
 
-        function updateSummary(productId, snapshots, averageLeadTimeDays, stdDevDays) {
+        function updateSummary(productId, snapshots, averageLeadTimeDays, stdDevDays, supplierInsight) {
             if (!snapshots || snapshots.length === 0) {
                 document.getElementById("summaryCard").classList.add("d-none");
                 return;
@@ -288,12 +350,138 @@
             document.getElementById("summaryLatestTime").textContent = latest.averageLeadTimeDays;
             document.getElementById("summaryLatestDate").textContent = formatDate(latest.capturedAt);
 
+            const supplierIds = supplierInsight?.supplierIds || [];
+            document.getElementById("summarySupplierCount").textContent = supplierInsight?.supplierCount ?? supplierIds.length;
+            document.getElementById("summarySupplierIds").textContent = supplierIds.length > 0 ? supplierIds.join(", ") : "-";
+            document.getElementById("summarySourceRisk").textContent = supplierInsight?.hasSingleSource ? "Single Source" : "Multi Source";
+
             document.getElementById("summaryCard").classList.remove("d-none");
         }
 
         async function resetSearch() {
             document.getElementById("searchForm").reset();
             resetSnapshotTable();
+        }
+
+        function drawLeadTimeTrendChart(snapshots) {
+            const canvas = document.getElementById("leadTimeTrendChart");
+            const ctx = canvas.getContext("2d");
+            clearCanvas(ctx, canvas);
+
+            if (!snapshots || snapshots.length === 0) {
+                drawEmptyChartMessage(ctx, canvas, "No trend data");
+                return;
+            }
+
+            const points = [...snapshots]
+                .sort((a, b) => new Date(a.capturedAt) - new Date(b.capturedAt))
+                .map(s => s.averageLeadTimeDays);
+
+            const min = Math.min(...points);
+            const max = Math.max(...points);
+            const pad = 24;
+            const width = canvas.width;
+            const height = canvas.height;
+
+            ctx.strokeStyle = "#dee2e6";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad, height - pad);
+            ctx.lineTo(width - pad, height - pad);
+            ctx.moveTo(pad, pad);
+            ctx.lineTo(pad, height - pad);
+            ctx.stroke();
+
+            const xStep = points.length > 1 ? (width - pad * 2) / (points.length - 1) : 0;
+            const range = Math.max(max - min, 1);
+
+            ctx.strokeStyle = "#0d6efd";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            points.forEach((value, index) => {
+                const x = pad + index * xStep;
+                const normalized = (value - min) / range;
+                const y = height - pad - normalized * (height - pad * 2);
+                if (index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        }
+
+        function drawLeadTimeDistributionChart(snapshots) {
+            const canvas = document.getElementById("leadTimeDistributionChart");
+            const ctx = canvas.getContext("2d");
+            clearCanvas(ctx, canvas);
+
+            if (!snapshots || snapshots.length === 0) {
+                drawEmptyChartMessage(ctx, canvas, "No distribution data");
+                return;
+            }
+
+            const groups = new Map();
+            snapshots.forEach(s => {
+                const key = `${s.averageLeadTimeDays}`;
+                groups.set(key, (groups.get(key) || 0) + 1);
+            });
+
+            const entries = [...groups.entries()]
+                .map(([leadTime, count]) => ({ leadTime: Number.parseInt(leadTime, 10), count }))
+                .sort((a, b) => a.leadTime - b.leadTime);
+
+            const pad = 24;
+            const width = canvas.width;
+            const height = canvas.height;
+            const maxCount = Math.max(...entries.map(e => e.count), 1);
+            const barWidth = (width - pad * 2) / entries.length;
+
+            ctx.strokeStyle = "#dee2e6";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad, height - pad);
+            ctx.lineTo(width - pad, height - pad);
+            ctx.stroke();
+
+            entries.forEach((entry, index) => {
+                const barHeight = (entry.count / maxCount) * (height - pad * 2);
+                const x = pad + index * barWidth + 4;
+                const y = height - pad - barHeight;
+
+                ctx.fillStyle = "#20c997";
+                ctx.fillRect(x, y, Math.max(barWidth - 8, 4), barHeight);
+
+                ctx.fillStyle = "#6c757d";
+                ctx.font = "11px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(`${entry.leadTime}d`, x + Math.max(barWidth - 8, 4) / 2, height - 8);
+            });
+        }
+
+        function clearCanvas(ctx, canvas) {
+            const width = Math.max(canvas.clientWidth || 300, 300);
+            const height = Math.max(canvas.clientHeight || 180, 180);
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, width, height);
+        }
+
+        function drawEmptyChartMessage(ctx, canvas, message) {
+            const width = Math.max(canvas.clientWidth || 300, 300);
+            const height = Math.max(canvas.clientHeight || 180, 180);
+            ctx.fillStyle = "#6c757d";
+            ctx.font = "13px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(message, width / 2, height / 2);
+        }
+
+        function onChartResize() {
+            clearTimeout(chartResizeTimeoutId);
+            chartResizeTimeoutId = setTimeout(() => {
+                drawLeadTimeTrendChart(activeSnapshots);
+                drawLeadTimeDistributionChart(activeSnapshots);
+            }, 120);
         }
 
         async function refreshCurrentSearch() {

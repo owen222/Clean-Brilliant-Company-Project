@@ -1,73 +1,75 @@
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.BoundaryInterface;
+using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
     public class ReplenishmentForecastManager
     {
-        // TODO: Implement TransactionGateway and StockGateway
-        // private readonly ITransactionQuery _transactionQuery;
-        // private readonly IStockQuery _stockQuery;
+        private readonly ITransactionDataGateway _transactionDataGateway;
+        private readonly IStockQuery _stockQuery;
         private readonly ILeadTimeAnalyticsService _leadTimeAnalytics;
         private readonly IForecastMapper _forecastMapper;
 
         public ReplenishmentForecastManager(
-            // ITransactionQuery transactionQuery,
-            // IStockQuery stockQuery,
+            ITransactionDataGateway transactionDataGateway,
+            IStockQuery stockQuery,
             ILeadTimeAnalyticsService leadTimeAnalytics,
             IForecastMapper forecastMapper)
         {
-            // _transactionQuery = transactionQuery;
-            // _stockQuery = stockQuery;
+            _transactionDataGateway = transactionDataGateway;
+            _stockQuery = stockQuery;
             _leadTimeAnalytics = leadTimeAnalytics;
             _forecastMapper = forecastMapper;
         }
 
         public async Task<Forecast> CalculateDemandForecastAsync(int productId, int forecastPeriod)
         {
+            if (forecastPeriod <= 0)
+                forecastPeriod = 1;
+
             // Use last 3x forecastPeriod days of historical data for simple moving average
             var endDate = DateTime.UtcNow.Date;
             var startDate = endDate.AddDays(-3 * forecastPeriod);
 
-            // TODO: Uncomment when TransactionGateway is implemented
-            // var transactions = await _transactionQuery.GetTransactionsByProductAsync(productId, startDate, endDate);
-            // // Aggregate outbound quantities by day (negative changes only)
-            // var dailyOutbound = transactions
-            //     .Where(t => t.QuantityChange < 0)
-            //     .GroupBy(t => t.Date.Date)
-            //     .ToDictionary(g => g.Key, g => Math.Abs(g.Sum(t => t.QuantityChange)));
+            var transactions = await _transactionDataGateway.FindByProductAndDate(productId, startDate, endDate);
+            // Aggregate outbound quantities by day (negative changes only)
+            var dailyOutbound = transactions
+                .Where(t => t.GetQuantityChange() < 0)
+                .GroupBy(t => t.GetTimeStamp().Date)
+                .ToDictionary(g => g.Key, g => Math.Abs(g.Sum(t => t.GetQuantityChange())));
 
-            // // Fill missing days with 0
-            // var allDays = Enumerable.Range(0, (endDate - startDate).Days + 1)
-            //     .Select(offset => startDate.AddDays(offset))
-            //     .ToDictionary(d => d, d => dailyOutbound.ContainsKey(d) ? dailyOutbound[d] : 0);
+            // Fill missing days with 0
+            var allDays = Enumerable.Range(0, (endDate - startDate).Days + 1)
+                .Select(offset => startDate.AddDays(offset))
+                .ToDictionary(d => d, d => dailyOutbound.ContainsKey(d) ? dailyOutbound[d] : 0);
 
-            // var historical = allDays.Values.ToList();
-            
-            // Temporary mock data until TransactionGateway is implemented
-            var historical = new List<int> { 10, 12, 11, 13, 14, 10, 15, 12, 11, 13 };
+            var historical = allDays.Values.ToList();
+            if (!historical.Any())
+                historical = new List<int> { 0 };
 
             // Simple moving average forecast for next 'forecastPeriod' days
             var predictedDemand = new List<double>();
             for (int i = 0; i < forecastPeriod; i++)
             {
                 // Use last 30 days average as prediction for each future day (simplistic)
-                var recentAvg = historical.TakeLast(30).Average();
+                var recentAvg = historical.TakeLast(Math.Min(30, historical.Count)).Average();
                 predictedDemand.Add(recentAvg);
             }
 
             // Determine confidence level based on data variability (simplistic)
-            var confidence = historical.Any() && historical.StdDev() < historical.Average() * 0.2
+            var historicalAverage = historical.Average();
+            var confidence = historicalAverage > 0 && historical.StdDev() < historicalAverage * 0.2
                 ? Forecast.Level.high
                 : Forecast.Level.medium;
 
-            // TODO: Uncomment when StockGateway is implemented
-            // var currentStock = await _stockQuery.GetCurrentStockLevelAsync(productId);
-            var currentStock = 100; // Temporary mock value
+            var currentStock = await _stockQuery.GetProductCurrentStockLevel(productId);
             var avgLeadTime = await _leadTimeAnalytics.CalculateAverageLeadTimeAsync(productId, 90); // last 90 days
-            var safetyStock = (int)(avgLeadTime * predictedDemand.Take(avgLeadTime).Average()); // simplistic
-            var totalDemandDuringLeadTime = (int)(avgLeadTime * predictedDemand.Take(avgLeadTime).Average());
+            var leadTimeWindow = Math.Max(avgLeadTime, 1);
+            var demandDuringLeadTime = predictedDemand.Take(leadTimeWindow).DefaultIfEmpty(0).Average();
+            var safetyStock = (int)(avgLeadTime * demandDuringLeadTime); // simplistic
+            var totalDemandDuringLeadTime = (int)(avgLeadTime * demandDuringLeadTime);
             var reorderQty = Math.Max(totalDemandDuringLeadTime - currentStock + safetyStock, 0);
 
             var suggestedDate = DateTime.UtcNow.AddDays(avgLeadTime); // simplistic
@@ -80,7 +82,8 @@ namespace CleanBrilliant.Domain.Control
                 reorderQty,
                 suggestedDate,
                 currentStock,
-                avgLeadTime // using lead time as buffer days
+                avgLeadTime,
+                "moving_average"
             );
 
             // Save forecast
@@ -100,18 +103,16 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task<int> CalculateSafetyStockAsync(int productId, int serviceLevel)
         {
-            // TODO: Uncomment when TransactionGateway is implemented
             // serviceLevel as percentage (e.g., 95)
             var avgLeadTime = await _leadTimeAnalytics.CalculateAverageLeadTimeAsync(productId, 90);
-            // var transactions = await _transactionQuery.GetTransactionsByProductAsync(
-            //     productId, DateTime.UtcNow.AddDays(-90), DateTime.UtcNow);
-            // var outbound = transactions.Where(t => t.QuantityChange < 0).Select(t => Math.Abs(t.QuantityChange)).ToList();
-            // if (!outbound.Any()) return 0;
-            
-            // Temporary mock data
-            var outbound = new List<int> { 10, 12, 11, 13, 14, 10, 15, 12, 11, 13 };
+            var transactions = await _transactionDataGateway.FindByProductAndDate(
+                productId, DateTime.UtcNow.AddDays(-90), DateTime.UtcNow);
+            var outbound = transactions
+                .Where(t => t.GetQuantityChange() < 0)
+                .Select(t => Math.Abs(t.GetQuantityChange()))
+                .ToList();
+            if (!outbound.Any()) return 0;
 
-            var avgDailyDemand = outbound.Average();
             var demandStdDev = outbound.StdDev();
             // Z-score for service level (simplified)
             double z = serviceLevel switch

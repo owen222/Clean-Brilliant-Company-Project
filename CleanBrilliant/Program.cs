@@ -25,9 +25,11 @@ builder.Services.AddScoped<SupplierManager>();
 
 builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
 builder.Services.AddScoped<IProductGateway, ProductGateway>();
+builder.Services.AddScoped<IProductQuery, ProductManager>();
 builder.Services.AddScoped<IRestockGateway, RestockGateway>();
 builder.Services.AddScoped<IInboundStockGateway, InboundStockGateway>();
 builder.Services.AddScoped<IStockMapper, StockMapper>();
+builder.Services.AddScoped<IStockQuery, StockManager>();
 builder.Services.AddScoped<ISupplierGateway, SupplierGateway>();
 builder.Services.AddScoped<ISupplierQuery, SupplierManager>();
 builder.Services.AddScoped<ISupplierProductGateway, SupplierProductGateway>();
