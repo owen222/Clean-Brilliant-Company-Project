@@ -12,14 +12,6 @@ using Npgsql;
 
 
 var builder = WebApplication.CreateBuilder(args);
-var connectionString = DbConnectionStringFactory.Create(builder.Configuration);
-
-var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
-dataSourceBuilder.MapEnum<MovementCategory>("clean_brilliant_company.movement_category");
-var dataSource = dataSourceBuilder.Build();
-
-builder.Services.AddSingleton(dataSource);
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(dataSource));
 
 var envFilePath = Path.Combine(builder.Environment.ContentRootPath, ".env");
 if (File.Exists(envFilePath))
@@ -37,7 +29,7 @@ if (File.Exists(envFilePath))
             continue;
         }
 
-        Environment.SetEnvironmentVariable(pair[0], pair[1]);
+        Environment.SetEnvironmentVariable(pair[0].Trim(), pair[1].Trim());
     }
 }
 
@@ -55,17 +47,23 @@ if (!int.TryParse(dbPort, out _))
 var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in configuration.");
 
-var connectionString = defaultConnectionString
+var resolvedConnectionString = defaultConnectionString
     .Replace("${DB_USER}", dbUser)
     .Replace("${DB_PASSWORD}", dbPassword)
     .Replace("${DB_HOST}", dbHost)
     .Replace("${DB_PORT}", dbPort)
     .Replace("${DB_NAME}", dbName);
 
-builder.Configuration["ConnectionStrings:DefaultConnection"] = connectionString;
+builder.Configuration["ConnectionStrings:DefaultConnection"] = resolvedConnectionString;
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString));
+var connectionString = DbConnectionStringFactory.Create(builder.Configuration);
+
+var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+dataSourceBuilder.MapEnum<MovementCategory>("clean_brilliant_company.movement_category");
+var dataSource = dataSourceBuilder.Build();
+
+builder.Services.AddSingleton(dataSource);
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(dataSource));
 
 
 builder.Services.AddScoped<CategoryManager>();

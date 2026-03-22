@@ -1,12 +1,13 @@
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.DTO;
 using System.Data;
 using System.Text.Json;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class ProductManager
+    public class ProductManager : IProductQuery
     {
         private static readonly object ProductCacheLock = new();
         private static readonly string ProductCachePath =
