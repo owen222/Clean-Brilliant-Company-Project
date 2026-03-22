@@ -84,6 +84,21 @@ namespace CleanBrilliant.Controllers
             });
         }
 
+        [HttpGet("product/{productId:int}/supplier-insight")]
+        public async Task<IActionResult> GetSupplierInsight([FromRoute] int productId)
+        {
+            if (productId <= 0)
+                return BadRequest(new { success = false, message = "Invalid productId." });
+
+            var insight = await _analyticsManager.GetSupplierInsightAsync(productId);
+
+            return Ok(new
+            {
+                success = true,
+                data = insight
+            });
+        }
+
         [HttpPost("snapshot")]
         public async Task<IActionResult> CreateSnapshot([FromBody] CreateLeadTimeSnapshotRequest request)
         {
