@@ -1,10 +1,6 @@
 ﻿using CleanBrilliant.Domain.Entity;
-using CleanBrilliant.Domain.Enums;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.EntityFrameworkCore;
-using Npgsql.EntityFrameworkCore.PostgreSQL;
-
-using CleanBrilliant.Domain.Entity;
 
 namespace CleanBrilliantProject.Data.Ef
 {
@@ -17,7 +13,6 @@ namespace CleanBrilliantProject.Data.Ef
         public DbSet<KpiConfiguration> KpiConfigurations => Set<KpiConfiguration>();
         public DbSet<Transaction> Transactions => Set<Transaction>();
         public DbSet<InventoryMovementSnapshot> InventoryMovementSnapshots => Set<InventoryMovementSnapshot>();
-        public DbSet<Forecast> Forecasts => Set<Forecast>();
         // public DbSet<PerformanceRecord> PerformanceRecords => Set<PerformanceRecord>();
         public DbSet<PerformanceRecord> PerformanceRecords { get; set; }
         public DbSet<Supplier> Suppliers { get; set; }
@@ -25,7 +20,7 @@ namespace CleanBrilliantProject.Data.Ef
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
-            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.RiskLevel>();
+            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.RiskLevel>("clean_brilliant_company", "risk_level");
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
             modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.MovementCategory>("clean_brilliant_company", "movement_category");
@@ -127,27 +122,6 @@ namespace CleanBrilliantProject.Data.Ef
 
             modelBuilder.Entity<PerformanceRecord>(entity =>
             {
-                entity.ToTable("performance_record", "clean_brilliant_company");
-                entity.HasKey(x => x.PerformanceRecordId);
-
-                entity.Property(x => x.PerformanceRecordId)
-                    .HasColumnName("performance_record_id")
-                    .ValueGeneratedOnAdd();
-
-                entity.Property(x => x.SupplierId).HasColumnName("supplier_id");
-                entity.Property(x => x.TransactionDate).HasColumnName("transaction_date");
-                entity.Property(x => x.OnTimeScore).HasColumnName("on_time_score");
-                entity.Property(x => x.AccuracyScore).HasColumnName("accuracy_score");
-                entity.Property(x => x.FinalScore).HasColumnName("final_score");
-                entity.Property(x => x.RiskLevel)
-                    .HasColumnName("risk_level")
-                    .HasConversion(
-                        v => v.ToString(),
-                        v => Enum.Parse<RiskLevel>(v, true)
-                    );
-            });
-            modelBuilder.Entity<PerformanceRecord>(entity =>
-            {
                 entity.ToTable("supplier_scoring");
                 entity.HasKey(e => e.PerformanceRecordId);
                 entity.Property(e => e.PerformanceRecordId).HasColumnName("performancerecord_id");
@@ -156,7 +130,12 @@ namespace CleanBrilliantProject.Data.Ef
                 entity.Property(e => e.OnTimeScore).HasColumnName("on_time_score");
                 entity.Property(e => e.AccuracyScore).HasColumnName("accuracy_score");
                 entity.Property(e => e.FinalScore).HasColumnName("final_score");
-                entity.Property(e => e.RiskLevel).HasColumnName("risk_level");
+                entity.Property(e => e.RiskLevel)
+                    .HasColumnName("risk_level")
+                    .HasConversion(
+                        v => v.ToString(),
+                        v => Enum.Parse<RiskLevel>(v, true)
+                    );
             });
 
             // Map Supplier entity to 'supplier' table (singular, lowercase, as in PostgreSQL)

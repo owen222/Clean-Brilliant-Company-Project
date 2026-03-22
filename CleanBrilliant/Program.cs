@@ -12,15 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using CleanBrilliant.Data;
 
-// Enable unmapped enum/composite types globally for Npgsql 8+
-NpgsqlConnection.GlobalTypeMapper.EnableUnmappedTypes();
-// Register the supplier_category enum with Npgsql's global type mapper as early as possible
-NpgsqlConnection.GlobalTypeMapper.MapEnum<SupplierCategory>("clean_brilliant_company.supplier_category");
-
 var builder = WebApplication.CreateBuilder(args);
-
-// Register the supplier_category enum with Npgsql's global type mapper
-NpgsqlConnection.GlobalTypeMapper.MapEnum<SupplierCategory>("clean_brilliant_company.supplier_category");
 
 // Add enum mapping for RiskLevel to Npgsql (only in UseNpgsql, not global)
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true); // Optional: for timestamp compatibility
@@ -56,8 +48,7 @@ if (!int.TryParse(dbPort, out _))
     throw new InvalidOperationException("DB_PORT must be a valid integer.");
 }
 
-var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection"),
-        npgsqlOptions => npgsqlOptions.MapEnum<RiskLevel>("risk_level")
+var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in configuration.");
 
 var resolvedConnectionString = defaultConnectionString
@@ -73,7 +64,9 @@ var connectionString = DbConnectionStringFactory.Create(builder.Configuration);
 
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
 dataSourceBuilder.EnableUnmappedTypes();
+dataSourceBuilder.MapEnum<SupplierCategory>("clean_brilliant_company.supplier_category");
 dataSourceBuilder.MapEnum<MovementCategory>("clean_brilliant_company.movement_category");
+dataSourceBuilder.MapEnum<RiskLevel>("clean_brilliant_company.risk_level");
 var dataSource = dataSourceBuilder.Build();
 
 builder.Services.AddSingleton(dataSource);
