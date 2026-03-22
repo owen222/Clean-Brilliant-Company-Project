@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.Control;
+using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 
 namespace CleanBrilliant.Controllers
@@ -9,10 +11,39 @@ namespace CleanBrilliant.Controllers
     public class ForecastController : ControllerBase
     {
         private readonly IForecastMapper _forecastMapper;
+        private readonly ReplenishmentForecastManager _forecastManager;
+        private readonly IForecastFactory _forecastFactory;
 
-        public ForecastController(IForecastMapper forecastMapper)
+        public ForecastController(
+            IForecastMapper forecastMapper,
+            ReplenishmentForecastManager forecastManager,
+            IForecastFactory forecastFactory)
         {
             _forecastMapper = forecastMapper;
+            _forecastManager = forecastManager;
+            _forecastFactory = forecastFactory;
+        }
+
+        [HttpPost("predict")]
+        public async Task<IActionResult> Predict([FromBody] PredictForecastRequest request)
+        {
+            if (request is null)
+                return BadRequest(new { success = false, message = "Missing body." });
+
+            if (request.ProductId <= 0)
+                return BadRequest(new { success = false, message = "Invalid productId." });
+
+            if (request.ForecastPeriod <= 0)
+                return BadRequest(new { success = false, message = "ForecastPeriod must be greater than 0." });
+
+            var forecast = await _forecastManager.CalculateDemandForecastAsync(request.ProductId, request.ForecastPeriod);
+
+            return Ok(new
+            {
+                success = true,
+                message = "Forecast prediction completed.",
+                data = forecast
+            });
         }
 
         /// <summary>
@@ -56,7 +87,7 @@ namespace CleanBrilliant.Controllers
         {
             try
             {
-                var testForecast = new Forecast(
+                var testForecast = _forecastFactory.CreateForecast(
                     productId: productId,
                     forecastPeriod: 30,
                     predictedDemand: new List<double> { 10.5, 12.3, 11.8, 13.2, 14.1 },
@@ -108,7 +139,7 @@ namespace CleanBrilliant.Controllers
             if (!Enum.TryParse<Forecast.Level>(request.ConfidenceLevel, true, out var confidenceLevel))
                 return BadRequest(new { success = false, message = "ConfidenceLevel must be Low, Medium, or High." });
 
-            var forecast = new Forecast(
+            var forecast = _forecastFactory.CreateForecast(
                 request.ProductId,
                 request.ForecastPeriod,
                 request.PredictedDemand ?? new List<double>(),
@@ -235,6 +266,12 @@ namespace CleanBrilliant.Controllers
             public int CurrentStockLevel { get; set; }
             public string ForecastMethod { get; set; } = "manual";
             public int LeadTimeBuffer { get; set; }
+        }
+
+        public sealed class PredictForecastRequest
+        {
+            public int ProductId { get; set; }
+            public int ForecastPeriod { get; set; } = 30;
         }
     }
 }

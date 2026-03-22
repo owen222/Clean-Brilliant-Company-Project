@@ -1,29 +1,53 @@
-using CleanBrilliant.Domain.Enums;
-
 namespace CleanBrilliant.Domain.Entity
 {
+    public enum MovementCategory
+    {
+        FAST,
+        SLOW,
+        NON_MOVING
+    }
+
     public class InventoryMovementSnapshot
     {
-        // Properties (Fields)
-        public int SnapshotId { get; set; } // Primary key
-        public int ProductId { get; set; } // Linked to Product
-        public DateTime PeriodStart { get; set; } // Start of the period
-        public DateTime PeriodEnd { get; set; } // End of the period
-        public int TotalOutboundQty { get; set; } // Total quantity moved out
-        public float SalesVelocity { get; set; } // Sales velocity
-        public int DaysInStock { get; set; } // Number of days the product was in stock
-        public MovementCategory MovementCategory { get; set; } // Category of movement (fast, slow, non-moving)
-        public DateTime GeneratedAt { get; set; } // Date of snapshot generation
+        public int InventorySnapshotId { get; private set; }
+        public int ProductId { get; private set; }
+        public DateOnly PeriodStart { get; private set; }
+        public DateOnly PeriodEnd { get; private set; }
+        public int TotalOutboundQty { get; private set; }
+        public decimal SalesVelocity { get; private set; }
+        public int DaysInStock { get; private set; }
+        public MovementCategory MovementCategory { get; private set; }
+        public DateTime GeneratedAt { get; private set; }
 
-        // Constructor
+        private InventoryMovementSnapshot() { }
 
-        public InventoryMovementSnapshot() { }
-
-        public InventoryMovementSnapshot(int snapshotId, int productId, DateTime periodStart, DateTime periodEnd, 
-                                          int totalOutboundQty, float salesVelocity, int daysInStock, MovementCategory movementCategory, 
-                                          DateTime generatedAt)
+        public InventoryMovementSnapshot(
+            int productId,
+            DateOnly periodStart,
+            DateOnly periodEnd,
+            int totalOutboundQty,
+            decimal salesVelocity,
+            int daysInStock,
+            MovementCategory movementCategory,
+            DateTime? generatedAt = null,
+            int inventorySnapshotId = 0)
         {
-            SnapshotId = snapshotId;
+            if (productId <= 0)
+                throw new ArgumentException("ProductId must be greater than zero.");
+
+            if (periodEnd < periodStart)
+                throw new ArgumentException("PeriodEnd cannot be before PeriodStart.");
+
+            if (totalOutboundQty < 0)
+                throw new ArgumentException("TotalOutboundQty cannot be negative.");
+
+            if (salesVelocity < 0)
+                throw new ArgumentException("SalesVelocity cannot be negative.");
+
+            if (daysInStock < 0)
+                throw new ArgumentException("DaysInStock cannot be negative.");
+
+            InventorySnapshotId = inventorySnapshotId;
             ProductId = productId;
             PeriodStart = periodStart;
             PeriodEnd = periodEnd;
@@ -31,13 +55,70 @@ namespace CleanBrilliant.Domain.Entity
             SalesVelocity = salesVelocity;
             DaysInStock = daysInStock;
             MovementCategory = movementCategory;
-            GeneratedAt = generatedAt;
+            GeneratedAt = generatedAt ?? DateTime.UtcNow;
         }
 
-        // Example Method for displaying the snapshot details
-        public string GetSnapshotDetails()
+        public int GetInventorySnapshotId() => InventorySnapshotId;
+        public void SetInventorySnapshotId(int inventorySnapshotId) => InventorySnapshotId = inventorySnapshotId;
+
+        public int GetProductId() => ProductId;
+        public void SetProductId(int productId)
         {
-            return $"Product: {ProductId}, Sales Velocity: {SalesVelocity}, Days In Stock: {DaysInStock}";
+            if (productId <= 0)
+                throw new ArgumentException("ProductId must be greater than zero.");
+
+            ProductId = productId;
         }
+
+        public DateOnly GetPeriodStart() => PeriodStart;
+        public void SetPeriodStart(DateOnly periodStart)
+        {
+            if (PeriodEnd != default && periodStart > PeriodEnd)
+                throw new ArgumentException("PeriodStart cannot be after PeriodEnd.");
+
+            PeriodStart = periodStart;
+        }
+
+        public DateOnly GetPeriodEnd() => PeriodEnd;
+        public void SetPeriodEnd(DateOnly periodEnd)
+        {
+            if (periodEnd < PeriodStart)
+                throw new ArgumentException("PeriodEnd cannot be before PeriodStart.");
+
+            PeriodEnd = periodEnd;
+        }
+
+        public int GetTotalOutboundQty() => TotalOutboundQty;
+        public void SetTotalOutboundQty(int totalOutboundQty)
+        {
+            if (totalOutboundQty < 0)
+                throw new ArgumentException("TotalOutboundQty cannot be negative.");
+
+            TotalOutboundQty = totalOutboundQty;
+        }
+
+        public decimal GetSalesVelocity() => SalesVelocity;
+        public void SetSalesVelocity(decimal salesVelocity)
+        {
+            if (salesVelocity < 0)
+                throw new ArgumentException("SalesVelocity cannot be negative.");
+
+            SalesVelocity = salesVelocity;
+        }
+
+        public int GetDaysInStock() => DaysInStock;
+        public void SetDaysInStock(int daysInStock)
+        {
+            if (daysInStock < 0)
+                throw new ArgumentException("DaysInStock cannot be negative.");
+
+            DaysInStock = daysInStock;
+        }
+
+        public MovementCategory GetMovementCategory() => MovementCategory;
+        public void SetMovementCategory(MovementCategory movementCategory) => MovementCategory = movementCategory;
+
+        public DateTime GetGeneratedAt() => GeneratedAt;
+        public void SetGeneratedAt(DateTime generatedAt) => GeneratedAt = generatedAt;
     }
 }

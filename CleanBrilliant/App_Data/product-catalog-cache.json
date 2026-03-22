@@ -1,0 +1,35 @@
+[
+  {
+    "productId": 1,
+    "name": "Industrial Bleach",
+    "description": "",
+    "categoryId": 0,
+    "volume": 0,
+    "weight": 0,
+    "ingredients": "",
+    "unitCost": 5.00,
+    "sellPrice": 9.50
+  },
+  {
+    "productId": 2,
+    "name": "Glass Cleaner Pro",
+    "description": "",
+    "categoryId": 0,
+    "volume": 0,
+    "weight": 0,
+    "ingredients": "",
+    "unitCost": 3.20,
+    "sellPrice": 7.80
+  },
+  {
+    "productId": 5,
+    "name": "Eco Surface Spray",
+    "description": "",
+    "categoryId": 0,
+    "volume": 0,
+    "weight": 0,
+    "ingredients": "",
+    "unitCost": 6.00,
+    "sellPrice": 12.50
+  }
+]

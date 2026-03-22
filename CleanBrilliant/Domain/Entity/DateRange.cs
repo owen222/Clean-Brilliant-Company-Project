@@ -1,16 +1,16 @@
 namespace CleanBrilliant.Domain.Entity
 {
-    public class DateRange
+    public sealed record DateRange(DateOnly StartDate, DateOnly EndDate)
     {
-        public DateTime StartDate { get; set; }
-        public DateTime EndDate { get; set; }
-
-        public DateRange() { }
-
-        public DateRange(DateTime startDate, DateTime endDate)
+        public int InclusiveDayCount
         {
-            StartDate = startDate;
-            EndDate = endDate;
+            get
+            {
+                if (EndDate < StartDate)
+                    throw new ArgumentException("EndDate cannot be before StartDate.");
+
+                return EndDate.DayNumber - StartDate.DayNumber + 1;
+            }
         }
     }
 }
