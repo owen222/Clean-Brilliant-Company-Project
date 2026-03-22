@@ -11,17 +11,20 @@ namespace CleanBrilliant.Domain.Control
         private readonly IStockQuery _stockQuery;
         private readonly ILeadTimeAnalyticsService _leadTimeAnalytics;
         private readonly IForecastMapper _forecastMapper;
+        private readonly IForecastFactory _forecastFactory;
 
         public ReplenishmentForecastManager(
             ITransactionDataGateway transactionDataGateway,
             IStockQuery stockQuery,
             ILeadTimeAnalyticsService leadTimeAnalytics,
-            IForecastMapper forecastMapper)
+            IForecastMapper forecastMapper,
+            IForecastFactory forecastFactory)
         {
             _transactionDataGateway = transactionDataGateway;
             _stockQuery = stockQuery;
             _leadTimeAnalytics = leadTimeAnalytics;
             _forecastMapper = forecastMapper;
+            _forecastFactory = forecastFactory;
         }
 
         public async Task<Forecast> CalculateDemandForecastAsync(int productId, int forecastPeriod)
@@ -74,7 +77,7 @@ namespace CleanBrilliant.Domain.Control
 
             var suggestedDate = DateTime.UtcNow.AddDays(avgLeadTime); // simplistic
 
-            var forecast = new Forecast(
+            var forecast = _forecastFactory.CreateForecast(
                 productId,
                 forecastPeriod,
                 predictedDemand,

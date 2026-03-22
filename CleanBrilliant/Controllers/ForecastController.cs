@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Control;
+using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 
 namespace CleanBrilliant.Controllers
@@ -11,11 +12,16 @@ namespace CleanBrilliant.Controllers
     {
         private readonly IForecastMapper _forecastMapper;
         private readonly ReplenishmentForecastManager _forecastManager;
+        private readonly IForecastFactory _forecastFactory;
 
-        public ForecastController(IForecastMapper forecastMapper, ReplenishmentForecastManager forecastManager)
+        public ForecastController(
+            IForecastMapper forecastMapper,
+            ReplenishmentForecastManager forecastManager,
+            IForecastFactory forecastFactory)
         {
             _forecastMapper = forecastMapper;
             _forecastManager = forecastManager;
+            _forecastFactory = forecastFactory;
         }
 
         [HttpPost("predict")]
@@ -81,7 +87,7 @@ namespace CleanBrilliant.Controllers
         {
             try
             {
-                var testForecast = new Forecast(
+                var testForecast = _forecastFactory.CreateForecast(
                     productId: productId,
                     forecastPeriod: 30,
                     predictedDemand: new List<double> { 10.5, 12.3, 11.8, 13.2, 14.1 },
@@ -133,7 +139,7 @@ namespace CleanBrilliant.Controllers
             if (!Enum.TryParse<Forecast.Level>(request.ConfidenceLevel, true, out var confidenceLevel))
                 return BadRequest(new { success = false, message = "ConfidenceLevel must be Low, Medium, or High." });
 
-            var forecast = new Forecast(
+            var forecast = _forecastFactory.CreateForecast(
                 request.ProductId,
                 request.ForecastPeriod,
                 request.PredictedDemand ?? new List<double>(),
