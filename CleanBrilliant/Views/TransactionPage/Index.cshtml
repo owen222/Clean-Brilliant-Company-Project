@@ -1,0 +1,289 @@
+@{
+    ViewData["Title"] = "Daily Transaction Report";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Daily Transaction Report</h1>
+            <p class="text-muted mb-0">
+                Filter all transactions by date, preview a row, and export the daily report as PDF, CSV, or JSON.
+            </p>
+        </div>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">Report Filters</div>
+                <div class="card-body">
+                    <form id="dailyReportForm">
+                        <div class="mb-3">
+                            <label for="reportDate" class="form-label">Transaction Date</label>
+                            <input id="reportDate" type="date" class="form-control" required />
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Load Report</button>
+                            <button type="button" id="todayBtn" class="btn btn-outline-secondary">Today</button>
+                        </div>
+                    </form>
+
+                    <hr />
+
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-outline-primary" onclick="downloadReport('pdf')">Export PDF</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="downloadReport('csv')">Export CSV</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="downloadReport('json')">Export JSON</button>
+                    </div>
+
+                    <hr />
+
+                    <div id="summaryCard" class="d-none">
+                        <h6 class="mb-3">Summary</h6>
+
+                        <div class="mb-2">
+                            <small class="text-muted">Selected Date:</small>
+                            <div><strong id="summaryDate">-</strong></div>
+                        </div>
+
+                        <div class="mb-2">
+                            <small class="text-muted">Transaction Count:</small>
+                            <div><strong id="summaryCount">0</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">Daily Transactions</div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="transactionsTable">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>TXN ID</th>
+                                    <th>Product ID</th>
+                                    <th>Product Name</th>
+                                    <th>Quantity Change</th>
+                                    <th>Total Quantity After Change</th>
+                                    <th>Type</th>
+                                    <th style="width: 80px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="8" class="text-muted">Select a date to load the daily transaction report.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="transactionPreviewModal" tabindex="-1" aria-labelledby="transactionPreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Transaction Report Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label"><strong>Time</strong></label>
+                    <div id="detailTime">-</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label"><strong>TXN ID</strong></label>
+                    <div id="detailTxnId">-</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label"><strong>Product ID</strong></label>
+                    <div id="detailProductId">-</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label"><strong>Product Name</strong></label>
+                    <div id="detailProductName">-</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label"><strong>Quantity Change</strong></label>
+                    <div id="detailQuantityChange">-</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label"><strong>Total Quantity After Change</strong></label>
+                    <div id="detailTotalAfter">-</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label"><strong>Type</strong></label>
+                    <div id="detailType">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const transactionApiBase = "/api/transactions";
+        let transactionPreviewModal;
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            transactionPreviewModal = new bootstrap.Modal(document.getElementById("transactionPreviewModal"));
+            wireEvents();
+            setToday();
+            await loadReport();
+        });
+
+        function wireEvents() {
+            document.getElementById("dailyReportForm").addEventListener("submit", async (event) => {
+                event.preventDefault();
+                await loadReport();
+            });
+
+            document.getElementById("todayBtn").addEventListener("click", async () => {
+                setToday();
+                await loadReport();
+            });
+        }
+
+        function setToday() {
+            const now = new Date();
+            const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+                .toISOString()
+                .slice(0, 10);
+
+            document.getElementById("reportDate").value = localDate;
+        }
+
+        async function loadReport() {
+            const date = document.getElementById("reportDate").value;
+            const tbody = document.querySelector("#transactionsTable tbody");
+
+            if (!date) {
+                showAlert("Please select a date first.", "warning");
+                return;
+            }
+
+            tbody.innerHTML = `<tr><td colspan="8" class="text-muted">Loading report...</td></tr>`;
+
+            try {
+                const response = await fetch(`${transactionApiBase}/report?date=${encodeURIComponent(date)}`);
+                if (!response.ok) {
+                    throw new Error(await response.text());
+                }
+
+                const payload = await response.json();
+                const rows = payload.data || [];
+
+                renderRows(rows);
+                updateSummary(date, rows.length);
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-danger">Failed to load report.</td></tr>`;
+                showAlert(error.message || "Failed to load report.", "danger");
+            }
+        }
+
+        function renderRows(rows) {
+            const tbody = document.querySelector("#transactionsTable tbody");
+
+            if (!rows || rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-muted">No transactions found for the selected date.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(row => `
+                <tr>
+                    <td>${escapeHtml(formatDateTime(row.timestamp))}</td>
+                    <td>${escapeHtml(String(row.transactionId))}</td>
+                    <td>${escapeHtml(String(row.productId))}</td>
+                    <td>${escapeHtml(row.productName ?? "")}</td>
+                    <td>${escapeHtml(String(row.quantityChange))}</td>
+                    <td>${escapeHtml(String(row.totalQuantityAfterChange))}</td>
+                    <td>${escapeHtml(row.type ?? "")}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="openPreview(${row.transactionId})">
+                            View
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        async function openPreview(transactionId) {
+            try {
+                const response = await fetch(`${transactionApiBase}/report/${transactionId}`);
+                if (!response.ok) {
+                    throw new Error(await response.text());
+                }
+
+                const payload = await response.json();
+                const row = payload.data;
+
+                document.getElementById("detailTime").textContent = formatDateTime(row.timestamp);
+                document.getElementById("detailTxnId").textContent = row.transactionId;
+                document.getElementById("detailProductId").textContent = row.productId;
+                document.getElementById("detailProductName").textContent = row.productName ?? "";
+                document.getElementById("detailQuantityChange").textContent = row.quantityChange;
+                document.getElementById("detailTotalAfter").textContent = row.totalQuantityAfterChange;
+                document.getElementById("detailType").textContent = row.type ?? "";
+
+                transactionPreviewModal.show();
+            } catch (error) {
+                showAlert(error.message || "Failed to load transaction preview.", "danger");
+            }
+        }
+
+        function downloadReport(format) {
+            const date = document.getElementById("reportDate").value;
+
+            if (!date) {
+                showAlert("Please select a date before exporting.", "warning");
+                return;
+            }
+
+            window.location.href = `${transactionApiBase}/report/export?date=${encodeURIComponent(date)}&format=${encodeURIComponent(format)}`;
+        }
+
+        function updateSummary(date, count) {
+            document.getElementById("summaryCard").classList.remove("d-none");
+            document.getElementById("summaryDate").textContent = date;
+            document.getElementById("summaryCount").textContent = count;
+        }
+
+        function formatDateTime(value) {
+            if (!value) return "-";
+            return new Date(value).toLocaleString();
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+    </script>
+}

@@ -1,6 +1,7 @@
 using System.Data;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Infrastructure;
 using Npgsql;
 
 namespace CleanBrilliant.Data.Gateways
@@ -11,8 +12,7 @@ namespace CleanBrilliant.Data.Gateways
 
         public RestockGateway(IConfiguration config)
         {
-            _connString = config.GetConnectionString("DefaultConnection")
-                ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in appsettings.json");
+            _connString = DbConnectionStringFactory.Create(config);
         }
 
         public async Task<DataSet> GetAllRestockOrders()
