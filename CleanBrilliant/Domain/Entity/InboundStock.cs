@@ -53,7 +53,6 @@ namespace CleanBrilliant.Domain.Entity
         public DateOnly Get_ArrivalDate() => arrivalDate;
 
         // Public Set methods (controlled updates)
-
         public void Set_Quantity(int newQuantity)
         {
             if (newQuantity <= 0)

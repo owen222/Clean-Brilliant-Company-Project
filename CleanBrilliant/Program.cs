@@ -10,6 +10,7 @@ using CleanBrilliant.Infrastructure;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using CleanBrilliant.Data;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -60,6 +61,7 @@ builder.Configuration["ConnectionStrings:DefaultConnection"] = resolvedConnectio
 var connectionString = DbConnectionStringFactory.Create(builder.Configuration);
 
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+dataSourceBuilder.EnableUnmappedTypes();
 dataSourceBuilder.MapEnum<MovementCategory>("clean_brilliant_company.movement_category");
 var dataSource = dataSourceBuilder.Build();
 
@@ -85,6 +87,9 @@ builder.Services.AddScoped<ISupplierQuery, SupplierManager>();
 builder.Services.AddScoped<ISupplierProductGateway, SupplierProductGateway>();
 builder.Services.AddScoped<ISupplierProductQuery, SupplierProductManager>();
 builder.Services.AddScoped<SupplierProductManager>();
+
+builder.Services.AddScoped<IKpiConfigurationMapper, KpiConfigurationMapper>();
+builder.Services.AddScoped<IExecutiveDashboardService, ExecutiveDashboardService>();
 
 builder.Services.AddScoped<LeadTimeAnalyticsManager>();
 builder.Services.AddScoped<ILeadTimeAnalyticsService>(sp => sp.GetRequiredService<LeadTimeAnalyticsManager>());

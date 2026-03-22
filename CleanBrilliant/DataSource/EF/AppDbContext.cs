@@ -1,4 +1,5 @@
 ﻿using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Npgsql.EntityFrameworkCore.PostgreSQL;
 
@@ -8,11 +9,59 @@ namespace CleanBrilliantProject.Data.Ef
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
+        public DbSet<KpiConfiguration> KpiConfigurations => Set<KpiConfiguration>();
+        public DbSet<Transaction> Transactions => Set<Transaction>();
         public DbSet<InventoryMovementSnapshot> InventoryMovementSnapshots => Set<InventoryMovementSnapshot>();
+        public DbSet<Forecast> Forecasts => Set<Forecast>();
+        public DbSet<PerformanceRecord> PerformanceRecords => Set<PerformanceRecord>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.HasPostgresEnum<MovementCategory>("clean_brilliant_company", "movement_category");
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.MovementCategory>("clean_brilliant_company", "movement_category");
+
+            modelBuilder.Entity<KpiConfiguration>(entity =>
+            {
+                entity.ToTable("kpi_configuration", "clean_brilliant_company");
+                entity.HasKey(x => x.ConfigId);
+
+                entity.Property(x => x.ConfigId)
+                    .HasColumnName("config_id")
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(x => x.KpiName).HasColumnName("kpi_name");
+                entity.Property(x => x.DataSource).HasColumnName("data_source");
+                entity.Property(x => x.CalculationFormula).HasColumnName("calculation_formula");
+                entity.Property(x => x.RefreshFrequency).HasColumnName("refresh_frequency");
+                entity.Property(x => x.ThresholdWarning).HasColumnName("threshold_warning");
+                entity.Property(x => x.IsActive).HasColumnName("is_active");
+                entity.Property(x => x.DashboardPosition).HasColumnName("dashboard_position");
+            });
+
+            modelBuilder.Entity<Transaction>(entity =>
+            {
+                entity.ToTable("transactions", "clean_brilliant_company");
+                entity.HasKey(x => x.TransactionId);
+
+                entity.Property(x => x.TransactionId)
+                    .HasColumnName("txn_id")
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(x => x.ProductId).HasColumnName("product_id");
+                entity.Property(x => x.ProductItemId).HasColumnName("product_batch_id");
+                entity.Property(x => x.Timestamp).HasColumnName("txn_datetime");
+                entity.Property(x => x.QuantityChange).HasColumnName("qty_change");
+                entity.Property(x => x.TotalQtyAfterChange).HasColumnName("total_qty_after_change");
+
+                entity.Property(x => x.TransactionType)
+                    .HasColumnName("txn_type")
+                    .HasConversion(
+                        v => v.ToString().ToUpperInvariant(),
+                        v => TransactionTypeExtensions.ParseTransactionType(v)
+                    );
+            });
 
             modelBuilder.Entity<InventoryMovementSnapshot>(entity =>
             {
@@ -53,7 +102,10 @@ namespace CleanBrilliantProject.Data.Ef
 
                 entity.Property(item => item.MovementCategory)
                     .HasColumnName("movement_category")
-                    .HasColumnType("clean_brilliant_company.movement_category")
+                    .HasConversion(
+                        v => v.ToString(),
+                        v => Enum.Parse<CleanBrilliant.Domain.Entity.MovementCategory>(v, true)
+                    )
                     .IsRequired();
 
                 entity.Property(item => item.GeneratedAt)
@@ -63,6 +115,28 @@ namespace CleanBrilliantProject.Data.Ef
 
                 entity.HasIndex(item => new { item.ProductId, item.PeriodStart, item.PeriodEnd })
                     .IsUnique();
+            });
+
+            modelBuilder.Entity<PerformanceRecord>(entity =>
+            {
+                entity.ToTable("performance_record", "clean_brilliant_company");
+                entity.HasKey(x => x.PerformanceRecordId);
+
+                entity.Property(x => x.PerformanceRecordId)
+                    .HasColumnName("performance_record_id")
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(x => x.SupplierId).HasColumnName("supplier_id");
+                entity.Property(x => x.TransactionDate).HasColumnName("transaction_date");
+                entity.Property(x => x.OnTimeScore).HasColumnName("on_time_score");
+                entity.Property(x => x.AccuracyScore).HasColumnName("accuracy_score");
+                entity.Property(x => x.FinalScore).HasColumnName("final_score");
+                entity.Property(x => x.RiskLevel)
+                    .HasColumnName("risk_level")
+                    .HasConversion(
+                        v => v.ToString(),
+                        v => Enum.Parse<RiskLevel>(v, true)
+                    );
             });
         }
     }

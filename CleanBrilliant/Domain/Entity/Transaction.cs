@@ -47,19 +47,19 @@ namespace CleanBrilliant.Domain.Entity
 
     public sealed class Transaction
     {
-        private int transactionID;
-        private DateTime timeStamp;
-        private int productID;
-        private int? productItemID;
-        private int quantityChange;
-        private int totalQuantityAfterChange;
-        private int reportID;
-        private TransactionType transactionType;
-        private string productName;
+        public int TransactionId { get; private set; }
+        public DateTime Timestamp { get; private set; }
+        public int ProductId { get; private set; }
+        public int? ProductItemId { get; private set; }
+        public int QuantityChange { get; private set; }
+        public int TotalQtyAfterChange { get; private set; }
+        public int ReportId { get; private set; }
+        public TransactionType TransactionType { get; private set; }
+        public string ProductName { get; private set; }
 
         private Transaction()
         {
-            productName = string.Empty;
+            ProductName = string.Empty;
         }
 
         public Transaction(
@@ -73,42 +73,42 @@ namespace CleanBrilliant.Domain.Entity
             string productName = "",
             int reportID = 0)
         {
-            this.transactionID = transactionID;
-            this.timeStamp = timeStamp;
-            this.productID = productID;
-            this.productItemID = productItemID;
-            this.quantityChange = quantityChange;
-            this.totalQuantityAfterChange = totalQuantityAfterChange;
-            this.transactionType = transactionType;
-            this.productName = productName ?? string.Empty;
-            this.reportID = reportID;
+            TransactionId = transactionID;
+            Timestamp = timeStamp;
+            ProductId = productID;
+            ProductItemId = productItemID;
+            QuantityChange = quantityChange;
+            TotalQtyAfterChange = totalQuantityAfterChange;
+            TransactionType = transactionType;
+            ProductName = productName ?? string.Empty;
+            ReportId = reportID;
         }
 
-        public int GetTransactionID() => transactionID;
-        public void SetTransactionID(int id) => transactionID = id;
+        public int GetTransactionID() => TransactionId;
+        public void SetTransactionID(int id) => TransactionId = id;
 
-        public DateTime GetTimeStamp() => timeStamp;
-        public void SetTimeStamp(DateTime timestamp) => timeStamp = timestamp;
+        public DateTime GetTimeStamp() => Timestamp;
+        public void SetTimeStamp(DateTime timestamp) => Timestamp = timestamp;
 
-        public int GetProductID() => productID;
-        public void SetProductID(int id) => productID = id;
+        public int GetProductID() => ProductId;
+        public void SetProductID(int id) => ProductId = id;
 
-        public int? GetProductItemID() => productItemID;
-        public void SetProductItemID(int? id) => productItemID = id;
+        public int? GetProductItemID() => ProductItemId;
+        public void SetProductItemID(int? id) => ProductItemId = id;
 
-        public int GetQuantityChange() => quantityChange;
-        public void SetQuantityChange(int change) => quantityChange = change;
+        public int GetQuantityChange() => QuantityChange;
+        public void SetQuantityChange(int change) => QuantityChange = change;
 
-        public int GetTotalQuantityAfterChange() => totalQuantityAfterChange;
-        public void SetTotalQuantityAfterChange(int total) => totalQuantityAfterChange = total;
+        public int GetTotalQuantityAfterChange() => TotalQtyAfterChange;
+        public void SetTotalQuantityAfterChange(int total) => TotalQtyAfterChange = total;
 
-        public int GetReportID() => reportID;
-        public void SetReportID(int id) => reportID = id;
+        public int GetReportID() => ReportId;
+        public void SetReportID(int id) => ReportId = id;
 
-        public TransactionType GetTransactionType() => transactionType;
-        public void SetTransactionType(TransactionType type) => transactionType = type;
+        public TransactionType GetTransactionType() => TransactionType;
+        public void SetTransactionType(TransactionType type) => TransactionType = type;
 
-        public string GetProductName() => productName;
-        public void SetProductName(string name) => productName = name ?? string.Empty;
+        public string GetProductName() => ProductName;
+        public void SetProductName(string name) => ProductName = name ?? string.Empty;
     }
 }
