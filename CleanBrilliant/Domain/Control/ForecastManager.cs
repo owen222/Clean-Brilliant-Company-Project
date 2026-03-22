@@ -27,7 +27,7 @@ namespace CleanBrilliant.Domain.Control
             _forecastFactory = forecastFactory;
         }
 
-        public async Task<Forecast> CalculateDemandForecastAsync(int productId, int forecastPeriod)
+        public async Task<Forecast> CalculateDemandForecastAsync(int productId, int forecastPeriod, string forecastMethod = "moving_average")
         {
             if (forecastPeriod <= 0)
                 forecastPeriod = 1;
@@ -52,14 +52,23 @@ namespace CleanBrilliant.Domain.Control
             if (!historical.Any())
                 historical = new List<int> { 0 };
 
-            // Simple moving average forecast for next 'forecastPeriod' days
-            var predictedDemand = new List<double>();
-            for (int i = 0; i < forecastPeriod; i++)
-            {
-                // Use last 30 days average as prediction for each future day (simplistic)
-                var recentAvg = historical.TakeLast(Math.Min(30, historical.Count)).Average();
-                predictedDemand.Add(recentAvg);
-            }
+            var currentStock = await _stockQuery.GetProductCurrentStockLevel(productId);
+            var avgLeadTime = await _leadTimeAnalytics.CalculateAverageLeadTimeAsync(productId, 90); // last 90 days
+            var leadTimeWindow = Math.Max(avgLeadTime, 1);
+
+            var forecast = _forecastFactory.CreateForecast(
+                productId,
+                forecastPeriod,
+                new List<double>(),
+                Forecast.Level.medium,
+                0,
+                DateTime.UtcNow,
+                currentStock,
+                avgLeadTime,
+                forecastMethod
+            );
+
+            var predictedDemand = ResolvePredictedDemandByMethod(historical, forecastPeriod, forecastMethod, forecast);
 
             // Determine confidence level based on data variability (simplistic)
             var historicalAverage = historical.Average();
@@ -67,9 +76,6 @@ namespace CleanBrilliant.Domain.Control
                 ? Forecast.Level.high
                 : Forecast.Level.medium;
 
-            var currentStock = await _stockQuery.GetProductCurrentStockLevel(productId);
-            var avgLeadTime = await _leadTimeAnalytics.CalculateAverageLeadTimeAsync(productId, 90); // last 90 days
-            var leadTimeWindow = Math.Max(avgLeadTime, 1);
             var demandDuringLeadTime = predictedDemand.Take(leadTimeWindow).DefaultIfEmpty(0).Average();
             var safetyStock = (int)(avgLeadTime * demandDuringLeadTime); // simplistic
             var totalDemandDuringLeadTime = (int)(avgLeadTime * demandDuringLeadTime);
@@ -77,22 +83,99 @@ namespace CleanBrilliant.Domain.Control
 
             var suggestedDate = DateTime.UtcNow.AddDays(avgLeadTime); // simplistic
 
-            var forecast = _forecastFactory.CreateForecast(
-                productId,
-                forecastPeriod,
-                predictedDemand,
-                confidence,
-                reorderQty,
-                suggestedDate,
-                currentStock,
-                avgLeadTime,
-                "moving_average"
-            );
+            forecast.SetPrediction(predictedDemand, confidence);
+            forecast.UpdateRecommendations(reorderQty, suggestedDate);
 
             // Save forecast
             await _forecastMapper.InsertAsync(forecast);
 
             return forecast;
+        }
+
+        private static List<double> ResolvePredictedDemandByMethod(
+            IReadOnlyList<int> historical,
+            int forecastPeriod,
+            string forecastMethod,
+            Forecast forecast)
+        {
+            var normalizedMethod = string.IsNullOrWhiteSpace(forecastMethod)
+                ? "moving_average"
+                : forecastMethod.Trim().ToLowerInvariant();
+
+            return normalizedMethod switch
+            {
+                "seasonal" => GenerateSeasonalPrediction(historical, forecastPeriod),
+                "ml" or "machine_learning" or "machine-learning" => GenerateMlPrediction(historical, forecastPeriod),
+                "moving_average" or "moving-average" => GenerateMovingAveragePrediction(historical, forecastPeriod),
+                _ => forecast.GeneratePredictedDemand(historical, forecastPeriod)
+            };
+        }
+
+        private static List<double> GenerateMovingAveragePrediction(IReadOnlyList<int> historical, int forecastPeriod)
+        {
+            var period = Math.Max(forecastPeriod, 1);
+            if (historical == null || historical.Count == 0)
+            {
+                return Enumerable.Repeat(0d, period).ToList();
+            }
+
+            var lookback = Math.Min(30, historical.Count);
+            var movingAverage = historical.Skip(historical.Count - lookback).Average();
+            return Enumerable.Repeat(movingAverage, period).ToList();
+        }
+
+        private static List<double> GenerateSeasonalPrediction(IReadOnlyList<int> historical, int forecastPeriod)
+        {
+            var period = Math.Max(forecastPeriod, 1);
+            if (historical == null || historical.Count == 0)
+            {
+                return Enumerable.Repeat(0d, period).ToList();
+            }
+
+            var seasonLength = Math.Min(7, historical.Count);
+            var latestDemand = historical.Skip(Math.Max(0, historical.Count - seasonLength)).ToList();
+            var overallAverage = historical.Average();
+            if (overallAverage <= 0)
+            {
+                return Enumerable.Repeat(0d, period).ToList();
+            }
+
+            var indices = latestDemand.Select(value => value / overallAverage).ToList();
+            var prediction = new List<double>(period);
+            for (var i = 0; i < period; i++)
+            {
+                prediction.Add(overallAverage * indices[i % indices.Count]);
+            }
+
+            return prediction;
+        }
+
+        private static List<double> GenerateMlPrediction(IReadOnlyList<int> historical, int forecastPeriod)
+        {
+            var period = Math.Max(forecastPeriod, 1);
+            if (historical == null || historical.Count == 0)
+            {
+                return Enumerable.Repeat(0d, period).ToList();
+            }
+
+            var baseline = historical.Average();
+            var halfWindow = Math.Max(historical.Count / 2, 1);
+            var olderWindowAverage = historical.Take(halfWindow).DefaultIfEmpty(0).Average();
+            var newerWindowAverage = historical.Skip(historical.Count - halfWindow).DefaultIfEmpty(0).Average();
+            var dailyTrend = (newerWindowAverage - olderWindowAverage) / Math.Max(halfWindow, 1);
+
+            const double baselineWeight = 0.65;
+            const double trendWeight = 0.35;
+
+            var prediction = new List<double>(period);
+            for (var day = 1; day <= period; day++)
+            {
+                var trendComponent = baseline + (dailyTrend * day);
+                var blended = (baselineWeight * baseline) + (trendWeight * trendComponent);
+                prediction.Add(Math.Max(blended, 0d));
+            }
+
+            return prediction;
         }
 
         public async Task<DateTime> CalculateNextReplenishmentDateAsync(int productId)

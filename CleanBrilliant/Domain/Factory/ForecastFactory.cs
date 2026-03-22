@@ -39,7 +39,7 @@ namespace CleanBrilliant.Domain.Factory
                 ? "manual"
                 : forecastMethod.Trim();
 
-            return new Forecast(
+            return CreateConcreteForecast(
                 productId,
                 forecastPeriod,
                 safePredictedDemand,
@@ -49,6 +49,54 @@ namespace CleanBrilliant.Domain.Factory
                 currentStockLevel,
                 leadTimeBuffer,
                 normalizedForecastMethod);
+        }
+
+        private static Forecast CreateConcreteForecast(
+            int productId,
+            int forecastPeriod,
+            List<double> predictedDemand,
+            Forecast.Level confidenceLevel,
+            int recommendedOrderQuantity,
+            DateTime suggestedReplenishmentDate,
+            int currentStockLevel,
+            int leadTimeBuffer,
+            string forecastMethod)
+        {
+            var method = forecastMethod.Trim().ToLowerInvariant();
+
+            return method switch
+            {
+                "seasonal" => new SeasonalForecast(
+                    productId,
+                    forecastPeriod,
+                    predictedDemand,
+                    confidenceLevel,
+                    recommendedOrderQuantity,
+                    suggestedReplenishmentDate,
+                    currentStockLevel,
+                    leadTimeBuffer,
+                    forecastMethod),
+                "ml" or "machine_learning" or "machine-learning" => new MLForecast(
+                    productId,
+                    forecastPeriod,
+                    predictedDemand,
+                    confidenceLevel,
+                    recommendedOrderQuantity,
+                    suggestedReplenishmentDate,
+                    currentStockLevel,
+                    leadTimeBuffer,
+                    forecastMethod),
+                _ => new MovingAverageForecast(
+                    productId,
+                    forecastPeriod,
+                    predictedDemand,
+                    confidenceLevel,
+                    recommendedOrderQuantity,
+                    suggestedReplenishmentDate,
+                    currentStockLevel,
+                    leadTimeBuffer,
+                    forecastMethod)
+            };
         }
     }
 }

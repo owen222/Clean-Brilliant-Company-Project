@@ -1,6 +1,6 @@
 namespace CleanBrilliant.Domain.Entity
 {
-    public class Forecast
+    public abstract class Forecast
     {
         public enum Level { low, medium, high }
         public int ForecastId { get; private set; }
@@ -22,10 +22,10 @@ namespace CleanBrilliant.Domain.Entity
             ForecastMethod = string.Empty;
         }
 
-        public Forecast(int productId, int forecastPeriod, List<double> predictedDemand,
-                        Level confidenceLevel, int recommendedOrderQuantity,
-                        DateTime suggestedReplenishmentDate, int currentStockLevel,
-                        int leadTimeBuffer, string forecastMethod = "manual")
+        protected Forecast(int productId, int forecastPeriod, List<double> predictedDemand,
+                           Level confidenceLevel, int recommendedOrderQuantity,
+                           DateTime suggestedReplenishmentDate, int currentStockLevel,
+                           int leadTimeBuffer, string forecastMethod = "manual")
         {
             ProductId = productId;
             ForecastPeriod = forecastPeriod;
@@ -36,6 +36,15 @@ namespace CleanBrilliant.Domain.Entity
             CurrentStockLevel = currentStockLevel;
             ForecastMethod = forecastMethod;
             LeadTimeBuffer = leadTimeBuffer;
+            LastUpdated = DateTime.UtcNow;
+        }
+
+        public abstract List<double> GeneratePredictedDemand(IReadOnlyList<int> historicalDemand, int forecastPeriod);
+
+        public void SetPrediction(List<double> predictedDemand, Level confidenceLevel)
+        {
+            PredictedDemand = predictedDemand ?? new List<double>();
+            ConfidenceLevel = confidenceLevel;
             LastUpdated = DateTime.UtcNow;
         }
 

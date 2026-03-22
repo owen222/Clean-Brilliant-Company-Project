@@ -241,7 +241,7 @@ namespace CleanBrilliant.Data.Mappers
             var forecastId = reader.GetInt32(reader.GetOrdinal("forecast_id"));
             var lastUpdated = reader.GetDateTime(reader.GetOrdinal("last_updated"));
 
-            var forecast = new Forecast(
+            var forecast = CreateForecastByMethod(
                 productId,
                 forecastPeriod,
                 predictedDemand,
@@ -256,6 +256,56 @@ namespace CleanBrilliant.Data.Mappers
             LastUpdatedProperty.SetValue(forecast, lastUpdated);
 
             return forecast;
+        }
+
+        private static Forecast CreateForecastByMethod(
+            int productId,
+            int forecastPeriod,
+            List<double> predictedDemand,
+            Forecast.Level confidenceLevel,
+            int recommendedOrderQuantity,
+            DateTime suggestedReplenishmentDate,
+            int currentStockLevel,
+            int leadTimeBuffer,
+            string forecastMethod)
+        {
+            var method = string.IsNullOrWhiteSpace(forecastMethod)
+                ? "moving_average"
+                : forecastMethod.Trim().ToLowerInvariant();
+
+            return method switch
+            {
+                "seasonal" => new SeasonalForecast(
+                    productId,
+                    forecastPeriod,
+                    predictedDemand,
+                    confidenceLevel,
+                    recommendedOrderQuantity,
+                    suggestedReplenishmentDate,
+                    currentStockLevel,
+                    leadTimeBuffer,
+                    forecastMethod),
+                "ml" or "machine_learning" or "machine-learning" => new MLForecast(
+                    productId,
+                    forecastPeriod,
+                    predictedDemand,
+                    confidenceLevel,
+                    recommendedOrderQuantity,
+                    suggestedReplenishmentDate,
+                    currentStockLevel,
+                    leadTimeBuffer,
+                    forecastMethod),
+                _ => new MovingAverageForecast(
+                    productId,
+                    forecastPeriod,
+                    predictedDemand,
+                    confidenceLevel,
+                    recommendedOrderQuantity,
+                    suggestedReplenishmentDate,
+                    currentStockLevel,
+                    leadTimeBuffer,
+                    forecastMethod)
+            };
         }
 
         private static List<double> ReadPredictedDemand(NpgsqlDataReader reader, string columnName)

@@ -36,7 +36,14 @@ namespace CleanBrilliant.Controllers
             if (request.ForecastPeriod <= 0)
                 return BadRequest(new { success = false, message = "ForecastPeriod must be greater than 0." });
 
-            var forecast = await _forecastManager.CalculateDemandForecastAsync(request.ProductId, request.ForecastPeriod);
+            var method = string.IsNullOrWhiteSpace(request.ForecastMethod)
+                ? "moving_average"
+                : request.ForecastMethod;
+
+            var forecast = await _forecastManager.CalculateDemandForecastAsync(
+                request.ProductId,
+                request.ForecastPeriod,
+                method);
 
             return Ok(new
             {
@@ -272,6 +279,7 @@ namespace CleanBrilliant.Controllers
         {
             public int ProductId { get; set; }
             public int ForecastPeriod { get; set; } = 30;
+            public string ForecastMethod { get; set; } = "moving_average";
         }
     }
 }
