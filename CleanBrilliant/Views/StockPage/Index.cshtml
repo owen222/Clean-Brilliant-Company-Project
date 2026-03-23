@@ -97,6 +97,60 @@
             </div>
         </div>
 
+        <!-- Mark as Defect Modal -->
+        <div class="modal fade" id="markDefectModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Mark Batch as Defect</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-muted mb-3">
+                            Batch ID: <strong id="markDefectBatchId"></strong>
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label">Reprice (leave 0 if none)</label>
+                            <input id="markDefectReprice" type="number" class="form-control" min="0" step="0.01" value="0" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-warning" id="confirmMarkDefectBtn">Mark as Defect</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deduct Modal -->
+        <div class="modal fade" id="deductModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Deduct Stock</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Quantity to Deduct</label>
+                            <input id="deductQty" type="number" class="form-control" min="1" required />
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="deductDefectToggle" />
+                            <label class="form-check-label" for="deductDefectToggle">
+                                Deduct defective batches 
+                            </label>
+                        </div>
+                        <small class="text-muted">When enabled, delete defective batches first.</small>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-danger" id="confirmDeductBtn">Deduct</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="modal fade" id="batchesModal" tabindex="-1">
             <div class="modal-dialog modal-lg">
                 <div class="modal-content">
@@ -117,6 +171,7 @@
                                     <th>Expiry Date</th>
                                     <th>Received Date</th>
                                     <th>Quantity</th>
+                                    <th>Actions</th>
                                 </tr>
                             </thead>
 
@@ -183,7 +238,7 @@
                                     Batches
                                 </button>
                                 <button class="btn btn-sm btn-outline-danger"
-                                    onclick="deductStock(${s.productId})">
+                                    onclick="openDeductModal(${s.productId})">
                                     Deduct
                                 </button>
                             </div>
@@ -237,50 +292,164 @@
             }
         }
 
-        async function deductStock(productId){
-            const qty = prompt("Enter quantity to deduct:");
+        let _deductProductId = null;
 
-            if(!qty) return;
+        function openDeductModal(productId){
+            _deductProductId = productId;
+            document.getElementById("deductQty").value = "";
+            document.getElementById("deductDefectToggle").checked = false;
+            new bootstrap.Modal(document.getElementById("deductModal")).show();
+        }
 
+        async function unmarkDefect(serialBatchId, productId){
             try{
-                const response =
-                    await fetch(`${stockApi}/deduct?productId=${productId}&quantity=${qty}`,{
-                        method:"POST"
-                    });
+                const response = await fetch(
+                    `${stockApi}/batches/${serialBatchId}/defects`,
+                    { method: "DELETE" }
+                );
 
                 if(!response.ok)
                     throw new Error(await response.text());
 
-                showAlert("Stock deducted successfully","success");
-                await loadStocks();
+                showAlert("Batch unmarked as defect.","success");
+                await viewBatches(productId);
             }
             catch(error){
-                showAlert(error.message || "Failed to deduct stock","danger");
+                showAlert(error.message || "Failed to unmark defect","danger");
             }
-
         }
 
+        let _markDefectBatchId = null;
+        let _markDefectProductId = null;
+
+        function openMarkDefect(serialBatchId, productId){
+            _markDefectBatchId = serialBatchId;
+            _markDefectProductId = productId;
+            document.getElementById("markDefectBatchId").textContent = serialBatchId;
+            document.getElementById("markDefectReprice").value = "0";
+
+            const markModal = document.getElementById("markDefectModal");
+            markModal.style.zIndex = 1060;
+            new bootstrap.Modal(markModal).show();
+
+            markModal.addEventListener("shown.bs.modal", () => {
+                document.querySelectorAll(".modal-backdrop").forEach((el, i, arr) => {
+                    if(i === arr.length - 1) el.style.zIndex = 1055;
+                });
+            }, { once: true });
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+
+            document.getElementById("confirmDeductBtn")
+                .addEventListener("click", async () => {
+                    const qty = parseInt(document.getElementById("deductQty").value);
+                    const isDefect = document.getElementById("deductDefectToggle").checked;
+
+                    if(!qty || qty < 1){
+                        showAlert("Please enter a valid quantity.", "warning");
+                        return;
+                    }
+
+                    bootstrap.Modal.getInstance(document.getElementById("deductModal")).hide();
+
+                    try{
+                        const response = await fetch(
+                            `${stockApi}/deduct?productId=${_deductProductId}&quantity=${qty}&isDefect=${isDefect}`,
+                            { method: "POST" }
+                        );
+
+                        if(!response.ok)
+                            throw new Error(await response.text());
+
+                        showAlert(isDefect ? "Defect stock deducted successfully." : "Stock deducted successfully.", "success");
+                        await loadStocks();
+                    }
+                    catch(error){
+                        showAlert(error.message || "Failed to deduct stock", "danger");
+                    }
+                });
+
+            document.getElementById("confirmMarkDefectBtn")
+                .addEventListener("click", async () => {
+                    const reprice = parseFloat(document.getElementById("markDefectReprice").value) || 0;
+
+                    const markModalEl = document.getElementById("markDefectModal");
+                    bootstrap.Modal.getInstance(markModalEl).hide();
+                    markModalEl.style.zIndex = "";
+
+                    bootstrap.Modal.getInstance(document.getElementById("batchesModal"))?.hide();
+
+                    try{
+                        const response = await fetch(`${stockApi}/defects/create`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                productId: _markDefectProductId,
+                                productBatchId: _markDefectBatchId,
+                                reprice: reprice
+                            })
+                        });
+
+                        if(!response.ok)
+                            throw new Error(await response.text());
+
+                        showAlert("Batch marked as defect successfully.","warning");
+                    }
+                    catch(error){
+                        showAlert(error.message || "Failed to mark batch as defect","danger");
+                    }
+                });
+
+        });
+
         async function viewBatches(productId) {
-            const res = await fetch(`/api/stocks/${productId}/batches`);
-            const batches = await res.json();
+            const [batchRes, defectRes] = await Promise.all([
+                fetch(`/api/stocks/${productId}/batches`),
+                fetch(`/api/stocks/defects`)
+            ]);
+
+            const batches = await batchRes.json();
+            const allDefects = await defectRes.json();
+
+            const defectiveBatchIds = new Set(
+                allDefects
+                    .filter(d => d.productId === productId)
+                    .map(d => d.productBatchId)
+            );
 
             const tableBody = document.getElementById("batchesTableBody");
             tableBody.innerHTML = "";
 
             batches.forEach(batch => {
+                const isDefective = defectiveBatchIds.has(batch.serialBatchId);
 
                 const row = `
-                    <tr>
+                    <tr class="${isDefective ? "table-danger" : ""}">
                         <td>${batch.serialBatchId}</td>
                         <td>${new Date(batch.manufacturingDate).toLocaleDateString()}</td>
                         <td>${new Date(batch.expiryDate).toLocaleDateString()}</td>
                         <td>${new Date(batch.receivedDate).toLocaleDateString()}</td>
                         <td>${batch.quantity}</td>
+                        <td>
+                            ${isDefective
+                                ? `<div class="d-flex gap-2 align-items-center">
+                                        <span class="badge bg-danger">Defective</span>
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                            onclick="unmarkDefect(${batch.serialBatchId}, ${productId})">
+                                            Unmark
+                                        </button>
+                                   </div>`
+                                : `<button class="btn btn-sm btn-outline-warning"
+                                        onclick="openMarkDefect(${batch.serialBatchId}, ${productId})">
+                                        Mark as Defect
+                                   </button>`
+                            }
+                        </td>
                     </tr>
                 `;
 
                 tableBody.innerHTML += row;
-
             });
 
             const modal = new bootstrap.Modal(

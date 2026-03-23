@@ -144,9 +144,12 @@ namespace CleanBrilliant.Domain.Control
         //     }
         // }
 
-        public async Task DeductStock(int productId, int quantity, string reason = "")
+        public async Task DeductStock(int productId, int quantity, bool isDefect = false, string reason = "")
         {
-            // Must use entity, not DTO
+            _stockDeductionStrategy = isDefect
+                ? new DefectStrategy()
+                : new ExpiryFIFOStrategy();
+
             var stock = await GetStockEntity(productId);
 
             if (stock == null)
@@ -164,13 +167,19 @@ namespace CleanBrilliant.Domain.Control
 
                 int newQuantity = batch.GetQuantity() - deductQty;
 
-                await stockMapper.UpdateBatch(
-                    serialBatchId,
-                    batch.GetManufacturingDate(),
-                    batch.GetExpiryDate(),
-                    batch.GetReceivedDate(),
-                    newQuantity
-                );
+                if (newQuantity <= 0)
+                {
+                    await stockMapper.DeleteDefectsByBatchId(serialBatchId);
+                    await stockMapper.DeleteBatch(serialBatchId);
+                }
+                else
+                    await stockMapper.UpdateBatch(
+                        serialBatchId,
+                        batch.GetManufacturingDate(),
+                        batch.GetExpiryDate(),
+                        batch.GetReceivedDate(),
+                        newQuantity
+                    );
             }
         }
 
@@ -242,9 +251,35 @@ namespace CleanBrilliant.Domain.Control
                 .ToList();
         }
 
+        public async Task RemoveDefectsByBatch(int serialBatchId)
+        {
+            await stockMapper.DeleteDefectsByBatchId(serialBatchId);
+        }
+
         public async Task<bool> CreateDefect(int productId, int batchId, decimal reprice)
         {
             return await stockMapper.InsertDefect(productId, batchId, reprice);
+        }
+
+        public async Task<bool> DeductBatch(int serialBatchId, int quantity)
+        {
+            var ds = await stockMapper.GetBatchById(serialBatchId);
+            if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                return false;
+
+            var row = ds.Tables[0].Rows[0];
+            int currentQty = Convert.ToInt32(row["quantity"]);
+
+            if (quantity > currentQty)
+                return false;
+
+            return await stockMapper.UpdateBatch(
+                serialBatchId,
+                Convert.ToDateTime(row["manufacturing_date"]),
+                Convert.ToDateTime(row["expiry_date"]),
+                Convert.ToDateTime(row["received_date"]),
+                currentQty - quantity
+            );
         }
 
         public async Task<bool> ReturnStock(int serialBatchId, int qty, decimal reprice)
