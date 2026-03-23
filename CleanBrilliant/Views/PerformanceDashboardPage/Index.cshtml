@@ -1,0 +1,33 @@
+@model List<CleanBrilliant.Domain.Entity.PerformanceRecord>
+
+@{
+    ViewData["Title"] = "Performance Dashboard";
+}
+
+<h1>Performance Dashboard</h1>
+
+<table class="table table-bordered table-hover">
+    <thead>
+        <tr>
+            <th>Supplier ID</th>
+            <th>Date</th>
+            <th>On Time Score</th>
+            <th>Accuracy Score</th>
+            <th>Final Score</th>
+            <th>Risk Level</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.SupplierId</td>
+            <td>@item.TransactionDate.ToString("yyyy-MM-dd")</td>
+            <td>@item.OnTimeScore</td>
+            <td>@item.AccuracyScore</td>
+            <td>@item.FinalScore</td>
+            <td>@item.RiskLevel</td>
+        </tr>
+    }
+    </tbody>
+</table>

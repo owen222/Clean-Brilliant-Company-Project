@@ -1,0 +1,537 @@
+@{
+    ViewData["Title"] = "Lead Time Analytics";
+    Layout = "_Layout";
+}
+
+<style>
+    .leadtime-chart-canvas {
+        width: 100%;
+        height: 220px;
+        display: block;
+        max-width: 100%;
+    }
+
+    .leadtime-chart-canvas.distribution {
+        height: 180px;
+    }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Lead Time Analytics</h1>
+            <p class="text-muted mb-0">Create and review rows from the lead_time_snapshot table by product, captured time, and average lead time.</p>
+        </div>
+        <button id="refreshSnapshotsBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">Create or Search Snapshots</div>
+                <div class="card-body">
+                    <form id="createSnapshotForm" class="mb-4">
+                        <div class="mb-3">
+                            <label for="createProductId" class="form-label">Product ID</label>
+                            <input id="createProductId" name="createProductId" type="number" min="1" class="form-control" value="1" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="averageLeadTimeDays" class="form-label">Average Lead Time Days</label>
+                            <input id="averageLeadTimeDays" name="averageLeadTimeDays" type="number" min="0" class="form-control" value="5" required />
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Create Snapshot</button>
+                        </div>
+                    </form>
+
+                    <hr />
+
+                    <form id="searchForm">
+                        <div class="mb-3">
+                            <label for="searchProductId" class="form-label">Product ID</label>
+                            <input id="searchProductId" name="productId" type="number" min="1" class="form-control" placeholder="Enter product ID" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="dateRange" class="form-label">Date Range (days)</label>
+                            <select id="dateRange" name="dateRange" class="form-select">
+                                <option value="7">Last 7 days</option>
+                                <option value="30" selected>Last 30 days</option>
+                                <option value="90">Last 90 days</option>
+                                <option value="180">Last 6 months</option>
+                                <option value="365">Last year</option>
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Search Snapshots</button>
+                            <button type="button" id="resetSearchBtn" class="btn btn-outline-secondary">Show All</button>
+                        </div>
+                    </form>
+
+                    <hr />
+
+                    <div id="summaryCard" class="d-none">
+                        <h6 class="mb-3">Summary Statistics</h6>
+                        <div class="mb-2">
+                            <small class="text-muted">Product ID:</small>
+                            <div><strong id="summaryProductId">-</strong></div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Avg Lead Time:</small>
+                            <div><strong id="summaryAvgLeadTime">-</strong> days</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Std Dev:</small>
+                            <div><strong id="summaryStdDev">-</strong> days</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Latest Measurement:</small>
+                            <div><strong id="summaryLatestTime">-</strong> days</div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Supplier Count:</small>
+                            <div><strong id="summarySupplierCount">-</strong></div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Supplier IDs:</small>
+                            <div><strong id="summarySupplierIds">-</strong></div>
+                        </div>
+                        <div class="mb-2">
+                            <small class="text-muted">Source Risk:</small>
+                            <div><strong id="summarySourceRisk">-</strong></div>
+                        </div>
+                        <div>
+                            <small class="text-muted">Latest Date:</small>
+                            <div><strong id="summaryLatestDate">-</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">Lead Time Snapshots</div>
+                <div class="card-body">
+                    <div class="row g-3 mb-4">
+                        <div class="col-12">
+                            <h6 class="mb-2">Lead Time Trend</h6>
+                            <canvas id="leadTimeTrendChart" class="leadtime-chart-canvas"></canvas>
+                        </div>
+                        <div class="col-12">
+                            <h6 class="mb-2">Lead Time Distribution</h6>
+                            <canvas id="leadTimeDistributionChart" class="leadtime-chart-canvas distribution"></canvas>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="snapshotsTable">
+                            <thead>
+                                <tr>
+                                    <th>Snapshot ID</th>
+                                    <th>Product ID</th>
+                                    <th>Lead Time (days)</th>
+                                    <th>Captured At</th>
+                                    <th style="width: 80px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="5" class="text-muted">Search for a product to load snapshots.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="snapshotDetailModal" tabindex="-1" aria-labelledby="snapshotDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="snapshotDetailModalLabel">Snapshot Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label"><strong>Snapshot ID</strong></label>
+                    <div id="detailSnapshotId">-</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label"><strong>Product ID</strong></label>
+                    <div id="detailProductId">-</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label"><strong>Average Lead Time</strong></label>
+                    <div id="detailLeadTime">-</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label"><strong>Captured At</strong></label>
+                    <div id="detailCapturedAt">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const snapshotApiBase = "/api/lead-time-analytics";
+        let snapshotDetailModal;
+        const snapshotCache = new Map();
+        let currentSearchProductId = null;
+        let activeSnapshots = [];
+        let chartResizeTimeoutId;
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            snapshotDetailModal = new bootstrap.Modal(document.getElementById("snapshotDetailModal"));
+            wireEvents();
+            resetSnapshotTable();
+        });
+
+        function wireEvents() {
+            document.getElementById("createSnapshotForm").addEventListener("submit", createSnapshot);
+            document.getElementById("searchForm").addEventListener("submit", searchSnapshots);
+            document.getElementById("resetSearchBtn").addEventListener("click", resetSearch);
+            document.getElementById("refreshSnapshotsBtn").addEventListener("click", refreshCurrentSearch);
+            window.addEventListener("resize", onChartResize);
+        }
+
+        function resetSnapshotTable() {
+            const tbody = document.querySelector("#snapshotsTable tbody");
+            tbody.innerHTML = `<tr><td colspan="5" class="text-muted">Search for a product to load snapshots.</td></tr>`;
+            document.getElementById("summaryCard").classList.add("d-none");
+            currentSearchProductId = null;
+            activeSnapshots = [];
+            snapshotCache.clear();
+            drawLeadTimeTrendChart([]);
+            drawLeadTimeDistributionChart([]);
+        }
+
+        async function createSnapshot(event) {
+            event.preventDefault();
+
+            const productId = Number.parseInt(document.getElementById("createProductId").value, 10);
+            const averageLeadTimeDays = Number.parseInt(document.getElementById("averageLeadTimeDays").value, 10);
+
+            if (!Number.isFinite(productId) || productId <= 0) {
+                showAlert("Product ID must be a positive number.", "warning");
+                return;
+            }
+
+            if (!Number.isFinite(averageLeadTimeDays) || averageLeadTimeDays < 0) {
+                showAlert("Average Lead Time Days cannot be negative.", "warning");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${snapshotApiBase}/snapshot`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ productId, averageLeadTimeDays })
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert("Lead time snapshot created successfully.", "success");
+                document.getElementById("searchProductId").value = productId;
+                await loadSnapshotsForProduct(productId);
+            } catch (error) {
+                showAlert(error.message || "Failed to create snapshot.", "danger");
+            }
+        }
+
+        async function searchSnapshots(event) {
+            event.preventDefault();
+
+            const productId = Number.parseInt(document.getElementById("searchProductId").value, 10);
+            if (!Number.isFinite(productId) || productId <= 0) {
+                showAlert("Product ID must be a positive number.", "warning");
+                return;
+            }
+
+            await loadSnapshotsForProduct(productId);
+        }
+
+        async function loadSnapshotsForProduct(productId) {
+            const tbody = document.querySelector("#snapshotsTable tbody");
+            tbody.innerHTML = `<tr><td colspan="5" class="text-muted">Loading snapshots...</td></tr>`;
+            currentSearchProductId = productId;
+
+            const days = Number.parseInt(document.getElementById("dateRange").value, 10) || 30;
+
+            try {
+                const [historyResponse, avgResponse, stdDevResponse, supplierInsightResponse] = await Promise.all([
+                    fetch(`${snapshotApiBase}/product/${productId}/history`),
+                    fetch(`${snapshotApiBase}/product/${productId}/average?days=${days}`),
+                    fetch(`${snapshotApiBase}/product/${productId}/std-dev?days=${days}`),
+                    fetch(`${snapshotApiBase}/product/${productId}/supplier-insight`)
+                ]);
+
+                if (!historyResponse.ok) throw new Error(await historyResponse.text());
+                if (!avgResponse.ok) throw new Error(await avgResponse.text());
+                if (!stdDevResponse.ok) throw new Error(await stdDevResponse.text());
+                if (!supplierInsightResponse.ok) throw new Error(await supplierInsightResponse.text());
+
+                const historyData = await historyResponse.json();
+                const avgData = await avgResponse.json();
+                const stdDevData = await stdDevResponse.json();
+                const supplierInsightData = await supplierInsightResponse.json();
+                const snapshots = filterSnapshotsByDays(historyData.data || [], days);
+                activeSnapshots = snapshots;
+
+                snapshotCache.clear();
+                snapshots.forEach(s => snapshotCache.set(Number.parseInt(s.snapshotId, 10), s));
+
+                if (!snapshots || snapshots.length === 0) {
+                    document.querySelector("#snapshotsTable tbody").innerHTML = 
+                        `<tr><td colspan="5" class="text-muted">No snapshots found for product ID ${productId}.</td></tr>`;
+                    document.getElementById("summaryCard").classList.add("d-none");
+                    drawLeadTimeTrendChart([]);
+                    drawLeadTimeDistributionChart([]);
+                    return;
+                }
+
+                renderSnapshots(snapshots);
+                updateSummary(
+                    productId,
+                    snapshots,
+                    avgData.averageLeadTimeDays,
+                    stdDevData.stdDevDays,
+                    supplierInsightData.data || null
+                );
+                drawLeadTimeTrendChart(snapshots);
+                drawLeadTimeDistributionChart(snapshots);
+            } catch (error) {
+                showAlert(error.message || "Failed to search snapshots.", "danger");
+            }
+        }
+
+        function filterSnapshotsByDays(snapshots, days) {
+            const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+            return (snapshots || [])
+                .filter(s => new Date(s.capturedAt).getTime() >= cutoff)
+                .sort((a, b) => new Date(b.capturedAt) - new Date(a.capturedAt));
+        }
+
+        function renderSnapshots(snapshots) {
+            const tbody = document.querySelector("#snapshotsTable tbody");
+            tbody.innerHTML = snapshots.map(s => `
+                <tr>
+                    <td>${s.snapshotId}</td>
+                    <td>${s.productId}</td>
+                    <td><strong>${s.averageLeadTimeDays}</strong></td>
+                    <td>${formatDateTime(s.capturedAt)}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="openDetailModal(${s.snapshotId})">View</button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function updateSummary(productId, snapshots, averageLeadTimeDays, stdDevDays, supplierInsight) {
+            if (!snapshots || snapshots.length === 0) {
+                document.getElementById("summaryCard").classList.add("d-none");
+                return;
+            }
+
+            const latest = snapshots[0];
+
+            document.getElementById("summaryProductId").textContent = productId;
+            document.getElementById("summaryAvgLeadTime").textContent = averageLeadTimeDays;
+            document.getElementById("summaryStdDev").textContent = stdDevDays;
+            document.getElementById("summaryLatestTime").textContent = latest.averageLeadTimeDays;
+            document.getElementById("summaryLatestDate").textContent = formatDate(latest.capturedAt);
+
+            const supplierIds = supplierInsight?.supplierIds || [];
+            document.getElementById("summarySupplierCount").textContent = supplierInsight?.supplierCount ?? supplierIds.length;
+            document.getElementById("summarySupplierIds").textContent = supplierIds.length > 0 ? supplierIds.join(", ") : "-";
+            document.getElementById("summarySourceRisk").textContent = supplierInsight?.hasSingleSource ? "Single Source" : "Multi Source";
+
+            document.getElementById("summaryCard").classList.remove("d-none");
+        }
+
+        async function resetSearch() {
+            document.getElementById("searchForm").reset();
+            resetSnapshotTable();
+        }
+
+        function drawLeadTimeTrendChart(snapshots) {
+            const canvas = document.getElementById("leadTimeTrendChart");
+            const ctx = canvas.getContext("2d");
+            clearCanvas(ctx, canvas);
+
+            if (!snapshots || snapshots.length === 0) {
+                drawEmptyChartMessage(ctx, canvas, "No trend data");
+                return;
+            }
+
+            const points = [...snapshots]
+                .sort((a, b) => new Date(a.capturedAt) - new Date(b.capturedAt))
+                .map(s => s.averageLeadTimeDays);
+
+            const min = Math.min(...points);
+            const max = Math.max(...points);
+            const pad = 24;
+            const width = canvas.width;
+            const height = canvas.height;
+
+            ctx.strokeStyle = "#dee2e6";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad, height - pad);
+            ctx.lineTo(width - pad, height - pad);
+            ctx.moveTo(pad, pad);
+            ctx.lineTo(pad, height - pad);
+            ctx.stroke();
+
+            const xStep = points.length > 1 ? (width - pad * 2) / (points.length - 1) : 0;
+            const range = Math.max(max - min, 1);
+
+            ctx.strokeStyle = "#0d6efd";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            points.forEach((value, index) => {
+                const x = pad + index * xStep;
+                const normalized = (value - min) / range;
+                const y = height - pad - normalized * (height - pad * 2);
+                if (index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        }
+
+        function drawLeadTimeDistributionChart(snapshots) {
+            const canvas = document.getElementById("leadTimeDistributionChart");
+            const ctx = canvas.getContext("2d");
+            clearCanvas(ctx, canvas);
+
+            if (!snapshots || snapshots.length === 0) {
+                drawEmptyChartMessage(ctx, canvas, "No distribution data");
+                return;
+            }
+
+            const groups = new Map();
+            snapshots.forEach(s => {
+                const key = `${s.averageLeadTimeDays}`;
+                groups.set(key, (groups.get(key) || 0) + 1);
+            });
+
+            const entries = [...groups.entries()]
+                .map(([leadTime, count]) => ({ leadTime: Number.parseInt(leadTime, 10), count }))
+                .sort((a, b) => a.leadTime - b.leadTime);
+
+            const pad = 24;
+            const width = canvas.width;
+            const height = canvas.height;
+            const maxCount = Math.max(...entries.map(e => e.count), 1);
+            const barWidth = (width - pad * 2) / entries.length;
+
+            ctx.strokeStyle = "#dee2e6";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad, height - pad);
+            ctx.lineTo(width - pad, height - pad);
+            ctx.stroke();
+
+            entries.forEach((entry, index) => {
+                const barHeight = (entry.count / maxCount) * (height - pad * 2);
+                const x = pad + index * barWidth + 4;
+                const y = height - pad - barHeight;
+
+                ctx.fillStyle = "#20c997";
+                ctx.fillRect(x, y, Math.max(barWidth - 8, 4), barHeight);
+
+                ctx.fillStyle = "#6c757d";
+                ctx.font = "11px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(`${entry.leadTime}d`, x + Math.max(barWidth - 8, 4) / 2, height - 8);
+            });
+        }
+
+        function clearCanvas(ctx, canvas) {
+            const width = Math.max(canvas.clientWidth || 300, 300);
+            const height = Math.max(canvas.clientHeight || 180, 180);
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, width, height);
+        }
+
+        function drawEmptyChartMessage(ctx, canvas, message) {
+            const width = Math.max(canvas.clientWidth || 300, 300);
+            const height = Math.max(canvas.clientHeight || 180, 180);
+            ctx.fillStyle = "#6c757d";
+            ctx.font = "13px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(message, width / 2, height / 2);
+        }
+
+        function onChartResize() {
+            clearTimeout(chartResizeTimeoutId);
+            chartResizeTimeoutId = setTimeout(() => {
+                drawLeadTimeTrendChart(activeSnapshots);
+                drawLeadTimeDistributionChart(activeSnapshots);
+            }, 120);
+        }
+
+        async function refreshCurrentSearch() {
+            if (currentSearchProductId) {
+                await loadSnapshotsForProduct(currentSearchProductId);
+                return;
+            }
+
+            showAlert("Enter a product ID to load lead time snapshots.", "info");
+        }
+
+        function openDetailModal(snapshotId) {
+            const snapshot = snapshotCache.get(snapshotId);
+            if (!snapshot) {
+                showAlert(`Snapshot #${snapshotId} not found.`, "danger");
+                return;
+            }
+
+            document.getElementById("detailSnapshotId").textContent = snapshot.snapshotId;
+            document.getElementById("detailProductId").textContent = snapshot.productId;
+            document.getElementById("detailLeadTime").textContent = `${snapshot.averageLeadTimeDays} days`;
+            document.getElementById("detailCapturedAt").textContent = formatDateTime(snapshot.capturedAt);
+
+            snapshotDetailModal.show();
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            clearTimeout(alert._timeoutId);
+            alert._timeoutId = setTimeout(() => {
+                alert.classList.add("d-none");
+            }, 4000);
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return "-";
+            const date = new Date(dateString);
+            return date.toLocaleDateString("en-US");
+        }
+
+        function formatDateTime(dateString) {
+            if (!dateString) return "-";
+            const date = new Date(dateString);
+            return date.toLocaleString("en-US");
+        }
+    </script>
+}

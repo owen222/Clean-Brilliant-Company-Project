@@ -1,5 +1,4 @@
 using CleanBrilliant.Domain.BoundaryInterface;
-using Microsoft.Extensions.Configuration;
 using Npgsql;
 using System.Data;
 
@@ -7,12 +6,11 @@ namespace CleanBrilliant.Data.Gateways
 {
     public class StockMapper : IStockMapper
     {
-        private readonly string _connString;
+        private readonly NpgsqlDataSource _dataSource;
 
-        public StockMapper(IConfiguration config)
+        public StockMapper(NpgsqlDataSource dataSource)
         {
-            _connString = config.GetConnectionString("DefaultConnection")
-                ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in appsettings.json");
+            _dataSource = dataSource;
         }
 
         public async Task<DataSet> GetAll()
@@ -107,8 +105,7 @@ namespace CleanBrilliant.Data.Gateways
                 VALUES (@id, @mfg, @exp, @rec, @qty)
                 RETURNING serial_batch_id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            await using var conn = await _dataSource.OpenConnectionAsync();
             
             await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("id", productId);
@@ -186,8 +183,7 @@ namespace CleanBrilliant.Data.Gateways
 
         private async Task<bool> ExecuteNonQuery(string sql, params (string name, object value)[] parameters)
         {
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            await using var conn = await _dataSource.OpenConnectionAsync();
             await using var cmd = new NpgsqlCommand(sql, conn);
             
             foreach (var p in parameters) 
@@ -201,8 +197,7 @@ namespace CleanBrilliant.Data.Gateways
 
         private async Task<DataSet> FillDataSet(string sql, params (string name, object value)[] parameters)
         {
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            await using var conn = await _dataSource.OpenConnectionAsync();
 
             await using var cmd = new NpgsqlCommand(sql, conn);
             foreach (var p in parameters)

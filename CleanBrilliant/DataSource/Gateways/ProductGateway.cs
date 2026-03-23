@@ -7,12 +7,13 @@ namespace CleanBrilliant.Data.Gateways
 {
     public class ProductGateway : IProductGateway
     {
-        private readonly string _connString;
+        private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(8);
 
-        public ProductGateway(IConfiguration config)
+        private readonly NpgsqlDataSource _dataSource;
+
+        public ProductGateway(NpgsqlDataSource dataSource)
         {
-            _connString = config.GetConnectionString("DefaultConnection")
-                ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in appsettings.json");
+            _dataSource = dataSource;
         }
 
         public async Task<DataSet> GetAll()
@@ -23,10 +24,11 @@ namespace CleanBrilliant.Data.Gateways
                 FROM product
                 ORDER BY product_id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            using var cts = new CancellationTokenSource(OperationTimeout);
+            await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
 
             await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
             var adapter = new NpgsqlDataAdapter(cmd);
             var ds = new DataSet();
             adapter.Fill(ds);
@@ -41,10 +43,11 @@ namespace CleanBrilliant.Data.Gateways
                 FROM product
                 WHERE product_id = @id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            using var cts = new CancellationTokenSource(OperationTimeout);
+            await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
 
             await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
             cmd.Parameters.AddWithValue("id", productId);
 
             var adapter = new NpgsqlDataAdapter(cmd);
@@ -62,10 +65,11 @@ namespace CleanBrilliant.Data.Gateways
                 WHERE category_id = @categoryId
                 ORDER BY product_id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            using var cts = new CancellationTokenSource(OperationTimeout);
+            await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
 
             await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
             cmd.Parameters.AddWithValue("categoryId", categoryId);
 
             var adapter = new NpgsqlDataAdapter(cmd);
@@ -85,10 +89,11 @@ namespace CleanBrilliant.Data.Gateways
                    OR ingredients ILIKE @keyword
                 ORDER BY product_id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            using var cts = new CancellationTokenSource(OperationTimeout);
+            await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
 
             await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
             cmd.Parameters.AddWithValue("keyword", $"%{keyword}%");
 
             var adapter = new NpgsqlDataAdapter(cmd);
@@ -107,10 +112,11 @@ namespace CleanBrilliant.Data.Gateways
                         @ingredients, @unitCost, @sellPrice /* , @toxicPercentage */)
                 RETURNING product_id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            using var cts = new CancellationTokenSource(OperationTimeout);
+            await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
 
             await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
             cmd.Parameters.AddWithValue("name", name);
             cmd.Parameters.AddWithValue("description", description);
             cmd.Parameters.AddWithValue("categoryId", categoryId);
@@ -121,7 +127,7 @@ namespace CleanBrilliant.Data.Gateways
             cmd.Parameters.AddWithValue("sellPrice", sellPrice);
             // cmd.Parameters.AddWithValue("toxicPercentage", toxicPercentage);
 
-            var result = await cmd.ExecuteScalarAsync();
+            var result = await cmd.ExecuteScalarAsync(cts.Token);
             return result == null ? 0 : Convert.ToInt32(result);
         }
 
@@ -141,10 +147,11 @@ namespace CleanBrilliant.Data.Gateways
                     /* , toxic_percentage = @toxicPercentage */
                 WHERE product_id = @id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            using var cts = new CancellationTokenSource(OperationTimeout);
+            await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
 
             await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
             cmd.Parameters.AddWithValue("id", productId);
             cmd.Parameters.AddWithValue("name", name);
             cmd.Parameters.AddWithValue("description", description);
@@ -156,7 +163,7 @@ namespace CleanBrilliant.Data.Gateways
             cmd.Parameters.AddWithValue("sellPrice", sellPrice);
             // cmd.Parameters.AddWithValue("toxicPercentage", toxicPercentage);
 
-            var affected = await cmd.ExecuteNonQueryAsync();
+            var affected = await cmd.ExecuteNonQueryAsync(cts.Token);
             return affected == 1;
         }
 
@@ -184,13 +191,14 @@ namespace CleanBrilliant.Data.Gateways
                 DELETE FROM product
                 WHERE product_id = @id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            using var cts = new CancellationTokenSource(OperationTimeout);
+            await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
 
             await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
             cmd.Parameters.AddWithValue("id", productId);
 
-            var affected = await cmd.ExecuteNonQueryAsync();
+            var affected = await cmd.ExecuteNonQueryAsync(cts.Token);
             return affected == 1;
         }
 
@@ -201,13 +209,14 @@ namespace CleanBrilliant.Data.Gateways
                 FROM product
                 WHERE product_id = @id;";
 
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
+            using var cts = new CancellationTokenSource(OperationTimeout);
+            await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
 
             await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
             cmd.Parameters.AddWithValue("id", productId);
 
-            var result = await cmd.ExecuteScalarAsync();
+            var result = await cmd.ExecuteScalarAsync(cts.Token);
             return result != null && Convert.ToInt32(result) > 0;
         }
     }
