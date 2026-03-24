@@ -1,8 +1,294 @@
 ﻿@{
     ViewData["Title"] = "Home Page";
+    Layout = "_Layout";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<style>
+    .stat-card .card-body { padding: 1.25rem 1.4rem; }
+
+    .stat-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+        color: var(--cbc-muted);
+        margin-bottom: .4rem;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--cbc-text);
+        margin-bottom: .2rem;
+    }
+
+    .stat-value.danger  { color: #dc2626; }
+    .stat-value.warning { color: #d97706; }
+
+    .stat-sub {
+        font-size: 0.78rem;
+        color: var(--cbc-muted);
+    }
+
+    .stat-accent {
+        position: absolute;
+        top: 0; right: 0;
+        width: 4px;
+        height: 100%;
+        border-radius: 0 var(--cbc-radius) var(--cbc-radius) 0;
+    }
+
+    .panel-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: .7rem 1.1rem;
+        border-bottom: 1px solid var(--cbc-border);
+        transition: background .1s;
+    }
+
+    .panel-row:last-child { border-bottom: none; }
+    .panel-row:hover { background: rgba(79,124,255,.04); }
+
+    .panel-row-name {
+        font-size: .875rem;
+        font-weight: 500;
+        color: var(--cbc-text);
+    }
+
+    .panel-row-meta {
+        font-size: .75rem;
+        color: var(--cbc-muted);
+        margin-top: .1rem;
+    }
+
+    .panel-empty {
+        padding: 2rem 1.1rem;
+        text-align: center;
+        font-size: .85rem;
+        color: var(--cbc-muted);
+    }
+
+    .panel-loading {
+        padding: 2rem 1.1rem;
+        text-align: center;
+        font-size: .82rem;
+        color: var(--cbc-muted);
+    }
+</style>
+
+<div class="container py-4">
+
+    <!-- Greeting -->
+    <div class="mb-4">
+        <h1 id="greeting" class="mb-1">Good morning ☀</h1>
+        <p class="text-muted mb-0" id="todayDate">—</p>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card stat-card h-100 position-relative overflow-hidden">
+                <span class="stat-accent" style="background:var(--cbc-brand);"></span>
+                <div class="card-body">
+                    <div class="stat-label">Products</div>
+                    <div class="stat-value" id="statProducts">—</div>
+                    <div class="stat-sub">in catalogue</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card stat-card h-100 position-relative overflow-hidden">
+                <span class="stat-accent" style="background:#38bdf8;"></span>
+                <div class="card-body">
+                    <div class="stat-label">Total Stock</div>
+                    <div class="stat-value" id="statStock">—</div>
+                    <div class="stat-sub">units on hand</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card stat-card h-100 position-relative overflow-hidden">
+                <span class="stat-accent" style="background:#ef4444;"></span>
+                <div class="card-body">
+                    <div class="stat-label">Low Stock</div>
+                    <div class="stat-value danger" id="statLowStock">—</div>
+                    <div class="stat-sub">products</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card stat-card h-100 position-relative overflow-hidden">
+                <span class="stat-accent" style="background:#f59e0b;"></span>
+                <div class="card-body">
+                    <div class="stat-label">Defect Items</div>
+                    <div class="stat-value warning" id="statDefects">—</div>
+                    <div class="stat-sub">recorded</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card stat-card h-100 position-relative overflow-hidden">
+                <span class="stat-accent" style="background:#22c55e;"></span>
+                <div class="card-body">
+                    <div class="stat-label">Suppliers</div>
+                    <div class="stat-value" id="statSuppliers">—</div>
+                    <div class="stat-sub">registered</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card stat-card h-100 position-relative overflow-hidden">
+                <span class="stat-accent" style="background:#a855f7;"></span>
+                <div class="card-body">
+                    <div class="stat-label">Pending Restocks</div>
+                    <div class="stat-value" id="statRestocks">—</div>
+                    <div class="stat-sub">orders</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Panels -->
+    <div class="row g-3">
+
+        <!-- Low stock alerts -->
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <span>Low Stock Alerts</span>
+                    <span class="badge text-bg-danger" id="lowStockBadge">—</span>
+                </div>
+                <div class="card-body p-0" id="lowStockList">
+                    <div class="panel-loading">loading…</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending restocks -->
+        <div class="col-12 col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <span>Pending Restock Orders</span>
+                    <span class="badge text-bg-primary" id="restockBadge">—</span>
+                </div>
+                <div class="card-body p-0" id="restockList">
+                    <div class="panel-loading">loading…</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
 </div>
+
+@section Scripts {
+<script>
+    // ── Greeting ──────────────────────────────────────────────────────────────
+    (function () {
+        const now   = new Date();
+        const hour  = now.getHours();
+        const greet = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+        const icon  = hour < 12 ? '☀' : hour < 17 ? '🌤' : '🌙';
+        document.getElementById('greeting').textContent = `Good ${greet} ${icon}`;
+        document.getElementById('todayDate').textContent =
+            now.toLocaleDateString('en-SG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    })();
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+    async function safeFetch(url) {
+        try {
+            const r = await fetch(url);
+            return r.ok ? await r.json() : [];
+        } catch { return []; }
+    }
+
+    function set(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    }
+
+    // ── Load dashboard ────────────────────────────────────────────────────────
+    async function loadDashboard() {
+        const [products, stocks, lowStocks, defects, suppliers, restocks] = await Promise.all([
+            safeFetch('/api/products'),
+            safeFetch('/api/stocks'),
+            safeFetch('/api/stocks/low-stocks'),
+            safeFetch('/api/stocks/defects'),
+            safeFetch('/api/supplier'),
+            safeFetch('/api/restocks/submitted')
+        ]);
+
+        // Stat cards
+        set('statProducts',  Array.isArray(products)  ? products.length  : '—');
+        set('statSuppliers', Array.isArray(suppliers) ? suppliers.length : '—');
+        set('statLowStock',  Array.isArray(lowStocks) ? lowStocks.length : '—');
+        set('statDefects',   Array.isArray(defects)   ? defects.length   : '—');
+        set('statRestocks',  Array.isArray(restocks)  ? restocks.length  : '—');
+
+        if (Array.isArray(stocks)) {
+            const total = stocks.reduce((sum, s) => sum + (s.quantity || 0), 0);
+            set('statStock', total.toLocaleString());
+        }
+
+        // Product name lookup
+        const productMap = {};
+        if (Array.isArray(products)) {
+            products.forEach(p => { productMap[p.id ?? p.productId] = p.name; });
+        }
+
+        // Low stock panel
+        set('lowStockBadge', Array.isArray(lowStocks) ? lowStocks.length : '—');
+        const lowStockList = document.getElementById('lowStockList');
+
+        if (!Array.isArray(lowStocks) || lowStocks.length === 0) {
+            lowStockList.innerHTML = `<div class="panel-empty">No low stock alerts 🎉</div>`;
+        } else {
+            lowStockList.innerHTML = lowStocks.slice(0, 8).map(s => {
+                const name  = productMap[s.productId] || `Product #${s.productId}`;
+                const pill  = s.quantity === 0
+                    ? `<span class="badge text-bg-danger">Out of stock</span>`
+                    : `<span class="badge text-bg-warning">${s.quantity} units</span>`;
+                return `
+                    <div class="panel-row">
+                        <div>
+                            <div class="panel-row-name">${name}</div>
+                            <div class="panel-row-meta">threshold: ${s.threshold}</div>
+                        </div>
+                        ${pill}
+                    </div>`;
+            }).join('');
+        }
+
+        // Pending restocks panel
+        set('restockBadge', Array.isArray(restocks) ? restocks.length : '—');
+        const restockList = document.getElementById('restockList');
+
+        if (!Array.isArray(restocks) || restocks.length === 0) {
+            restockList.innerHTML = `<div class="panel-empty">No pending restock orders</div>`;
+        } else {
+            restockList.innerHTML = restocks.slice(0, 8).map(r => {
+                const name = productMap[r.productId] || `Product #${r.productId}`;
+                return `
+                    <div class="panel-row">
+                        <div>
+                            <div class="panel-row-name">${name}</div>
+                            <div class="panel-row-meta">order #${r.restockOrderId} · supplier #${r.supplierId}</div>
+                        </div>
+                        <span class="badge text-bg-primary">${r.quantity} units</span>
+                    </div>`;
+            }).join('');
+        }
+    }
+
+    loadDashboard();
+</script>
+}
