@@ -155,10 +155,8 @@ namespace CleanBrilliant.Domain.Control
             if (stock == null)
                 return;
 
-            var context = new DeductionContext(quantity, reason);
-
             // Strategy decides which batches to deduct
-            var deductions = _stockDeductionStrategy.DeductStock(stock, context);
+            var deductions = _stockDeductionStrategy.DeductStock(stock, quantity);
 
             foreach (var (serialBatchId, deductQty) in deductions)
             {
