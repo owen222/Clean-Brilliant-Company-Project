@@ -166,6 +166,15 @@ namespace CleanBrilliant.Data.Gateways
             return await FillDataSet(sql, ("id", productId));
         }
 
+        public async Task DeleteDefectsByBatchId(int serialBatchId)
+        {
+            const string sql = @"
+                DELETE FROM defect_item
+                WHERE product_batch_id = @id;";
+
+            await ExecuteNonQuery(sql, ("id", serialBatchId));
+        }
+
         public async Task<bool> InsertDefect(int productId, int batchId, decimal repricing)
         {
             const string sql = @"

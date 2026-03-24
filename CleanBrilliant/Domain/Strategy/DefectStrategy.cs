@@ -6,10 +6,10 @@ namespace CleanBrilliant.Domain.Strategy
     // Deducts stock from batches that have defect items first, then falls back to FIFO
     public class DefectStrategy : IStockDeductionStrategy
     {
-        public List<(int serialBatchId, int quantity)> DeductStock(Stock stock, DeductionContext context)
+        public List<(int serialBatchId, int quantity)> DeductStock(Stock stock, int quantity)
         {
             var deductions = new List<(int serialBatchId, int quantity)>();
-            int remaining = context.Quantity;
+            int remaining = quantity;
 
             var defectBatchIds = stock.GetDefects()
                 .Select(d => d.GetProductBatchID())

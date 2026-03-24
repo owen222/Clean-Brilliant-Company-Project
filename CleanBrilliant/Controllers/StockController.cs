@@ -206,16 +206,44 @@ namespace CleanBrilliant.Controllers
             return Ok(new { success = true });
         }
 
-        // POST /api/stocks/deduct?productId=1&quantity=10
+        // POST /api/stocks/deduct?productId=1&quantity=10&isDefect=false
         [HttpPost("deduct")]
         public async Task<IActionResult> DeductStock(
             [FromQuery] int productId,
-            [FromQuery] int quantity)
+            [FromQuery] int quantity,
+            [FromQuery] bool isDefect = false)
         {
             if (productId <= 0 || quantity <= 0)
                 return BadRequest("Invalid productId or quantity.");
 
-            await _control.DeductStock(productId, quantity);
+            await _control.DeductStock(productId, quantity, isDefect);
+
+            return Ok(new { success = true });
+        }
+
+        // POST /api/stocks/batches/{serialBatchId}/deduct?quantity=5
+        [HttpPost("batches/{serialBatchId}/deduct")]
+        public async Task<IActionResult> DeductBatch(int serialBatchId, [FromQuery] int quantity)
+        {
+            if (serialBatchId <= 0 || quantity <= 0)
+                return BadRequest("Invalid serialBatchId or quantity.");
+
+            var success = await _control.DeductBatch(serialBatchId, quantity);
+
+            if (!success)
+                return BadRequest("Quantity exceeds available stock in this batch.");
+
+            return Ok(new { success = true });
+        }
+
+        // DELETE /api/stocks/batches/{serialBatchId}/defects
+        [HttpDelete("batches/{serialBatchId}/defects")]
+        public async Task<IActionResult> RemoveDefects([FromRoute] int serialBatchId)
+        {
+            if (serialBatchId <= 0)
+                return BadRequest("Invalid serialBatchId.");
+
+            await _control.RemoveDefectsByBatch(serialBatchId);
 
             return Ok(new { success = true });
         }
