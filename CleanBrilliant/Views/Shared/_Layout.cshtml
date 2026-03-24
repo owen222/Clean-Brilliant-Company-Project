@@ -25,49 +25,31 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
 
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="ExecutiveDashboardPage" asp-action="Index">
-                                Executive Dashboard
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-dark" href="#" id="productManagementDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                P1-3
                             </a>
+                            <ul class="dropdown-menu" aria-labelledby="productManagementDropdown">
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="ProductPage" asp-action="Index">Product Management</a></li>
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="StockPage" asp-action="Index">Stock Management</a></li>
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="RestockPage" asp-action="Index">Restock Management</a></li>
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="SupplierPage" asp-action="Index">Supplier Management</a></li>
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="SupplierProductPage" asp-action="Index">Supplier-Product Links</a></li>
+                            </ul>
                         </li>
 
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="ProductPage" asp-action="Index">Product Management</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="StockPage" asp-action="Index">Stock Management</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="RestockPage" asp-action="Index">Restock Management</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="SupplierPage" asp-action="Index">Supplier Management</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="SupplierProductPage" asp-action="Index">Supplier-Product Links</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="ForecastPage" asp-action="Index">Forecast Management</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="LeadTimeAnalyticsPage" asp-action="Index">Lead Time Analytics</a>
-                        </li>
-                       <li class="nav-item">
-                             <a class="nav-link text-dark" asp-area="" asp-controller="TransactionPage" asp-action="Index">Daily Transaction Report</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="InventoryMovementAnalysisPage" asp-action="Index">Inventory Movement Analysis</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="PerformanceDashboardPage" asp-action="Index">Performance Dashboard</a>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-dark" href="#" id="analyticsDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                P1-7
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="analyticsDropdown">
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="ExecutiveDashboardPage" asp-action="Index">Executive Dashboard</a></li>
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="ForecastPage" asp-action="Index">Forecast Management</a></li>
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="LeadTimeAnalyticsPage" asp-action="Index">Lead Time Analytics</a></li>
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="TransactionPage" asp-action="Index">Daily Transaction Report</a></li>
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="InventoryMovementAnalysisPage" asp-action="Index">Inventory Movement Analysis</a></li>
+                                <li class="nav-item"><a class="dropdown-item" asp-area="" asp-controller="PerformanceDashboardPage" asp-action="Index">Performance Dashboard</a></li>
+                            </ul>
                         </li>
 
                         <li class="nav-item">
