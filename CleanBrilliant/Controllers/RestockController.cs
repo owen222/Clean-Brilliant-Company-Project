@@ -10,10 +10,12 @@ namespace CleanBrilliant.Controllers
     public sealed class RestockController : ControllerBase
     {
         private readonly RestockManager _control;
+        private readonly SupplierScoringManager _scoringManager;
 
-        public RestockController(RestockManager control)
+        public RestockController(RestockManager control, SupplierScoringManager scoringManager)
         {
             _control = control;
+            _scoringManager = scoringManager;
         }
 
         // GET api/restocks
@@ -144,6 +146,15 @@ namespace CleanBrilliant.Controllers
                     quantity: dto.Quantity,
                     expiry: dto.ExpiryDate
                 );
+
+                // Retrieve the supplierId from the restock order
+                var restockOrders = await _control.ViewRestockOrders();
+                var restockOrder = restockOrders.FirstOrDefault(o => o.Get_RestockOrderId() == dto.RestockOrderId);
+                if (restockOrder != null)
+                {
+                    int supplierId = restockOrder.Get_SupplierId();
+                    _scoringManager.GenerateScore(supplierId);
+                }
 
                 return Ok(new { success = true });
             }
