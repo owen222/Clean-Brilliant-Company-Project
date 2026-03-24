@@ -1,4 +1,6 @@
-namespace CleanBrilliant.Domain.Entity
+using CleanBrilliant.Domain.Entity;
+
+namespace CleanBrilliant.Domain.ValueObject
 {
     public sealed class MovementFilter
     {

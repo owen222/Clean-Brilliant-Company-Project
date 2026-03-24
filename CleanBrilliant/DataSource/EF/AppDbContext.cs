@@ -103,6 +103,8 @@ namespace CleanBrilliantProject.Data.Ef
                     .HasColumnName("days_in_stock")
                     .IsRequired();
 
+                entity.Ignore(item => item.DaysSinceLastOutbound);
+
                 entity.Property(item => item.MovementCategory)
                     .HasColumnName("movement_category")
                     .HasConversion(

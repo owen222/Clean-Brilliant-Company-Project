@@ -1,4 +1,4 @@
-namespace CleanBrilliant.Domain.Entity
+namespace CleanBrilliant.Domain.ValueObject
 {
     public sealed record DateRange(DateOnly StartDate, DateOnly EndDate)
     {

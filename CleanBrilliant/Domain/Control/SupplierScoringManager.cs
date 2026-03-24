@@ -171,7 +171,7 @@ namespace CleanBrilliant.Domain.Control
                     productId: Convert.ToInt32(row["product_id"]),
                     supplierId: Convert.ToInt32(row["supplier_id"]),
                     quantity: Convert.ToInt32(row["quantity"]),
-                    sourcePostalCode: row["source_postal_code"].ToString(),
+                    sourcePostalCode: Convert.ToString(row["source_postal_code"]) ?? string.Empty,
                     expiryDate: expiryDate,
                     arrivalDate: arrivalDate
                 ));

@@ -5,12 +5,12 @@ namespace CleanBrilliant.Domain.Entity
     public class InboundStock
     {
         // Private attributes
-        private int inboundStockId;
+        private int inboundStockId = 0;
         private int restockOrderId;
         private int productId;
         private int supplierId;
         private int quantity;
-        private string sourcePostalCode;
+        private string sourcePostalCode = string.Empty;
         private DateOnly expiryDate;
         private DateOnly arrivalDate;
 

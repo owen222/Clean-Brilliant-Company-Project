@@ -70,7 +70,7 @@ namespace CleanBrilliant.Domain.Control
                             ? name
                             : $"Product {s.ProductId}",
                         TotalOutboundQty = s.TotalOutboundQty,
-                        SalesVelocity = (float)s.SalesVelocity,
+                        SalesVelocity = s.SalesVelocity,
                         DaysInStock = s.DaysInStock,
                         MovementCategory = category
                     })
