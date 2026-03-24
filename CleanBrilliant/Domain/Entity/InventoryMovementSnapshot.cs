@@ -16,6 +16,7 @@ namespace CleanBrilliant.Domain.Entity
         public int TotalOutboundQty { get; private set; }
         public decimal SalesVelocity { get; private set; }
         public int DaysInStock { get; private set; }
+        public int DaysSinceLastOutbound { get; private set; }
         public MovementCategory MovementCategory { get; private set; }
         public DateTime GeneratedAt { get; private set; }
 
@@ -28,6 +29,7 @@ namespace CleanBrilliant.Domain.Entity
             int totalOutboundQty,
             decimal salesVelocity,
             int daysInStock,
+            int? daysSinceLastOutbound,
             MovementCategory movementCategory,
             DateTime? generatedAt = null,
             int inventorySnapshotId = 0)
@@ -47,6 +49,9 @@ namespace CleanBrilliant.Domain.Entity
             if (daysInStock < 0)
                 throw new ArgumentException("DaysInStock cannot be negative.");
 
+            if (daysSinceLastOutbound.HasValue && daysSinceLastOutbound.Value < 0)
+                throw new ArgumentException("DaysSinceLastOutbound cannot be negative.");
+
             InventorySnapshotId = inventorySnapshotId;
             ProductId = productId;
             PeriodStart = periodStart;
@@ -54,6 +59,7 @@ namespace CleanBrilliant.Domain.Entity
             TotalOutboundQty = totalOutboundQty;
             SalesVelocity = salesVelocity;
             DaysInStock = daysInStock;
+            DaysSinceLastOutbound = daysSinceLastOutbound ?? daysInStock;
             MovementCategory = movementCategory;
             GeneratedAt = generatedAt ?? DateTime.UtcNow;
         }
@@ -113,6 +119,15 @@ namespace CleanBrilliant.Domain.Entity
                 throw new ArgumentException("DaysInStock cannot be negative.");
 
             DaysInStock = daysInStock;
+        }
+
+        public int GetDaysSinceLastOutbound() => DaysSinceLastOutbound;
+        public void SetDaysSinceLastOutbound(int daysSinceLastOutbound)
+        {
+            if (daysSinceLastOutbound < 0)
+                throw new ArgumentException("DaysSinceLastOutbound cannot be negative.");
+
+            DaysSinceLastOutbound = daysSinceLastOutbound;
         }
 
         public MovementCategory GetMovementCategory() => MovementCategory;

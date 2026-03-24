@@ -17,8 +17,14 @@ var builder = WebApplication.CreateBuilder(args);
 // Add enum mapping for RiskLevel to Npgsql (only in UseNpgsql, not global)
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true); // Optional: for timestamp compatibility
 
-var envFilePath = Path.Combine(builder.Environment.ContentRootPath, ".env");
-if (File.Exists(envFilePath))
+var envSearchPaths = new[]
+{
+    Path.Combine(builder.Environment.ContentRootPath, ".env"),
+    Path.Combine(Directory.GetParent(builder.Environment.ContentRootPath)?.FullName ?? builder.Environment.ContentRootPath, ".env")
+};
+
+var envFilePath = envSearchPaths.FirstOrDefault(File.Exists);
+if (envFilePath is not null)
 {
     foreach (var line in File.ReadLines(envFilePath))
     {
@@ -103,6 +109,7 @@ builder.Services.AddScoped<IForecastFactory, ForecastFactory>();
 builder.Services.AddScoped<IForecastMapper, ForecastMapper>();
 builder.Services.AddScoped<ILeadTimeSnapshotMapper, LeadTimeSnapshotMapper>();
 builder.Services.AddScoped<IInventoryMovementSnapshotMapper, InventoryMovementSnapshotMapper>();
+builder.Services.AddScoped<IInventoryMovementDataQuery, InventoryMovementDataGateway>();
 builder.Services.AddScoped<IInventoryMovementMetrics, MovementMetricsCalculator>();
 builder.Services.AddScoped<IMovementSnapshotService, MovementSnapshotService>();
 builder.Services.AddScoped<IMovementRankingService, MovementRankingManager>();

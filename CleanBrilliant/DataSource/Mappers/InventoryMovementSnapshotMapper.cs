@@ -1,5 +1,6 @@
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.ValueObject;
 using Npgsql;
 
 namespace CleanBrilliant.Data.Mappers
@@ -40,29 +41,18 @@ namespace CleanBrilliant.Data.Mappers
                 var snapshots = await QuerySnapshots(
                     sql,
                     cmd => cmd.Parameters.AddWithValue("snapshotId", snapshotId));
-
                 var snapshot = snapshots.FirstOrDefault();
                 CacheSnapshot(snapshot);
                 return snapshot;
             }
             catch
             {
-                return cachedSnapshotOrDefault(snapshotId);
+                return TryGetCachedSnapshot(snapshotId);
             }
         }
 
         public async Task<List<InventoryMovementSnapshot>> FindByProductAndPeriod(int productId, DateOnly start, DateOnly end)
         {
-            var cachedSnapshots = _cache.Values
-                .Where(item => item.ProductId == productId
-                    && item.PeriodStart == start
-                    && item.PeriodEnd == end)
-                .OrderByDescending(item => item.GeneratedAt)
-                .ToList();
-
-            if (cachedSnapshots.Count > 0)
-                return cachedSnapshots;
-
             const string sql = $@"
                 SELECT snapshot_id,
                        product_id,
@@ -104,15 +94,6 @@ namespace CleanBrilliant.Data.Mappers
 
         public async Task<List<InventoryMovementSnapshot>> FindByMovementCategory(MovementCategory category, DateOnly start)
         {
-            var cachedSnapshots = _cache.Values
-                .Where(item => item.MovementCategory == category
-                    && item.PeriodStart >= start)
-                .OrderByDescending(item => item.GeneratedAt)
-                .ToList();
-
-            if (cachedSnapshots.Count > 0)
-                return cachedSnapshots;
-
             const string sql = $@"
                 SELECT snapshot_id,
                        product_id,
@@ -151,15 +132,6 @@ namespace CleanBrilliant.Data.Mappers
 
         public async Task<List<InventoryMovementSnapshot>> FindByPeriod(DateOnly start, DateOnly end)
         {
-            var cachedSnapshots = _cache.Values
-                .Where(item => item.PeriodStart == start
-                    && item.PeriodEnd == end)
-                .OrderBy(item => item.ProductId)
-                .ToList();
-
-            if (cachedSnapshots.Count > 0)
-                return cachedSnapshots;
-
             const string sql = $@"
                 SELECT snapshot_id,
                        product_id,
@@ -192,6 +164,51 @@ namespace CleanBrilliant.Data.Mappers
                     .Where(item => item.PeriodStart == start
                         && item.PeriodEnd == end)
                     .OrderBy(item => item.ProductId)
+                    .ToList();
+            }
+        }
+
+        public async Task<List<(DateRange Range, int SnapshotCount, DateTime LatestGeneratedAt)>> ListAvailablePeriods()
+        {
+            const string sql = $@"
+                SELECT period_start,
+                       period_end,
+                       COUNT(DISTINCT product_id) AS snapshot_count,
+                       MAX(generated_at) AS latest_generated_at
+                FROM {TableName}
+                GROUP BY period_start, period_end
+                ORDER BY period_end DESC, latest_generated_at DESC;";
+
+            try
+            {
+                using var cts = new CancellationTokenSource(OperationTimeout);
+                await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
+                await using var cmd = new NpgsqlCommand(sql, conn);
+                cmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
+
+                await using var reader = await cmd.ExecuteReaderAsync(cts.Token);
+                var periods = new List<(DateRange Range, int SnapshotCount, DateTime LatestGeneratedAt)>();
+
+                while (await reader.ReadAsync(cts.Token))
+                {
+                    periods.Add((
+                        Range: new DateRange(ReadDateOnly(reader, 0), ReadDateOnly(reader, 1)),
+                        SnapshotCount: reader.GetInt32(2),
+                        LatestGeneratedAt: reader.GetDateTime(3)));
+                }
+
+                return periods;
+            }
+            catch
+            {
+                return _cache.Values
+                    .GroupBy(item => new { item.PeriodStart, item.PeriodEnd })
+                    .Select(group => (
+                        Range: new DateRange(group.Key.PeriodStart, group.Key.PeriodEnd),
+                        SnapshotCount: group.Select(item => item.ProductId).Distinct().Count(),
+                        LatestGeneratedAt: group.Max(item => item.GeneratedAt)))
+                    .OrderByDescending(item => item.Range.EndDate)
+                    .ThenByDescending(item => item.LatestGeneratedAt)
                     .ToList();
             }
         }
@@ -298,8 +315,7 @@ namespace CleanBrilliant.Data.Mappers
 
         private static InventoryMovementSnapshot MapSnapshot(NpgsqlDataReader reader)
         {
-            var movementCategoryText = reader.GetString(7);
-            var movementCategory = Enum.Parse<MovementCategory>(movementCategoryText, ignoreCase: false);
+            var movementCategory = Enum.Parse<MovementCategory>(reader.GetString(7), ignoreCase: false);
 
             return new InventoryMovementSnapshot(
                 productId: reader.GetInt32(1),
@@ -308,6 +324,7 @@ namespace CleanBrilliant.Data.Mappers
                 totalOutboundQty: reader.GetInt32(4),
                 salesVelocity: reader.GetDecimal(5),
                 daysInStock: reader.GetInt32(6),
+                daysSinceLastOutbound: reader.GetInt32(6),
                 movementCategory: movementCategory,
                 generatedAt: reader.GetDateTime(8),
                 inventorySnapshotId: reader.GetInt32(0));
@@ -340,13 +357,13 @@ namespace CleanBrilliant.Data.Mappers
 
         private void CacheSnapshot(InventoryMovementSnapshot? snapshot)
         {
-            if (snapshot == null || snapshot.InventorySnapshotId <= 0)
+            if (snapshot is null || snapshot.InventorySnapshotId <= 0)
                 return;
 
             _cache[snapshot.InventorySnapshotId] = snapshot;
         }
 
-        private InventoryMovementSnapshot? cachedSnapshotOrDefault(int snapshotId)
+        private InventoryMovementSnapshot? TryGetCachedSnapshot(int snapshotId)
         {
             return _cache.TryGetValue(snapshotId, out var cachedSnapshot) ? cachedSnapshot : null;
         }
