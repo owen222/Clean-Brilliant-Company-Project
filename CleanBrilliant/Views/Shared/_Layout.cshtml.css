@@ -7,6 +7,20 @@ a.navbar-brand {
   word-break: break-all;
 }
 
+header {
+  position: relative;
+  z-index: 1030;
+}
+
+.navbar {
+  position: relative;
+  z-index: 1030;
+}
+
+.navbar .dropdown-menu {
+  z-index: 1040;
+}
+
 a {
   color: #0077cc;
 }
