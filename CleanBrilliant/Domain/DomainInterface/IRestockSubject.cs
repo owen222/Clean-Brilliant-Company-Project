@@ -1,5 +1,3 @@
-using CleanBrilliant.Domain.BoundaryInterface;
-
 namespace CleanBrilliant.Domain.DomainInterface
 {
     public interface IRestockSubject
