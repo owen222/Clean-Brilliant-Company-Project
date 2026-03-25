@@ -132,7 +132,11 @@ namespace CleanBrilliantProject.Data.Ef
                 entity.Property(e => e.AccuracyScore).HasColumnName("accuracy_score");
                 entity.Property(e => e.FinalScore).HasColumnName("final_score");
                 entity.Property(e => e.RiskLevel)
-                    .HasColumnName("risk_level");
+                    .HasColumnName("risk_level")
+                    .HasConversion(
+                        v => v.ToString().ToUpperInvariant(),
+                        v => (RiskLevel)Enum.Parse(typeof(RiskLevel), v, true)
+                    );
             });
 
             // Map Supplier entity to 'supplier' table (singular, lowercase, as in PostgreSQL)
