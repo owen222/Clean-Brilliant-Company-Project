@@ -1,4 +1,4 @@
-﻿using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Entity;
 using System.Data;
 
 namespace CleanBrilliant.Domain.BoundaryInterface
@@ -9,9 +9,8 @@ namespace CleanBrilliant.Domain.BoundaryInterface
         Task<DataSet> GetRestockOrderById(int restockOrderId);
         Task<DataSet> GetRestockOrdersBySupplier(int supplierId);
 
-        Task<int> CreateRestockOrder(RestockOrder order);
+        Task<int> CreateRestockOrder(int productId, int supplierId, int quantity, DateOnly orderDate, DateOnly expectedDeliveryDate, RestockOrderStatus status);
         Task<bool> UpdateRestockOrderStatus(int restockOrderId, RestockOrderStatus status);
         Task<bool> DeleteRestockOrder(int restockOrderId);
-
     }
 }

@@ -12,5 +12,7 @@ namespace CleanBrilliant.Domain.BoundaryInterface
         Task<bool> Update(int supplierId, string name, string contactInfo, string countryCode, string postalCode, string category);
         Task<bool> Delete(int supplierId);
         Task<bool> Exists(int supplierId);
+        Task<bool> ExistsByName(string name, int? excludeId = null);
+        Task<bool> ExistsByContactInfo(string contactInfo, int? excludeId = null);
     }
 }

@@ -216,6 +216,12 @@
                     body: JSON.stringify(payload)
                 });
 
+                if (response.status === 409) {
+                    const body = await response.json();
+                    showAlert(body.message || "A supplier with the same name or contact info already exists.", "warning");
+                    return;
+                }
+
                 if (!response.ok) throw new Error(await response.text());
 
                 document.getElementById("createSupplierForm").reset();
@@ -257,6 +263,12 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
+
+                if (response.status === 409) {
+                    const body = await response.json();
+                    showAlert(body.message || "A supplier with the same name or contact info already exists.", "warning");
+                    return;
+                }
 
                 if (!response.ok) throw new Error(await response.text());
 

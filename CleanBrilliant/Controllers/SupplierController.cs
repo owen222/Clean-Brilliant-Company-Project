@@ -76,6 +76,12 @@ namespace CleanBrilliant.Controllers
             if (!Enum.TryParse<SupplierCategory>(dto.Category, ignoreCase: true, out var category))
                 return BadRequest(new { message = $"Invalid category: {dto.Category}" });
 
+            if (await _control.SupplierNameExists(dto.Name))
+                return Conflict(new { message = $"A supplier with the name '{dto.Name}' already exists." });
+
+            if (await _control.SupplierContactInfoExists(dto.ContactInfo))
+                return Conflict(new { message = $"A supplier with the contact info '{dto.ContactInfo}' already exists." });
+
             var newId = await _control.CreateSupplier(dto.Name, dto.ContactInfo, dto.CountryCode, dto.PostalCode, category);
 
             var created = await _control.GetSupplierByID(newId);
@@ -95,6 +101,12 @@ namespace CleanBrilliant.Controllers
         {
             if (!Enum.TryParse<SupplierCategory>(dto.Category, ignoreCase: true, out var category))
                 return BadRequest(new { message = $"Invalid category: {dto.Category}" });
+
+            if (await _control.SupplierNameExists(dto.Name, excludeId: id))
+                return Conflict(new { message = $"A supplier with the name '{dto.Name}' already exists." });
+
+            if (await _control.SupplierContactInfoExists(dto.ContactInfo, excludeId: id))
+                return Conflict(new { message = $"A supplier with the contact info '{dto.ContactInfo}' already exists." });
 
             var success = await _control.UpdateSupplier(id, dto.Name, dto.ContactInfo, dto.CountryCode, dto.PostalCode, category);
             if (!success)
@@ -116,7 +128,16 @@ namespace CleanBrilliant.Controllers
             }
             catch (PostgresException ex) when (ex.SqlState == "23503")
             {
-                return Conflict(new { message = $"Cannot delete supplier {id} — it is still referenced by one or more supplier-product links. Remove those links first." });
+                var table = ex.ConstraintName switch
+                {
+                    "fk_supplier"                                => "supplier-product mappings",
+                    string c when c.Contains("supplier_product") => "supplier-product mappings",
+                    string c when c.Contains("restock_order")    => "restock orders",
+                    string c when c.Contains("inbound_stock")    => "inbound stock records",
+                    string c when c.Contains("supplier_scoring") => "supplier scoring records",
+                    _                                            => $"related records (constraint: {ex.ConstraintName})"
+                };
+                return Conflict(new { message = $"Cannot delete supplier {id} — it is still referenced by {table}. Remove those records first." });
             }
         }
     }

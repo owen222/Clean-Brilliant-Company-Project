@@ -28,6 +28,9 @@ namespace CleanBrilliant.Domain.Control
             if (!await _productGateway.Exists(productID))
                 throw new ArgumentException("Product not found");
 
+            if (await _gateway.ExistsBySupplierAndProduct(supplierID, productID))
+                throw new ArgumentException($"A mapping for supplier {supplierID} and product {productID} already exists.");
+
             return await _gateway.Create(supplierID, productID, leadTimeDays, unitCost);
         }
 
@@ -120,7 +123,7 @@ namespace CleanBrilliant.Domain.Control
                 total += Convert.ToInt32(row["lead_time_days"]);
             }
 
-            return total / count;
+            return (total + count - 1) / count;
         }
 
         // + hasSingleSource(productID: Int): Boolean

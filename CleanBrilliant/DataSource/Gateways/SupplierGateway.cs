@@ -149,5 +149,47 @@ namespace CleanBrilliant.Data.Gateways
             var result = await cmd.ExecuteScalarAsync();
             return result != null && Convert.ToInt32(result) > 0;
         }
+
+        public async Task<bool> ExistsByName(string name, int? excludeId = null)
+        {
+            var sql = @"
+                SELECT COUNT(1)
+                FROM supplier
+                WHERE LOWER(name) = LOWER(@name)";
+            if (excludeId.HasValue)
+                sql += " AND supplier_id <> @excludeId";
+
+            await using var conn = new NpgsqlConnection(_connString);
+            await conn.OpenAsync();
+
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("name", name);
+            if (excludeId.HasValue)
+                cmd.Parameters.AddWithValue("excludeId", excludeId.Value);
+
+            var result = await cmd.ExecuteScalarAsync();
+            return result != null && Convert.ToInt32(result) > 0;
+        }
+
+        public async Task<bool> ExistsByContactInfo(string contactInfo, int? excludeId = null)
+        {
+            var sql = @"
+                SELECT COUNT(1)
+                FROM supplier
+                WHERE LOWER(contact_info) = LOWER(@contactInfo)";
+            if (excludeId.HasValue)
+                sql += " AND supplier_id <> @excludeId";
+
+            await using var conn = new NpgsqlConnection(_connString);
+            await conn.OpenAsync();
+
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("contactInfo", contactInfo);
+            if (excludeId.HasValue)
+                cmd.Parameters.AddWithValue("excludeId", excludeId.Value);
+
+            var result = await cmd.ExecuteScalarAsync();
+            return result != null && Convert.ToInt32(result) > 0;
+        }
     }
 }

@@ -20,7 +20,6 @@ namespace CleanBrilliantProject.Data.Ef
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
-            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.RiskLevel>("clean_brilliant_company", "risk_level");
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
             modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.MovementCategory>("clean_brilliant_company", "movement_category");
@@ -133,11 +132,7 @@ namespace CleanBrilliantProject.Data.Ef
                 entity.Property(e => e.AccuracyScore).HasColumnName("accuracy_score");
                 entity.Property(e => e.FinalScore).HasColumnName("final_score");
                 entity.Property(e => e.RiskLevel)
-                    .HasColumnName("risk_level")
-                    .HasConversion(
-                        v => v.ToString(),
-                        v => Enum.Parse<RiskLevel>(v, true)
-                    );
+                    .HasColumnName("risk_level");
             });
 
             // Map Supplier entity to 'supplier' table (singular, lowercase, as in PostgreSQL)

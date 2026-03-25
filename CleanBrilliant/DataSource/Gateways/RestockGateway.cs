@@ -72,7 +72,13 @@ namespace CleanBrilliant.Data.Gateways
             );
         }
 
-        public async Task<int> CreateRestockOrder(RestockOrder order)
+        public async Task<int> CreateRestockOrder(
+            int productId,
+            int supplierId,
+            int quantity,
+            DateOnly orderDate,
+            DateOnly expectedDeliveryDate,
+            RestockOrderStatus status)
         {
             const string sql = @"
                 INSERT INTO restock_order
@@ -99,12 +105,12 @@ namespace CleanBrilliant.Data.Gateways
             await conn.OpenAsync();
 
             await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("productId", order.Get_ProductId());
-            cmd.Parameters.AddWithValue("supplierId", order.Get_SupplierId());
-            cmd.Parameters.AddWithValue("quantity", order.Get_Quantity());
-            cmd.Parameters.AddWithValue("orderDate", order.Get_OrderDate().ToDateTime(TimeOnly.MinValue));
-            cmd.Parameters.AddWithValue("expectedDeliveryDate", order.Get_ExpectedDeliveryDate().ToDateTime(TimeOnly.MinValue));
-            cmd.Parameters.AddWithValue("status", order.Get_Status().ToString());
+            cmd.Parameters.AddWithValue("productId", productId);
+            cmd.Parameters.AddWithValue("supplierId", supplierId);
+            cmd.Parameters.AddWithValue("quantity", quantity);
+            cmd.Parameters.AddWithValue("orderDate", orderDate.ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("expectedDeliveryDate", expectedDeliveryDate.ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("status", status.ToString());
 
             var result = await cmd.ExecuteScalarAsync();
             return Convert.ToInt32(result);
@@ -143,7 +149,6 @@ namespace CleanBrilliant.Data.Gateways
             var affected = await cmd.ExecuteNonQueryAsync();
             return affected == 1;
         }
-
 
 
         // Shared helper
