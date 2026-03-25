@@ -127,12 +127,11 @@
                             <thead>
                                 <tr>
                                     <th>Batch ID</th>
-                                    <th>Mfg Date</th>
+                                    <th>Manufacturing Date</th>
                                     <th>Expiry Date</th>
                                     <th>Received Date</th>
                                     <th>Quantity</th>
                                     <th>Defects</th>
-                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="batchesTableBody"></tbody>
@@ -240,28 +239,19 @@
             tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Loading stocks...</td></tr>`;
 
             try {
-                const [stockRes, defectRes, productRes] = await Promise.all([
+                const [stockRes, productRes] = await Promise.all([
                     fetch(stockApi),
-                    fetch(`${stockApi}/defects`),
                     fetch("/api/products")
                 ]);
 
                 if (!stockRes.ok) throw new Error(await stockRes.text());
 
                 const stocks      = await stockRes.json();
-                const allDefects  = defectRes.ok  ? await defectRes.json()  : [];
                 const allProducts = productRes.ok ? await productRes.json() : [];
 
                 // Build productId -> name lookup
                 const productNameById = {};
                 allProducts.forEach(p => { productNameById[p.id] = p.name; });
-
-                // Total defect item count per product
-                const defectCountByProduct = {};
-                allDefects.forEach(d => {
-                    defectCountByProduct[d.productId] =
-                        (defectCountByProduct[d.productId] || 0) + 1;
-                });
 
                 if (!stocks || stocks.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="6" class="text-muted">No stock found.</td></tr>`;
@@ -269,7 +259,7 @@
                 }
 
                 tbody.innerHTML = stocks.map(s => {
-                    const count       = defectCountByProduct[s.productId] || 0;
+                    const count       = s.defectCount || 0;
                     const badge       = count > 0
                         ? `<span class="badge bg-danger">${count}</span>`
                         : `<span class="text-muted">—</span>`;
@@ -410,7 +400,7 @@
                 tableBody.innerHTML = "";
 
                 if (!batches || batches.length === 0) {
-                    tableBody.innerHTML = `<tr><td colspan="7" class="text-muted">No batches found.</td></tr>`;
+                    tableBody.innerHTML = `<tr><td colspan="6" class="text-muted">No batches found.</td></tr>`;
                 } else {
                     batches.forEach(batch => {
                         const defectCount = defectCountByBatch[batch.serialBatchId] || 0;
@@ -434,12 +424,6 @@
                                 <td>${new Date(batch.receivedDate).toLocaleDateString()}</td>
                                 <td>${batch.quantity}</td>
                                 <td>${defectCell}</td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-warning"
-                                        onclick="openAddDefectModal(${batch.serialBatchId}, ${productId})">
-                                        + Defect
-                                    </button>
-                                </td>
                             </tr>
                         `;
                     });

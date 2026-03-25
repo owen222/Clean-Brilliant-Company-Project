@@ -124,7 +124,15 @@ builder.Services.AddScoped<ITransactionDataGateway, TransactionDataGateway>();
 builder.Services.AddScoped<IPerformanceRecordMapper, PerformanceRecordMapper>();
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews()
+    .AddRazorOptions(options =>
+    {
+        // Allow Stub area views to live under /Stub/Views/ instead of /Areas/Stub/Views/
+        options.AreaViewLocationFormats.Clear();
+        options.AreaViewLocationFormats.Add("/Stub/Views/{1}/{0}.cshtml");
+        options.AreaViewLocationFormats.Add("/Stub/Views/Shared/{0}.cshtml");
+        options.AreaViewLocationFormats.Add("/Views/Shared/{0}.cshtml");
+    });
 
 var app = builder.Build();
 
@@ -142,6 +150,11 @@ app.UseRouting();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapControllerRoute(
+    name: "stub",
+    pattern: "Stub/{controller=ReturnItemPage}/{action=Index}/{id?}",
+    defaults: new { area = "Stub" });
 
 app.MapControllerRoute(
     name: "default",

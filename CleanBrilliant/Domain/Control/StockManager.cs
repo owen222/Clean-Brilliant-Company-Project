@@ -40,7 +40,8 @@ namespace CleanBrilliant.Domain.Control
                         ProductId = Convert.ToInt32(row["product_id"]),
                         LowStockThreshold = threshold,
                         CurrentQuantity = quantity,
-                        IsLowStock = quantity <= threshold
+                        IsLowStock = quantity <= threshold,
+                        DefectCount = Convert.ToInt32(row["defect_count"])
                     });
                 }
             }
@@ -141,6 +142,15 @@ namespace CleanBrilliant.Domain.Control
                     await stockMapper.DeleteBatch(serialBatchId);
                 }
                 else
+                {
+                    if (isDefect)
+                    {
+                        int defectCount = batch.GetDefectItems().Count;
+                        int defectsToRemove = Math.Min(deductQty, defectCount);
+                        if (defectsToRemove > 0)
+                            await stockMapper.DeleteDefectsByBatchIdWithLimit(serialBatchId, defectsToRemove);
+                    }
+
                     await stockMapper.UpdateBatch(
                         serialBatchId,
                         batch.GetManufacturingDate(),
@@ -148,6 +158,7 @@ namespace CleanBrilliant.Domain.Control
                         batch.GetReceivedDate(),
                         newQuantity
                     );
+                }
             }
         }
 

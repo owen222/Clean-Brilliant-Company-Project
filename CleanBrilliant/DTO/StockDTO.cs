@@ -6,6 +6,7 @@ namespace CleanBrilliant.DTO
         public int LowStockThreshold { get; set; }
         public int CurrentQuantity { get; set; }
         public bool IsLowStock { get; set; }
+        public int DefectCount { get; set; }
     }
 
     public class ProductBatchDTO

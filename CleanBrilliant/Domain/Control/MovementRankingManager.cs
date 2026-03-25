@@ -80,6 +80,8 @@ namespace CleanBrilliant.Domain.Control
                         : $"Product {snapshot.ProductId}",
                     TotalOutboundQty = snapshot.TotalOutboundQty,
                     SalesVelocity = snapshot.SalesVelocity,
+                    LastOutboundDate = snapshot.LastOutboundDate,
+                    CurrentStock = snapshot.CurrentStock,
                     DaysInStock = snapshot.DaysInStock,
                     MovementCategory = snapshot.MovementCategory.ToString(),
                     Rank = index + 1,

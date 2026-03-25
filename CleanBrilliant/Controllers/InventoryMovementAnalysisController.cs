@@ -158,11 +158,13 @@ namespace CleanBrilliant.Controllers
                     rank = entry.Rank,
                     productId = entry.ProductId,
                     productName = entry.ProductName,
+                    totalOutboundQty = entry.TotalOutboundQty,
+                    avgOutboundPerDay = entry.SalesVelocity,
                     salesVelocity = entry.SalesVelocity,
-                    daysInStock = entry.DaysInStock,
-                    receivedDate = result.Range.EndDate.AddDays(-entry.DaysInStock),
+                    lastOutboundDate = entry.LastOutboundDate,
                     movementCategory = entry.MovementCategory,
-                    daysSinceLastOutbound = entry.DaysSinceLastOutbound
+                    daysSinceLastOutbound = entry.DaysSinceLastOutbound,
+                    currentStock = entry.CurrentStock
                 })
             });
         }
@@ -208,8 +210,12 @@ namespace CleanBrilliant.Controllers
                 periodStart = snapshot.PeriodStart,
                 periodEnd = snapshot.PeriodEnd,
                 totalOutboundQty = snapshot.TotalOutboundQty,
+                avgOutboundPerDay = snapshot.SalesVelocity,
                 salesVelocity = snapshot.SalesVelocity,
                 daysInStock = snapshot.DaysInStock,
+                daysSinceLastOutbound = snapshot.DaysSinceLastOutbound,
+                lastOutboundDate = snapshot.LastOutboundDate,
+                currentStock = snapshot.CurrentStock,
                 movementCategory = snapshot.MovementCategory.ToString(),
                 generatedAt = snapshot.GeneratedAt
             };

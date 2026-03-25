@@ -27,7 +27,8 @@ namespace CleanBrilliant.Controllers
                 productId = s.ProductId,
                 threshold = s.LowStockThreshold,
                 quantity = s.CurrentQuantity,
-                isLowStock = s.IsLowStock
+                isLowStock = s.IsLowStock,
+                defectCount = s.DefectCount
             });
 
             return Ok(payload);
