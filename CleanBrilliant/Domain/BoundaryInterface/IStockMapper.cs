@@ -28,5 +28,6 @@ namespace CleanBrilliant.Domain.BoundaryInterface
         Task<DataSet> GetDefectsByProductId(int productId);
         Task<bool> InsertDefect(int productId, int batchId, decimal repricing);
         Task DeleteDefectsByBatchId(int serialBatchId);
+        Task DeleteDefectsByBatchIdWithLimit(int serialBatchId, int count);
     }
 }
