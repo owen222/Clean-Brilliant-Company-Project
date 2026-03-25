@@ -8,7 +8,6 @@ using System.Data;
 namespace CleanBrilliant.Domain.Control
 {
     public class StockManager : IStockQuery, IStockCommand
-    // public class StockManager
     {
         private readonly IStockMapper stockMapper;
         private IStockDeductionStrategy _stockDeductionStrategy;
@@ -59,12 +58,6 @@ namespace CleanBrilliant.Domain.Control
             var stocks = await ListStock();
             return stocks.Where(s => s.IsLowStock).ToList();
         }
-
-        // public async Task<int> GetCurrentQuantity(int productId)
-        // {
-        //     var stock = await GetStock(productId);
-        //     return stock?.GetCurrentQuantity() ?? 0;
-        // }
 
         public async Task SetLowStockThreshold(int productId, int threshold)
         {
@@ -121,29 +114,6 @@ namespace CleanBrilliant.Domain.Control
             await stockMapper.DeleteBatch(serialBatchId);
         }
 
-        // public async Task DeductStock(int productId, int quantity, string reason = "")
-        // {
-        //     var stock = await GetStock(productId);
-        //     if (stock == null) return;
-
-        //     var context = new DeductionContext(quantity, reason);
-        //     var deductions = _stockDeductionStrategy.DeductStock(stock, context);
-
-        //     foreach (var (serialBatchId, deductQty) in deductions)
-        //     {
-        //         var batch = stock.GetBatches().First(b => b.GetSerialBatchID() == serialBatchId);
-        //         int newQuantity = batch.GetQuantity() - deductQty;
-
-        //         await stockMapper.UpdateBatch(
-        //             serialBatchId,
-        //             batch.GetManufacturingDate(),
-        //             batch.GetExpiryDate(),
-        //             batch.GetReceivedDate(),
-        //             newQuantity
-        //         );
-        //     }
-        // }
-
         public async Task DeductStock(int productId, int quantity, bool isDefect = false, string reason = "")
         {
             _stockDeductionStrategy = isDefect
@@ -181,21 +151,33 @@ namespace CleanBrilliant.Domain.Control
             }
         }
 
-        private async Task<Stock?> GetStockEntity(int productId)
+         private async Task<Stock?> GetStockEntity(int productId)
         {
             var ds = await stockMapper.GetByProductId(productId);
-
+ 
             if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
                 return null;
-
+ 
             var stock = MapRowToStock(ds.Tables[0].Rows[0]);
-
+ 
+            // Load batches
             var dsBatches = await stockMapper.GetBatchesByProductId(productId);
-            stock.SetBatches(MapDsToBatches(dsBatches));
-
+            var batches   = MapDsToBatches(dsBatches);
+ 
+            // Load all defects for this product
             var dsDefects = await stockMapper.GetDefectsByProductId(productId);
-            stock.SetDefects(MapDsToDefects(dsDefects));
-
+            var defects   = MapDsToDefects(dsDefects);
+ 
+            foreach (var batch in batches)
+            {
+                var batchDefects = defects
+                    .Where(d => d.GetProductBatchID() == batch.GetSerialBatchID())
+                    .ToList();
+ 
+                batch.SetDefectItems(batchDefects);
+            }
+ 
+            stock.SetBatches(batches);
             return stock;
         }
 
@@ -373,25 +355,6 @@ namespace CleanBrilliant.Domain.Control
 
             return allocations;
         }
-
-
-
-
-        private StockDTO MapToDTO(Stock stock)
-        {
-            return new StockDTO
-            {
-                ProductId = stock.GetProductID(),
-                LowStockThreshold = stock.GetLowStockThreshold(),
-                CurrentQuantity = stock.GetCurrentQuantity(), 
-                IsLowStock = stock.IsLowStock()
-            };
-        }
-
-        public async Task<bool> UpdateThreshold(int productId, int threshold) => await stockMapper.UpdateThreshold(productId, threshold);
-        public async Task<bool> DeleteStock(int productId) => await stockMapper.Delete(productId);
-
-
 
 
         private Stock MapRowToStock(DataRow row)

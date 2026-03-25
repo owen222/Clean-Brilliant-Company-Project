@@ -11,7 +11,7 @@ namespace CleanBrilliant.Domain.Strategy
             var deductions = new List<(int serialBatchId, int quantity)>();
             int remaining = quantity;
 
-            var defectBatchIds = stock.GetDefects()
+            var defectBatchIds = stock.GetAllDefects()
                 .Select(d => d.GetProductBatchID())
                 .ToHashSet();
 
