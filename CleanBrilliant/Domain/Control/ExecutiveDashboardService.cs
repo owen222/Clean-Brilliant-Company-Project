@@ -12,18 +12,18 @@ namespace CleanBrilliant.Domain.Control
     {
         private readonly AppDbContext _db;
         private readonly StockManager _stockManager;
-        private readonly ProductManager _productManager;
+        private readonly IProductQuery _productQuery;
         private readonly IKpiConfigurationMapper _kpiConfigurationMapper;
 
         public ExecutiveDashboardService(
             AppDbContext db,
             StockManager stockManager,
-            ProductManager productManager,
+            IProductQuery productQuery,
             IKpiConfigurationMapper kpiConfigurationMapper)
         {
             _db = db;
             _stockManager = stockManager;
-            _productManager = productManager;
+            _productQuery = productQuery;
             _kpiConfigurationMapper = kpiConfigurationMapper;
         }
 
@@ -50,12 +50,33 @@ namespace CleanBrilliant.Domain.Control
 
             var activeKpis = await _kpiConfigurationMapper.GetActiveAsync();
 
-            var productCatalog = await _productManager.ListProductCatalog();
+            var productCatalog = await _productQuery.ListProductCatalog();
             var productNameMap = productCatalog.ToDictionary(p => p.Id, p => p.Name);
 
             var snapshots = await _db.InventoryMovementSnapshots
-                .Where(s => s.PeriodStart <= DateOnly.FromDateTime(end) && s.PeriodEnd >= DateOnly.FromDateTime(start))
+                .Where(s => s.PeriodStart <= DateOnly.FromDateTime(end)
+                         && s.PeriodEnd >= DateOnly.FromDateTime(start))
                 .ToListAsync();
+
+            var lastOutboundMap = await _db.Transactions
+                .Where(t => t.Timestamp <= end && t.QuantityChange < 0)
+                .GroupBy(t => t.ProductId)
+                .Select(g => new
+                {
+                    ProductId = g.Key,
+                    LastOutboundTimestamp = g.Max(t => t.Timestamp)
+                })
+                .ToDictionaryAsync(x => x.ProductId, x => x.LastOutboundTimestamp);
+
+            // NEW: choose one current snapshot per product
+            var currentSnapshots = snapshots
+                .GroupBy(s => s.ProductId)
+                .Select(g => g
+                    .OrderByDescending(s => s.GeneratedAt)
+                    .ThenByDescending(s => s.PeriodEnd)
+                    .ThenByDescending(s => s.PeriodStart)
+                    .First())
+                .ToList();
 
             List<ProductRankingEntryDto> BuildRankings(
                 string category,
@@ -63,7 +84,7 @@ namespace CleanBrilliant.Domain.Control
             {
                 return source
                     .Take(topN)
-                    .Select(s => new ProductRankingEntryDto
+                    .Select((s, index) => new ProductRankingEntryDto
                     {
                         ProductId = s.ProductId,
                         ProductName = productNameMap.TryGetValue(s.ProductId, out var name)
@@ -72,44 +93,51 @@ namespace CleanBrilliant.Domain.Control
                         TotalOutboundQty = s.TotalOutboundQty,
                         SalesVelocity = s.SalesVelocity,
                         DaysInStock = s.DaysInStock,
-                        MovementCategory = category
+                        MovementCategory = category,
+                        Rank = index + 1,
+                        DaysSinceLastOutbound = lastOutboundMap.TryGetValue(s.ProductId, out var lastOutbound)
+                            ? Math.Max(0, (end.Date - lastOutbound.Date).Days)
+                            : s.DaysInStock
                     })
                     .ToList();
             }
 
-            var fast = BuildRankings(
-                "FAST",
-                snapshots.Where(s => s.MovementCategory.ToString() == "FAST")
-                         .OrderByDescending(s => s.SalesVelocity)
-                         .ThenByDescending(s => s.TotalOutboundQty));
+            var fastSource = currentSnapshots
+                .Where(s => string.Equals(s.MovementCategory.ToString(), "FAST", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(s => s.SalesVelocity)
+                .ThenByDescending(s => s.TotalOutboundQty);
 
-            var slow = BuildRankings(
-                "SLOW",
-                snapshots.Where(s => s.MovementCategory.ToString() == "SLOW")
-                         .OrderBy(s => s.SalesVelocity)
-                         .ThenByDescending(s => s.DaysInStock));
+            var slowSource = currentSnapshots
+                .Where(s => string.Equals(s.MovementCategory.ToString(), "SLOW", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(s => s.SalesVelocity)
+                .ThenByDescending(s => s.DaysInStock);
 
-            var nonMoving = BuildRankings(
-                "NON_MOVING",
-                snapshots.Where(s => s.MovementCategory.ToString() == "NON_MOVING")
-                         .OrderByDescending(s => s.DaysInStock)
-                         .ThenBy(s => s.SalesVelocity));
+            var nonMovingSource = currentSnapshots
+                .Where(s => string.Equals(s.MovementCategory.ToString(), "NON_MOVING", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(s => s.DaysInStock)
+                .ThenBy(s => s.SalesVelocity);
 
-            var clearanceRecommendations = await GetClearanceRecommendations(start, end);
+            var fast = BuildRankings("FAST", fastSource);
+            var slow = BuildRankings("SLOW", slowSource);
+            var nonMoving = BuildRankings("NON_MOVING", nonMovingSource);
 
-            if (!string.IsNullOrWhiteSpace(movementCategory))
+            var clearanceRecommendations = BuildClearanceRecommendations(currentSnapshots, productCatalog);
+
+            var normalizedCategory = movementCategory?.Trim().ToUpperInvariant();
+
+            if (!string.IsNullOrWhiteSpace(normalizedCategory))
             {
-                if (movementCategory == "FAST")
+                if (normalizedCategory == "FAST")
                 {
                     slow = new List<ProductRankingEntryDto>();
                     nonMoving = new List<ProductRankingEntryDto>();
                 }
-                else if (movementCategory == "SLOW")
+                else if (normalizedCategory == "SLOW")
                 {
                     fast = new List<ProductRankingEntryDto>();
                     nonMoving = new List<ProductRankingEntryDto>();
                 }
-                else if (movementCategory == "NON_MOVING")
+                else if (normalizedCategory == "NON_MOVING")
                 {
                     fast = new List<ProductRankingEntryDto>();
                     slow = new List<ProductRankingEntryDto>();
@@ -134,17 +162,15 @@ namespace CleanBrilliant.Domain.Control
             };
         }
 
-        private async Task<List<ProductDTO>> GetClearanceRecommendations(DateTime start, DateTime end)
+        private List<ProductDTO> BuildClearanceRecommendations(
+            List<InventoryMovementSnapshot> currentSnapshots,
+            List<ProductDTO> productCatalog)
         {
-            var snapshots = await _db.InventoryMovementSnapshots
-                .Where(s => s.PeriodStart <= DateOnly.FromDateTime(end) && s.PeriodEnd >= DateOnly.FromDateTime(start))
-                .ToListAsync();
-
-            var productCatalog = await _productManager.ListProductCatalog();
-
-            var recommendedIds = snapshots
-                .Where(s => s.MovementCategory.ToString() == "NON_MOVING"
-                         || (s.MovementCategory.ToString() == "SLOW" && s.DaysInStock >= 30))
+            var recommendedIds = currentSnapshots
+                .Where(s =>
+                    string.Equals(s.MovementCategory.ToString(), "NON_MOVING", StringComparison.OrdinalIgnoreCase) ||
+                    (string.Equals(s.MovementCategory.ToString(), "SLOW", StringComparison.OrdinalIgnoreCase)
+                     && s.DaysInStock >= 30))
                 .Select(s => s.ProductId)
                 .Distinct()
                 .ToHashSet();
