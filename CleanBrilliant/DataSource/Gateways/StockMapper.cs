@@ -16,14 +16,20 @@ namespace CleanBrilliant.Data.Gateways
         public async Task<DataSet> GetAll()
         {
             const string sql = @"
-                SELECT 
+                SELECT
                     s.product_id,
                     s.low_stock_threshold,
-                    COALESCE(SUM(pb.quantity),0) AS quantity
+                    COALESCE(SUM(pb.quantity), 0) AS quantity,
+                    COALESCE(d.defect_count, 0) AS defect_count
                 FROM stock_threshold s
                 LEFT JOIN product_batch pb
                     ON s.product_id = pb.product_id
-                GROUP BY s.product_id, s.low_stock_threshold
+                LEFT JOIN (
+                    SELECT product_id, COUNT(*) AS defect_count
+                    FROM defect_item
+                    GROUP BY product_id
+                ) d ON s.product_id = d.product_id
+                GROUP BY s.product_id, s.low_stock_threshold, d.defect_count
                 ORDER BY s.product_id;
             ";
 
@@ -173,6 +179,23 @@ namespace CleanBrilliant.Data.Gateways
                 WHERE product_batch_id = @id;";
 
             await ExecuteNonQuery(sql, ("id", serialBatchId));
+        }
+
+        public async Task DeleteDefectsByBatchIdWithLimit(int serialBatchId, int count)
+        {
+            const string sql = @"
+                DELETE FROM defect_item
+                WHERE serial_number_id IN (
+                    SELECT serial_number_id FROM defect_item
+                    WHERE product_batch_id = @id
+                    LIMIT @count
+                );";
+
+            await using var conn = await _dataSource.OpenConnectionAsync();
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("id", serialBatchId);
+            cmd.Parameters.AddWithValue("count", count);
+            await cmd.ExecuteNonQueryAsync();
         }
 
         public async Task<bool> InsertDefect(int productId, int batchId, decimal repricing)

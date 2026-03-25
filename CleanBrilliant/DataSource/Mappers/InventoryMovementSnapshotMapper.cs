@@ -8,7 +8,7 @@ namespace CleanBrilliant.Data.Mappers
     public sealed class InventoryMovementSnapshotMapper : IInventoryMovementSnapshotMapper
     {
         private const string TableName = "clean_brilliant_company.inventory_movement_snapshot";
-        private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(8);
+        private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(20);
 
         private readonly NpgsqlDataSource _dataSource;
         private readonly Dictionary<int, InventoryMovementSnapshot> _cache = new();
@@ -250,6 +250,72 @@ namespace CleanBrilliant.Data.Mappers
             snapshot.SetInventorySnapshotId(snapshotId);
             CacheSnapshot(snapshot);
             return snapshotId;
+        }
+
+        public async Task SaveBatch(IReadOnlyList<InventoryMovementSnapshot> snapshots)
+        {
+            if (snapshots.Count == 0)
+                return;
+
+            const string insertSql = $@"
+                INSERT INTO {TableName} (
+                    product_id,
+                    period_start,
+                    period_end,
+                    total_outbound_qty,
+                    sales_velocity,
+                    days_in_stock,
+                    movement_category,
+                    generated_at
+                )
+                VALUES (
+                    @productId,
+                    @periodStart,
+                    @periodEnd,
+                    @totalOutboundQty,
+                    @salesVelocity,
+                    @daysInStock,
+                    CAST(@movementCategory AS clean_brilliant_company.movement_category),
+                    @generatedAt
+                )
+                RETURNING snapshot_id;";
+
+            const string updateSql = $@"
+                UPDATE {TableName}
+                SET product_id = @productId,
+                    period_start = @periodStart,
+                    period_end = @periodEnd,
+                    total_outbound_qty = @totalOutboundQty,
+                    sales_velocity = @salesVelocity,
+                    days_in_stock = @daysInStock,
+                    movement_category = CAST(@movementCategory AS clean_brilliant_company.movement_category),
+                    generated_at = @generatedAt
+                WHERE snapshot_id = @snapshotId;";
+
+            using var cts = new CancellationTokenSource(OperationTimeout);
+            await using var conn = await _dataSource.OpenConnectionAsync(cts.Token);
+
+            foreach (var snapshot in snapshots)
+            {
+                if (snapshot.InventorySnapshotId > 0)
+                {
+                    await using var updateCmd = new NpgsqlCommand(updateSql, conn);
+                    updateCmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
+                    BindSnapshotParameters(updateCmd, snapshot);
+                    updateCmd.Parameters.AddWithValue("snapshotId", snapshot.InventorySnapshotId);
+                    await updateCmd.ExecuteNonQueryAsync(cts.Token);
+                }
+                else
+                {
+                    await using var insertCmd = new NpgsqlCommand(insertSql, conn);
+                    insertCmd.CommandTimeout = (int)OperationTimeout.TotalSeconds;
+                    BindSnapshotParameters(insertCmd, snapshot);
+                    var result = await insertCmd.ExecuteScalarAsync(cts.Token);
+                    snapshot.SetInventorySnapshotId(Convert.ToInt32(result));
+                }
+
+                CacheSnapshot(snapshot);
+            }
         }
 
         public async Task Update(InventoryMovementSnapshot snapshot)

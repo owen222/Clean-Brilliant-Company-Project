@@ -17,6 +17,8 @@ namespace CleanBrilliant.Domain.Entity
         public decimal SalesVelocity { get; private set; }
         public int DaysInStock { get; private set; }
         public int DaysSinceLastOutbound { get; private set; }
+        public int CurrentStock { get; private set; }
+        public DateOnly? LastOutboundDate { get; private set; }
         public MovementCategory MovementCategory { get; private set; }
         public DateTime GeneratedAt { get; private set; }
 
@@ -129,6 +131,18 @@ namespace CleanBrilliant.Domain.Entity
 
             DaysSinceLastOutbound = daysSinceLastOutbound;
         }
+
+        public int GetCurrentStock() => CurrentStock;
+        public void SetCurrentStock(int currentStock)
+        {
+            if (currentStock < 0)
+                throw new ArgumentException("CurrentStock cannot be negative.");
+
+            CurrentStock = currentStock;
+        }
+
+        public DateOnly? GetLastOutboundDate() => LastOutboundDate;
+        public void SetLastOutboundDate(DateOnly? lastOutboundDate) => LastOutboundDate = lastOutboundDate;
 
         public MovementCategory GetMovementCategory() => MovementCategory;
         public void SetMovementCategory(MovementCategory movementCategory) => MovementCategory = movementCategory;

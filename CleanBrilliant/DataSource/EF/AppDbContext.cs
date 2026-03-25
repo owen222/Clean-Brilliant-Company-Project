@@ -23,6 +23,7 @@ namespace CleanBrilliantProject.Data.Ef
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
             modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.MovementCategory>("clean_brilliant_company", "movement_category");
+            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.RiskLevel>("clean_brilliant_company", "risk_level");
 
             modelBuilder.Entity<KpiConfiguration>(entity =>
             {
@@ -103,6 +104,8 @@ namespace CleanBrilliantProject.Data.Ef
                     .IsRequired();
 
                 entity.Ignore(item => item.DaysSinceLastOutbound);
+                entity.Ignore(item => item.CurrentStock);
+                entity.Ignore(item => item.LastOutboundDate);
 
                 entity.Property(item => item.MovementCategory)
                     .HasColumnName("movement_category")
@@ -123,7 +126,7 @@ namespace CleanBrilliantProject.Data.Ef
 
             modelBuilder.Entity<PerformanceRecord>(entity =>
             {
-                entity.ToTable("supplier_scoring");
+                entity.ToTable("supplier_scoring", "clean_brilliant_company");
                 entity.HasKey(e => e.PerformanceRecordId);
                 entity.Property(e => e.PerformanceRecordId).HasColumnName("performancerecord_id");
                 entity.Property(e => e.SupplierId).HasColumnName("supplier_id");
@@ -132,7 +135,8 @@ namespace CleanBrilliantProject.Data.Ef
                 entity.Property(e => e.AccuracyScore).HasColumnName("accuracy_score");
                 entity.Property(e => e.FinalScore).HasColumnName("final_score");
                 entity.Property(e => e.RiskLevel)
-                    .HasColumnName("risk_level");
+                    .HasColumnName("risk_level")
+                    .HasColumnType("clean_brilliant_company.risk_level");
             });
 
             // Map Supplier entity to 'supplier' table (singular, lowercase, as in PostgreSQL)
