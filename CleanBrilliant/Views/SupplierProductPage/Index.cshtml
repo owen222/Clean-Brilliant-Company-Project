@@ -316,12 +316,19 @@
 
             try {
                 const response = await fetch(`${spApiBase}/avgLeadTime/${productId}`);
+
+                if (response.status === 404) {
+                    const body = await response.json();
+                    resultDiv.innerHTML = `<span class="badge text-bg-warning">${escapeHtml(body.message)}</span>`;
+                    return;
+                }
+
                 if (!response.ok) throw new Error(await response.text());
 
                 const data = await response.json();
-                resultDiv.innerHTML = `<span class="text-success fw-semibold">Average lead time for product #${productId}: <strong>${data.averageLeadTimeDays} days</strong></span>`;
+                resultDiv.innerHTML = `<span class="badge text-bg-success">Average lead time for product #${productId}: ${data.averageLeadTimeDays} days</span>`;
             } catch (error) {
-                resultDiv.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
+                resultDiv.innerHTML = `<span class="badge text-bg-danger">${escapeHtml(error.message)}</span>`;
             }
         }
 
@@ -336,6 +343,13 @@
 
             try {
                 const response = await fetch(`${spApiBase}/singleSource/${productId}`);
+
+                if (response.status === 404) {
+                    const body = await response.json();
+                    resultDiv.innerHTML = `<span class="badge text-bg-warning">${escapeHtml(body.message)}</span>`;
+                    return;
+                }
+
                 if (!response.ok) throw new Error(await response.text());
 
                 const data = await response.json();
@@ -345,7 +359,7 @@
                     resultDiv.innerHTML = `<span class="badge text-bg-success">Multiple suppliers available</span>`;
                 }
             } catch (error) {
-                resultDiv.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
+                resultDiv.innerHTML = `<span class="badge text-bg-danger">${escapeHtml(error.message)}</span>`;
             }
         }
 

@@ -97,6 +97,16 @@ namespace CleanBrilliant.Domain.Control
             return _gateway.Exists(supplierID);
         }
 
+        public Task<bool> SupplierNameExists(string name, int? excludeId = null)
+        {
+            return _gateway.ExistsByName(name, excludeId);
+        }
+
+        public Task<bool> SupplierContactInfoExists(string contactInfo, int? excludeId = null)
+        {
+            return _gateway.ExistsByContactInfo(contactInfo, excludeId);
+        }
+
         // Helper method to map DataRow to Supplier entity
         private Supplier MapRowToSupplier(DataRow row)
         {

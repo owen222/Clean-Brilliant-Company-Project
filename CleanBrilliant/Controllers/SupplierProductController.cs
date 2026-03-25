@@ -78,6 +78,10 @@ namespace CleanBrilliant.Controllers
         [HttpGet("avgLeadTime/{productID:int}")]
         public async Task<IActionResult> GetAverageLeadTime([FromRoute] int productID)
         {
+            var links = await _control.ListSupplierIDsForProduct(productID);
+            if (links.Count == 0)
+                return NotFound(new { message = $"No supplier-product mappings found for product #{productID}." });
+
             var avg = await _control.GetAverageLeadTime(productID);
             return Ok(new { productID, averageLeadTimeDays = avg });
         }
@@ -85,6 +89,10 @@ namespace CleanBrilliant.Controllers
         [HttpGet("singleSource/{productID:int}")]
         public async Task<IActionResult> HasSingleSource([FromRoute] int productID)
         {
+            var links = await _control.ListSupplierIDsForProduct(productID);
+            if (links.Count == 0)
+                return NotFound(new { message = $"No supplier-product mappings found for product #{productID}." });
+
             var result = await _control.HasSingleSource(productID);
             return Ok(new { productID, hasSingleSource = result });
         }
