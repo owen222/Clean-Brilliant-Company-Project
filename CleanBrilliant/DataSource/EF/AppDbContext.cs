@@ -103,6 +103,8 @@ namespace CleanBrilliantProject.Data.Ef
                     .IsRequired();
 
                 entity.Ignore(item => item.DaysSinceLastOutbound);
+                entity.Ignore(item => item.CurrentStock);
+                entity.Ignore(item => item.LastOutboundDate);
 
                 entity.Property(item => item.MovementCategory)
                     .HasColumnName("movement_category")

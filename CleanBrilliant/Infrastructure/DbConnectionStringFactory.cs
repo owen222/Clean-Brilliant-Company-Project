@@ -20,14 +20,14 @@ namespace CleanBrilliant.Infrastructure
                     builder.SslMode = SslMode.Require;
                 }
 
-                if (builder.Timeout <= 0 || builder.Timeout == 15 || builder.Timeout > 12)
+                if (builder.Timeout <= 0 || builder.Timeout < 20)
                 {
-                    builder.Timeout = 10;
+                    builder.Timeout = 20;
                 }
 
-                if (builder.CommandTimeout <= 0)
+                if (builder.CommandTimeout <= 0 || builder.CommandTimeout < 60)
                 {
-                    builder.CommandTimeout = 30;
+                    builder.CommandTimeout = 60;
                 }
 
                 if (builder.KeepAlive == 0)
