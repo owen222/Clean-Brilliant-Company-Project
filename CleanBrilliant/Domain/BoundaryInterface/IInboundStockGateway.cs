@@ -1,11 +1,10 @@
-﻿using CleanBrilliant.Domain.Entity;
 using System.Data;
 
 namespace CleanBrilliant.Domain.BoundaryInterface
 {
     public interface IInboundStockGateway
     {
-        Task<int> CreateInboundStock(InboundStock inbound);
+        Task<int> CreateInboundStock(int restockOrderId, int productId, int supplierId, int quantity, string sourcePostalCode, DateOnly expiryDate, DateOnly arrivalDate);
         Task<DataSet> GetInboundStockBySupplier(int supplierId);
         Task<DataSet> GetInboundStockByRestockOrderId(int restockOrderId);
         Task<DataSet> GetInboundStockBySupplierAndProduct(int supplierId, int productId);

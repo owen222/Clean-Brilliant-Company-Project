@@ -1,21 +1,41 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public sealed class RestockManager
+    public sealed class RestockManager : IRestockSubject
     {
         private readonly IRestockGateway _restock_gateway;
         private readonly IInboundStockGateway _inbound_stock_gateway;
+        private readonly List<IRestockObserver> observers = new();
 
         public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
+        }
+
+        // Observer pattern — IRestockSubject implementation
+        public void RegisterObserver(IRestockObserver o)
+        {
+            if (!observers.Contains(o))
+                observers.Add(o);
+        }
+
+        public void UnregisterObserver(IRestockObserver o)
+        {
+            observers.Remove(o);
+        }
+
+        public void NotifyObservers(string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        {
+            foreach (var observer in observers)
+                observer.Update(sourcePostal, qty, expectedDate, actualDate);
         }
 
         public async Task<IReadOnlyList<RestockOrder>> ViewRestockOrders()
@@ -28,17 +48,14 @@ namespace CleanBrilliant.Domain.Control
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-            var order = new RestockOrder(
-                restockOrderId: 0,
-                orderDate: today,
+            await _restock_gateway.CreateRestockOrder(
+                productId:            productID,
+                supplierId:           supplierID,
+                quantity:             qty,
+                orderDate:            today,
                 expectedDeliveryDate: expectedDelivery,
-                productId: productID,
-                supplierId: supplierID,
-                quantity: qty,
-                status: RestockOrderStatus.DRAFT
+                status:               RestockOrderStatus.DRAFT
             );
-
-            await _restock_gateway.CreateRestockOrder(order);
         }
 
         public async Task DeleteRestockOrder(int restockOrderID)
@@ -79,29 +96,32 @@ namespace CleanBrilliant.Domain.Control
                 throw new InvalidOperationException($"Restock order {restockOrderID} not found.");
             }
 
-            var inbound = new InboundStock(
-                supplierId: restockOrder.Get_SupplierId(),
-                restockOrderId: restockOrderID,
-                productId: restockOrder.Get_ProductId(),
-                sourcePostalCode: source,
-                quantity: quantity,
-                arrivalDate: arrival,
-                expiryDate: expiry
-            );
+            var receiptInfo = restockOrder.GetOrderReceiptInfo();
+            var timelineInfo = restockOrder.GetDeliveryTimelineInfo();
 
-            await _inbound_stock_gateway.CreateInboundStock(inbound);
+            await _inbound_stock_gateway.CreateInboundStock(
+                restockOrderId:  restockOrderID,
+                productId:       receiptInfo.ProductId,
+                supplierId:      receiptInfo.SupplierId,
+                quantity:        quantity,
+                sourcePostalCode: source,
+                expiryDate:      expiry,
+                arrivalDate:     arrival
+            );
 
             var inboundDataSet = await _inbound_stock_gateway.GetInboundStockByRestockOrderId(restockOrderID);
             var inboundStocks = MapInboundStocks(inboundDataSet);
 
-            var totalReceived = inboundStocks.Sum(x => x.Get_Quantity());
+            var totalReceived = inboundStocks.Sum(x => x.GetQuantity());
 
-            if (totalReceived >= restockOrder.Get_Quantity())
+            if (totalReceived >= receiptInfo.OrderedQuantity)
             {
                 await _restock_gateway.UpdateRestockOrderStatus(
                     restockOrderID,
                     RestockOrderStatus.FULFILLED
                 );
+
+                NotifyObservers(source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
         }
 
@@ -111,11 +131,12 @@ namespace CleanBrilliant.Domain.Control
             var inboundList = MapInboundStocks(dataSet);
 
             var result = inboundList
-                .GroupBy(x => x.Get_ProductId())
+                .Select(x => x.GetProductStockEntry())
+                .GroupBy(entry => entry.ProductId)
                 .Select(g => new Dictionary<string, int>
                 {
                     { "ProductID", g.Key },
-                    { "Quantity", g.Sum(x => x.Get_Quantity()) }
+                    { "Quantity", g.Sum(entry => entry.Quantity) }
                 })
                 .ToList();
 
@@ -131,20 +152,20 @@ namespace CleanBrilliant.Domain.Control
 
             foreach (var order in orders)
             {
-                var expectedTime = order.Get_ExpectedDeliveryDate();
+                var timelineInfo = order.GetDeliveryTimelineInfo();
 
                 var inboundDataSet =
-                    await _inbound_stock_gateway.GetInboundStockByRestockOrderId(order.Get_RestockOrderId());
+                    await _inbound_stock_gateway.GetInboundStockByRestockOrderId(order.GetRestockOrderId());
 
                 var inboundForOrder = MapInboundStocks(inboundDataSet);
 
                 var actualArrivalDate = inboundForOrder.Count == 0
                     ? DateOnly.MinValue
-                    : inboundForOrder.Min(x => x.Get_ArrivalDate());
+                    : inboundForOrder.Min(x => x.GetArrivalDate());
 
                 list.Add(Tuple.Create(
-                    order.Get_ProductId(),
-                    expectedTime,
+                    timelineInfo.ProductId,
+                    timelineInfo.ExpectedDeliveryDate,
                     actualArrivalDate
                 ));
             }
