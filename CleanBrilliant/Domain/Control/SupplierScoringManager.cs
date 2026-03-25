@@ -47,18 +47,18 @@ namespace CleanBrilliant.Domain.Control
 
             foreach (var order in restockOrders)
             {
-                totalOrdered += order.Get_Quantity();
+                totalOrdered += order.GetOrderReceiptInfo().OrderedQuantity;
                 // Get all inbound stock for this restock order
-                var inboundDataSet = _inboundStockGateway.GetInboundStockByRestockOrderId(order.Get_RestockOrderId()).GetAwaiter().GetResult();
+                var inboundDataSet = _inboundStockGateway.GetInboundStockByRestockOrderId(order.GetRestockOrderId()).GetAwaiter().GetResult();
                 var inboundStocks = MapInboundStocks(inboundDataSet);
-                var receivedQty = inboundStocks.Sum(x => x.Get_Quantity());
+                var receivedQty = inboundStocks.Sum(x => x.GetQuantity());
                 totalReceived += receivedQty;
 
                 // Timeliness: compare earliest arrival to expected delivery
                 if (inboundStocks.Count > 0)
                 {
-                    var earliestArrival = inboundStocks.Min(x => x.Get_ArrivalDate());
-                    var expected = order.Get_ExpectedDeliveryDate();
+                    var earliestArrival = inboundStocks.Min(x => x.GetArrivalDate());
+                    var expected = order.GetDeliveryTimelineInfo().ExpectedDeliveryDate;
                     // Convert DateOnly to DateTime for calculation
                     var expectedDate = new DateTime(expected.Year, expected.Month, expected.Day);
                     var arrivalDate = new DateTime(earliestArrival.Year, earliestArrival.Month, earliestArrival.Day);

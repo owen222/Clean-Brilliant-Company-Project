@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace CleanBrilliant.Domain.Entity
 {
@@ -22,9 +22,6 @@ namespace CleanBrilliant.Domain.Entity
         private int supplierId;
         private int productId;
 
-        // Required by EF Core
-        protected RestockOrder() { }
-
         public RestockOrder(
             int productId,
             int supplierId,
@@ -35,53 +32,31 @@ namespace CleanBrilliant.Domain.Entity
             int restockOrderId = 0
         )
         {
-            if (quantity <= 0)
-                throw new ArgumentException("Quantity must be greater than zero.");
-
-            var actualOrderDate = orderDate ?? DateOnly.FromDateTime(DateTime.Now);
-
-            if (expectedDeliveryDate < actualOrderDate)
-                throw new ArgumentException("Expected delivery date cannot be before order date.");
-
             this.restockOrderId = restockOrderId;
             this.productId = productId;
             this.supplierId = supplierId;
             this.quantity = quantity;
-            this.orderDate = actualOrderDate;
+            this.orderDate = orderDate ?? DateOnly.FromDateTime(DateTime.Now);
             this.expectedDeliveryDate = expectedDeliveryDate;
             this.status = status;
         }
 
-        // Public Get methods
-        public int Get_RestockOrderId() => restockOrderId;
-        public DateOnly Get_OrderDate() => orderDate;
-        public DateOnly Get_ExpectedDeliveryDate() => expectedDeliveryDate;
-        public RestockOrderStatus Get_Status() => status;
-        public int Get_Quantity() => quantity;
-        public int Get_SupplierId() => supplierId;
-        public int Get_ProductId() => productId;
+        // Use-case: gateway lookup by ID — use case only needs this one field
+        public int GetRestockOrderId() => restockOrderId;
 
-        // Public Set methods (controlled mutation)
+        // Use-case: Index / GetSubmittedOrders — status and orderDate are always retrieved
+        // together when displaying or filtering orders by their current state
+        public (RestockOrderStatus Status, DateOnly OrderDate) GetOrderStatusInfo() =>
+            (status, orderDate);
 
-        public void Set_Status(RestockOrderStatus newStatus)
-        {
-            status = newStatus;
-        }
+        // Use-case: ListSupplierDeliveryTimeline — productId and expectedDeliveryDate are always
+        // retrieved together to construct a single timeline entry
+        public (int ProductId, DateOnly ExpectedDeliveryDate) GetDeliveryTimelineInfo() =>
+            (productId, expectedDeliveryDate);
 
-        public void Set_ExpectedDeliveryDate(DateOnly newDate)
-        {
-            if (newDate < orderDate)
-                throw new ArgumentException("Expected delivery date cannot be before order date.");
-
-            expectedDeliveryDate = newDate;
-        }
-
-        public void Set_Quantity(int newQuantity)
-        {
-            if (newQuantity <= 0)
-                throw new ArgumentException("Quantity must be greater than zero.");
-
-            quantity = newQuantity;
-        }
+        // Use-case: RecordInboundReceipt — supplierId, productId, and orderedQuantity are all
+        // needed together to create the inbound stock record and verify fulfillment
+        public (int SupplierId, int ProductId, int OrderedQuantity) GetOrderReceiptInfo() =>
+            (supplierId, productId, quantity);
     }
 }

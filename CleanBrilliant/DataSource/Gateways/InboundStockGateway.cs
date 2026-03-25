@@ -1,5 +1,4 @@
-﻿using CleanBrilliant.Domain.BoundaryInterface;
-using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Infrastructure;
 using Npgsql;
 using System.Data;
@@ -15,8 +14,14 @@ namespace CleanBrilliant.DataSource.Gateways
             _connString = DbConnectionStringFactory.Create(config);
         }
 
-
-        public async Task<int> CreateInboundStock(InboundStock inbound)
+        public async Task<int> CreateInboundStock(
+            int restockOrderId,
+            int productId,
+            int supplierId,
+            int quantity,
+            string sourcePostalCode,
+            DateOnly expiryDate,
+            DateOnly arrivalDate)
         {
             const string sql = @"
                 INSERT INTO inbound_stock
@@ -45,13 +50,13 @@ namespace CleanBrilliant.DataSource.Gateways
             await conn.OpenAsync();
 
             await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("restockOrderId", inbound.Get_RestockOrderId());
-            cmd.Parameters.AddWithValue("productId", inbound.Get_ProductId());
-            cmd.Parameters.AddWithValue("supplierId", inbound.Get_SupplierId());
-            cmd.Parameters.AddWithValue("quantity", inbound.Get_Quantity());
-            cmd.Parameters.AddWithValue("sourcePostalCode", inbound.Get_SourcePostalCode());
-            cmd.Parameters.AddWithValue("expiryDate", inbound.Get_ExpiryDate().ToDateTime(TimeOnly.MinValue));
-            cmd.Parameters.AddWithValue("arrivalDate", inbound.Get_ArrivalDate().ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("restockOrderId", restockOrderId);
+            cmd.Parameters.AddWithValue("productId", productId);
+            cmd.Parameters.AddWithValue("supplierId", supplierId);
+            cmd.Parameters.AddWithValue("quantity", quantity);
+            cmd.Parameters.AddWithValue("sourcePostalCode", sourcePostalCode);
+            cmd.Parameters.AddWithValue("expiryDate", expiryDate.ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("arrivalDate", arrivalDate.ToDateTime(TimeOnly.MinValue));
 
             var result = await cmd.ExecuteScalarAsync();
             return Convert.ToInt32(result);
@@ -138,10 +143,8 @@ namespace CleanBrilliant.DataSource.Gateways
                        arrival_date
                 FROM inbound_stock
                 ORDER BY restock_order_id ASC;";
-            return await FillDataSetAsync(
-                sql,
-                "InboundStocks"
-            );
+
+            return await FillDataSetAsync(sql, "InboundStocks");
         }
 
         // Shared helper
