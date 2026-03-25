@@ -13,11 +13,13 @@ namespace CleanBrilliant.Domain.Control
         private readonly IRestockGateway _restock_gateway;
         private readonly IInboundStockGateway _inbound_stock_gateway;
         private readonly List<IRestockObserver> observers = new();
+        private readonly SupplierScoringManager _supplierScoringManager;
 
-        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway)
+        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, SupplierScoringManager supplierScoringManager)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
+            _supplierScoringManager = supplierScoringManager;
         }
 
         // Observer pattern — IRestockSubject implementation
@@ -123,6 +125,9 @@ namespace CleanBrilliant.Domain.Control
 
                 NotifyObservers(source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
+
+            // Trigger supplier scoring update after inbound receipt
+            _supplierScoringManager.GenerateScore(receiptInfo.SupplierId);
         }
 
         public async Task<List<Dictionary<string, int>>> GetInBoundInformation(int supplierID)

@@ -50,7 +50,7 @@ namespace CleanBrilliant.Migrations
 
                     b.HasKey("PerformanceRecordId");
 
-                    b.ToTable("PerformanceRecords");
+                    b.ToTable("PerformanceRecords", (string)null);
                 });
 #pragma warning restore 612, 618
         }
