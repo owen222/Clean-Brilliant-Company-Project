@@ -20,12 +20,16 @@
                     <form id="createLinkForm">
                         <div class="mb-3">
                             <label for="supplierID" class="form-label">Supplier ID</label>
-                            <input id="supplierID" name="supplierID" type="number" min="1" class="form-control" placeholder="Enter supplier ID" required />
+                            <select id="supplierID" name="supplierID" class="form-select" required>
+                                <option value="">Loading suppliers...</option>
+                            </select>
                         </div>
 
                         <div class="mb-3">
                             <label for="productID" class="form-label">Product ID</label>
-                            <input id="productID" name="productID" type="number" min="1" class="form-control" placeholder="Enter product ID" required />
+                            <select id="productID" name="productID" class="form-select" required>
+                                <option value="">Loading products...</option>
+                            </select>
                         </div>
 
                         <div class="mb-3">
@@ -60,7 +64,9 @@
                                 <tr>
                                     <th>Link ID</th>
                                     <th>Supplier ID</th>
+                                    <th>Supplier Name</th>
                                     <th>Product ID</th>
+                                    <th>Product Name</th>
                                     <th>Lead Time (days)</th>
                                     <th>Unit Cost</th>
                                     <th style="width: 170px;">Actions</th>
@@ -68,7 +74,7 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td colspan="6" class="text-muted">Loading links...</td>
+                                    <td colspan="8" class="text-muted">Loading links...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -85,7 +91,9 @@
                 <div class="card-header">Average Lead Time Lookup</div>
                 <div class="card-body">
                     <div class="input-group">
-                        <input id="avgProductId" type="number" min="1" class="form-control" placeholder="Product ID" />
+                        <select id="avgProductId" class="form-select">
+                            <option value="">Select a product</option>
+                        </select>
                         <button id="avgLeadTimeBtn" class="btn btn-outline-primary" type="button">Check</button>
                     </div>
                     <div id="avgLeadTimeResult" class="mt-2"></div>
@@ -97,7 +105,9 @@
                 <div class="card-header">Single Source Check</div>
                 <div class="card-body">
                     <div class="input-group">
-                        <input id="ssProductId" type="number" min="1" class="form-control" placeholder="Product ID" />
+                        <select id="ssProductId" class="form-select">
+                            <option value="">Select a product</option>
+                        </select>
                         <button id="singleSourceBtn" class="btn btn-outline-primary" type="button">Check</button>
                     </div>
                     <div id="singleSourceResult" class="mt-2"></div>
@@ -151,13 +161,18 @@
 @section Scripts {
     <script>
         const spApiBase = "/api/supplierproduct";
+        const supplierApiBase = "/api/supplier";
+        const productApiBase = "/api/products";
         let editLinkModal;
         const linkCache = new Map();
+        const supplierNameMap = new Map();
+        const productNameMap = new Map();
 
         document.addEventListener("DOMContentLoaded", async () => {
             editLinkModal = new bootstrap.Modal(document.getElementById("editLinkModal"));
 
             wireEvents();
+            await Promise.all([loadSuppliers(), loadProducts()]);
             await loadLinks();
         });
 
@@ -169,10 +184,48 @@
             document.getElementById("singleSourceBtn").addEventListener("click", checkSingleSource);
         }
 
+        // ── Load Suppliers & Products for dropdowns ────────────────────
+        async function loadSuppliers() {
+            const select = document.getElementById("supplierID");
+            try {
+                const response = await fetch(supplierApiBase);
+                if (!response.ok) throw new Error(await response.text());
+                const suppliers = await response.json();
+                supplierNameMap.clear();
+                select.innerHTML = `<option value="">Select a supplier</option>`;
+                suppliers.forEach(s => {
+                    supplierNameMap.set(s.supplierID, s.name);
+                    select.innerHTML += `<option value="${s.supplierID}">${s.supplierID} | ${escapeHtml(s.name)}</option>`;
+                });
+            } catch (error) {
+                select.innerHTML = `<option value="">Failed to load suppliers</option>`;
+            }
+        }
+
+        async function loadProducts() {
+            const selects = [
+                document.getElementById("productID"),
+                document.getElementById("avgProductId"),
+                document.getElementById("ssProductId")
+            ];
+            try {
+                const response = await fetch(productApiBase);
+                if (!response.ok) throw new Error(await response.text());
+                const products = await response.json();
+                productNameMap.clear();
+                products.forEach(p => productNameMap.set(p.id, p.name));
+                const options = `<option value="">Select a product</option>` +
+                    products.map(p => `<option value="${p.id}">${p.id} | ${escapeHtml(p.name)}</option>`).join("");
+                selects.forEach(s => s.innerHTML = options);
+            } catch (error) {
+                selects.forEach(s => s.innerHTML = `<option value="">Failed to load products</option>`);
+            }
+        }
+
         // ── Load ────────────────────────────────────────────────────────
         async function loadLinks() {
             const tbody = document.querySelector("#linksTable tbody");
-            tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Loading links...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" class="text-muted">Loading links...</td></tr>`;
 
             try {
                 const response = await fetch(spApiBase);
@@ -183,7 +236,7 @@
                 (links || []).forEach(l => linkCache.set(l.supplierProductID, l));
 
                 if (!links || links.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="6" class="text-muted">No links found.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8" class="text-muted">No links found.</td></tr>`;
                     return;
                 }
 
@@ -191,7 +244,9 @@
                     <tr>
                         <td>${l.supplierProductID}</td>
                         <td>${l.supplierID}</td>
+                        <td>${supplierNameMap.has(l.supplierID) ? escapeHtml(supplierNameMap.get(l.supplierID)) : '-'}</td>
                         <td>${l.productID}</td>
+                        <td>${productNameMap.has(l.productID) ? escapeHtml(productNameMap.get(l.productID)) : '-'}</td>
                         <td>${l.leadTimeDays}</td>
                         <td>${formatCurrency(l.unitCost)}</td>
                         <td>
@@ -203,7 +258,7 @@
                     </tr>
                 `).join("");
             } catch (error) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-danger">Failed to load links.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="text-danger">Failed to load links.</td></tr>`;
                 showAlert(error.message || "Failed to load supplier-product links.", "danger");
             }
         }
@@ -310,7 +365,7 @@
             const resultDiv = document.getElementById("avgLeadTimeResult");
 
             if (!Number.isFinite(productId) || productId <= 0) {
-                resultDiv.innerHTML = `<span class="text-warning">Enter a valid Product ID.</span>`;
+                resultDiv.innerHTML = `<span class="text-warning">Please select a product.</span>`;
                 return;
             }
 
@@ -337,7 +392,7 @@
             const resultDiv = document.getElementById("singleSourceResult");
 
             if (!Number.isFinite(productId) || productId <= 0) {
-                resultDiv.innerHTML = `<span class="text-warning">Enter a valid Product ID.</span>`;
+                resultDiv.innerHTML = `<span class="text-warning">Please select a product.</span>`;
                 return;
             }
 

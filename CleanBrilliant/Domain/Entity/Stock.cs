@@ -2,6 +2,7 @@ namespace CleanBrilliant.Domain.Entity
 {
     public class Stock
     {
+        // Private attributes
         private int _productId;
         private int _lowStockThreshold;
         private List<ProductBatch> _batches;
@@ -10,30 +11,36 @@ namespace CleanBrilliant.Domain.Entity
         {
             _productId = productId;
             _lowStockThreshold = lowStockThreshold;
-            _batches = new List<ProductBatch>();
+            _batches = [];
         }
 
-        // Getters
-        public int GetProductID() => _productId;
-        public int GetLowStockThreshold() => _lowStockThreshold;
-        public IReadOnlyCollection<ProductBatch> GetBatches() => _batches.AsReadOnly();
+        // Private getters
+        private int _getProductId() => _productId;
+        private int _getLowStockThreshold() => _lowStockThreshold;
+        private List<ProductBatch> _getBatches() => _batches;
 
-        // Setters
-        public void SetLowStockThreshold(int lowStockThreshold) => _lowStockThreshold = lowStockThreshold;
-        public void SetBatches(List<ProductBatch> batches) => _batches = batches ?? new List<ProductBatch>();
+        // Private setters
+        private void _setLowStockThreshold(int lowStockThreshold) => _lowStockThreshold = lowStockThreshold;
+        private void _setBatches(List<ProductBatch> batches) => _batches = batches ?? [];
+
+        // Public methods to access getters
+        public IReadOnlyCollection<ProductBatch> GetBatches() => _getBatches().AsReadOnly();
+
+        // Public methods to access setters
+        public void SetBatches(List<ProductBatch> batches) => _setBatches(batches);
 
         // Domain behaviour
-        public bool IsLowStock() => GetCurrentQuantity() <= _lowStockThreshold;
+        public bool IsLowStock() => GetCurrentQuantity() <= _getLowStockThreshold();
 
         public int GetCurrentQuantity()
         {
-            return _batches.Sum(b => b.GetQuantity());
+            return _getBatches().Sum(b => b.GetQuantity());
         }
 
         public IEnumerable<DefectItem> GetAllDefects()
         {
             // flatten all defects across all batches
-            return _batches.SelectMany(b => b.GetDefectItems());
+            return _getBatches().SelectMany(b => b.GetDefectItems());
         }
     }
 }
