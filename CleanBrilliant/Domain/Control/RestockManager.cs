@@ -132,7 +132,7 @@ namespace CleanBrilliant.Domain.Control
                     RestockOrderStatus.FULFILLED
                 );
 
-                _ = NotifyObserversAsync(receiptInfo.SupplierId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
+                _ = NotifyObserversAsync(receiptInfo.SupplierId, receiptInfo.ProductId, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
         }
 
