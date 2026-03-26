@@ -4,12 +4,9 @@
 }
 
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="mb-1">Supplier-Product Links</h1>
-            <p class="text-muted mb-0">Manage which suppliers provide which products, along with lead time and unit cost.</p>
-        </div>
-        <button id="refreshLinksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    <div class="pb-3 mb-4 border-bottom position-relative">
+        <h1 class="display-4">Supplier-Product Links</h1>
+        <div class="position-absolute bottom-0 start-0 rounded-pill" style="width:2.5rem;height:2px;background:var(--cbc-brand);"></div>
     </div>
 
     <div id="pageAlert" class="alert d-none" role="alert"></div>
@@ -52,7 +49,10 @@
         <!-- LINKS TABLE -->
         <div class="col-lg-8">
             <div class="card">
-                <div class="card-header">Supplier-Product Links</div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Supplier-Product Links</span>
+                    <button id="refreshLinksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+                </div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle" id="linksTable">
@@ -316,12 +316,19 @@
 
             try {
                 const response = await fetch(`${spApiBase}/avgLeadTime/${productId}`);
+
+                if (response.status === 404) {
+                    const body = await response.json();
+                    resultDiv.innerHTML = `<span class="badge text-bg-warning">${escapeHtml(body.message)}</span>`;
+                    return;
+                }
+
                 if (!response.ok) throw new Error(await response.text());
 
                 const data = await response.json();
-                resultDiv.innerHTML = `<span class="text-success fw-semibold">Average lead time for product #${productId}: <strong>${data.averageLeadTimeDays} days</strong></span>`;
+                resultDiv.innerHTML = `<span class="badge text-bg-success">Average lead time for product #${productId}: ${data.averageLeadTimeDays} days</span>`;
             } catch (error) {
-                resultDiv.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
+                resultDiv.innerHTML = `<span class="badge text-bg-danger">${escapeHtml(error.message)}</span>`;
             }
         }
 
@@ -336,6 +343,13 @@
 
             try {
                 const response = await fetch(`${spApiBase}/singleSource/${productId}`);
+
+                if (response.status === 404) {
+                    const body = await response.json();
+                    resultDiv.innerHTML = `<span class="badge text-bg-warning">${escapeHtml(body.message)}</span>`;
+                    return;
+                }
+
                 if (!response.ok) throw new Error(await response.text());
 
                 const data = await response.json();
@@ -345,7 +359,7 @@
                     resultDiv.innerHTML = `<span class="badge text-bg-success">Multiple suppliers available</span>`;
                 }
             } catch (error) {
-                resultDiv.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
+                resultDiv.innerHTML = `<span class="badge text-bg-danger">${escapeHtml(error.message)}</span>`;
             }
         }
 

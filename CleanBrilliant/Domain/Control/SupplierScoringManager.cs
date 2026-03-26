@@ -40,19 +40,21 @@ namespace CleanBrilliant.Domain.Control
             var restockOrdersDataSet = _restockGateway.GetRestockOrdersBySupplier(supplierId).GetAwaiter().GetResult();
             var restockOrders = MapRestockOrders(restockOrdersDataSet);
 
-            float totalOrdered = 0f;
-            float totalReceived = 0f;
+            float totalAccuracy = 0f;
             float totalOnTime = 0f;
+            int accuracyOrderCount = 0;
             int orderCount = 0;
 
             foreach (var order in restockOrders)
             {
-                totalOrdered += order.GetOrderReceiptInfo().OrderedQuantity;
+                var orderedQty = order.GetOrderReceiptInfo().OrderedQuantity;
                 // Get all inbound stock for this restock order
                 var inboundDataSet = _inboundStockGateway.GetInboundStockByRestockOrderId(order.GetRestockOrderId()).GetAwaiter().GetResult();
                 var inboundStocks = MapInboundStocks(inboundDataSet);
                 var receivedQty = inboundStocks.Sum(x => x.GetQuantity());
-                totalReceived += receivedQty;
+
+                totalAccuracy += CalculateAccuracy(orderedQty, receivedQty);
+                accuracyOrderCount++;
 
                 // Timeliness: compare earliest arrival to expected delivery
                 if (inboundStocks.Count > 0)
@@ -68,7 +70,7 @@ namespace CleanBrilliant.Domain.Control
             }
 
 
-            float accuracy = totalOrdered > 0 ? totalReceived / totalOrdered : 1.0f;
+            float accuracy = accuracyOrderCount > 0 ? totalAccuracy / accuracyOrderCount : 1.0f;
             accuracy = Math.Clamp(accuracy, 0f, 1f);
             float onTime = orderCount > 0 ? totalOnTime / orderCount : 1.0f;
             onTime = Math.Clamp(onTime, 0f, 1f);

@@ -20,7 +20,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="mb-1">Lead Time Analytics</h1>
-            <p class="text-muted mb-0">Create and review rows from the lead_time_snapshot table by product, captured time, and average lead time.</p>
+            <p class="text-muted mb-0">Search and review rows from the lead_time_snapshot table by product, captured time, and average lead time.</p>
         </div>
         <button id="refreshSnapshotsBtn" class="btn btn-outline-primary" type="button">Refresh</button>
     </div>
@@ -30,26 +30,8 @@
     <div class="row g-4">
         <div class="col-lg-4">
             <div class="card h-100">
-                <div class="card-header">Create or Search Snapshots</div>
+                <div class="card-header">Search Snapshots</div>
                 <div class="card-body">
-                    <form id="createSnapshotForm" class="mb-4">
-                        <div class="mb-3">
-                            <label for="createProductId" class="form-label">Product ID</label>
-                            <input id="createProductId" name="createProductId" type="number" min="1" class="form-control" value="1" required />
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="averageLeadTimeDays" class="form-label">Average Lead Time Days</label>
-                            <input id="averageLeadTimeDays" name="averageLeadTimeDays" type="number" min="0" class="form-control" value="5" required />
-                        </div>
-
-                        <div class="d-grid">
-                            <button type="submit" class="btn btn-primary">Create Snapshot</button>
-                        </div>
-                    </form>
-
-                    <hr />
-
                     <form id="searchForm">
                         <div class="mb-3">
                             <label for="searchProductId" class="form-label">Product ID</label>
@@ -69,7 +51,6 @@
 
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-primary">Search Snapshots</button>
-                            <button type="button" id="resetSearchBtn" class="btn btn-outline-secondary">Show All</button>
                         </div>
                     </form>
 
@@ -197,9 +178,7 @@
         });
 
         function wireEvents() {
-            document.getElementById("createSnapshotForm").addEventListener("submit", createSnapshot);
             document.getElementById("searchForm").addEventListener("submit", searchSnapshots);
-            document.getElementById("resetSearchBtn").addEventListener("click", resetSearch);
             document.getElementById("refreshSnapshotsBtn").addEventListener("click", refreshCurrentSearch);
             window.addEventListener("resize", onChartResize);
         }
@@ -213,39 +192,6 @@
             snapshotCache.clear();
             drawLeadTimeTrendChart([]);
             drawLeadTimeDistributionChart([]);
-        }
-
-        async function createSnapshot(event) {
-            event.preventDefault();
-
-            const productId = Number.parseInt(document.getElementById("createProductId").value, 10);
-            const averageLeadTimeDays = Number.parseInt(document.getElementById("averageLeadTimeDays").value, 10);
-
-            if (!Number.isFinite(productId) || productId <= 0) {
-                showAlert("Product ID must be a positive number.", "warning");
-                return;
-            }
-
-            if (!Number.isFinite(averageLeadTimeDays) || averageLeadTimeDays < 0) {
-                showAlert("Average Lead Time Days cannot be negative.", "warning");
-                return;
-            }
-
-            try {
-                const response = await fetch(`${snapshotApiBase}/snapshot`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ productId, averageLeadTimeDays })
-                });
-
-                if (!response.ok) throw new Error(await response.text());
-
-                showAlert("Lead time snapshot created successfully.", "success");
-                document.getElementById("searchProductId").value = productId;
-                await loadSnapshotsForProduct(productId);
-            } catch (error) {
-                showAlert(error.message || "Failed to create snapshot.", "danger");
-            }
         }
 
         async function searchSnapshots(event) {
@@ -356,11 +302,6 @@
             document.getElementById("summarySourceRisk").textContent = supplierInsight?.hasSingleSource ? "Single Source" : "Multi Source";
 
             document.getElementById("summaryCard").classList.remove("d-none");
-        }
-
-        async function resetSearch() {
-            document.getElementById("searchForm").reset();
-            resetSnapshotTable();
         }
 
         function drawLeadTimeTrendChart(snapshots) {

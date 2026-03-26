@@ -24,7 +24,7 @@
                             <div class="p-3 border rounded bg-light-subtle">
                                 <div class="fw-semibold mb-1">Analysis Window</div>
                                 <div class="text-muted small mb-0">
-                                    This page uses the latest available rolling 90-day snapshot. Non-moving products can still appear when they have had no outbound movement for 90 or more days by the snapshot end date.
+                                    This page uses the latest available rolling 90-day snapshot. Products are classified from the latest outbound date on or before the snapshot end date: FAST is under 30 days, SLOW is 30 to 89 days, and NON_MOVING is 90 days or more.
                                 </div>
                             </div>
                         </div>
@@ -43,7 +43,7 @@
                             <label for="maxVelocity" class="form-label">Max Velocity</label>
                             <input id="maxVelocity" type="number" min="0" step="0.01" class="form-control" placeholder="Optional" />
                             <div class="form-text">
-                                Sales velocity is total outbound quantity divided by the selected day range. It stays at 0 when no outbound transactions exist in that period.
+                                Avg outbound per day is total outbound quantity divided by the selected day range. Last outbound date and days since last outbound are based on the latest outbound transaction on or before the snapshot end date.
                             </div>
                         </div>
 
@@ -85,13 +85,14 @@
                                         <tr>
                                             <th>Rank</th>
                                             <th>Product</th>
-                                            <th>Velocity</th>
-                                            <th>Received Date</th>
+                                            <th>Avg Outbound / Day</th>
+                                            <th>Last Outbound Date</th>
                                             <th>Days Since Last Outbound</th>
+                                            <th>Current Stock</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr><td colspan="5" class="text-muted">Generate analysis to load data.</td></tr>
+                                        <tr><td colspan="6" class="text-muted">Generate analysis to load data.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -109,13 +110,14 @@
                                         <tr>
                                             <th>Rank</th>
                                             <th>Product</th>
-                                            <th>Velocity</th>
-                                            <th>Received Date</th>
+                                            <th>Avg Outbound / Day</th>
+                                            <th>Last Outbound Date</th>
                                             <th>Days Since Last Outbound</th>
+                                            <th>Current Stock</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr><td colspan="5" class="text-muted">Generate analysis to load data.</td></tr>
+                                        <tr><td colspan="6" class="text-muted">Generate analysis to load data.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -133,13 +135,14 @@
                                         <tr>
                                             <th>Rank</th>
                                             <th>Product</th>
-                                            <th>Velocity</th>
-                                            <th>Received Date</th>
+                                            <th>Avg Outbound / Day</th>
+                                            <th>Last Outbound Date</th>
                                             <th>Days Since Last Outbound</th>
+                                            <th>Current Stock</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr><td colspan="5" class="text-muted">Generate analysis to load data.</td></tr>
+                                        <tr><td colspan="6" class="text-muted">Generate analysis to load data.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -266,7 +269,7 @@
                 updateSummary(snapshotRows, analysisRange);
 
                 const baseMessage = generatedPayload.generated === false
-                    ? "Loaded the latest saved inventory movement snapshot because regeneration failed."
+                    ? "Loaded the current inventory movement analysis from saved snapshots after regeneration timed out."
                     : "Current inventory movement analysis refreshed successfully.";
                 showAlert(
                     rankingState.usedFallback
@@ -436,7 +439,7 @@
             const tbody = document.querySelector(`#${tableId} tbody`);
 
             if (!rows || rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-muted">No results found.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="text-muted">No results found.</td></tr>`;
                 return;
             }
 
@@ -444,9 +447,10 @@
                 <tr>
                     <td>${row.rank}</td>
                     <td>${row.productId} - ${escapeHtml(row.productName)}</td>
-                    <td>${formatDecimal(row.salesVelocity)}</td>
-                    <td>${formatDate(row.receivedDate)}</td>
+                    <td>${formatDecimal(row.avgOutboundPerDay ?? row.salesVelocity)}</td>
+                    <td>${formatDate(row.lastOutboundDate)}</td>
                     <td>${row.daysSinceLastOutbound}</td>
+                    <td>${row.currentStock ?? 0}</td>
                 </tr>
             `).join("");
         }
@@ -503,7 +507,7 @@
         }
 
         function renderTableMessage(tableId, message) {
-            const colspan = tableId === "clearanceTable" ? 6 : 5;
+            const colspan = 6;
             document.querySelector(`#${tableId} tbody`).innerHTML =
                 `<tr><td colspan="${colspan}" class="text-muted">${escapeHtml(message)}</td></tr>`;
         }
@@ -513,8 +517,12 @@
                 inventorySnapshotId: Number.parseInt(row.inventorySnapshotId, 10) || 0,
                 productId: Number.parseInt(row.productId, 10) || 0,
                 totalOutboundQty: Number.parseInt(row.totalOutboundQty, 10) || 0,
+                avgOutboundPerDay: Number.parseFloat(row.avgOutboundPerDay ?? row.salesVelocity) || 0,
                 salesVelocity: Number.parseFloat(row.salesVelocity) || 0,
                 daysInStock: Number.parseInt(row.daysInStock, 10) || 0,
+                daysSinceLastOutbound: Number.parseInt(row.daysSinceLastOutbound, 10) || 0,
+                currentStock: Number.parseInt(row.currentStock, 10) || 0,
+                lastOutboundDate: row.lastOutboundDate || null,
                 movementCategory: String(row.movementCategory || ""),
                 generatedAt: row.generatedAt || null
             }));
@@ -563,19 +571,19 @@
                     right.totalOutboundQty - left.totalOutboundQty ||
                     left.productId - right.productId)
                 .slice(0, filters.resultLimit)
-                .map((row, index) => mapSnapshotToRankingRow(row, index + 1, analysisRange, productCatalog));
+                .map((row, index) => mapSnapshotToRankingRow(row, index + 1, productCatalog));
 
             const slowRows = latestSnapshots
                 .filter(row => row.movementCategory === "SLOW")
                 .sort(compareSlowestFirst)
                 .slice(0, filters.resultLimit)
-                .map((row, index) => mapSnapshotToRankingRow(row, index + 1, analysisRange, productCatalog));
+                .map((row, index) => mapSnapshotToRankingRow(row, index + 1, productCatalog));
 
             const nonMovingRows = latestSnapshots
                 .filter(row => row.movementCategory === "NON_MOVING")
                 .sort(compareSlowestFirst)
                 .slice(0, filters.resultLimit)
-                .map((row, index) => mapSnapshotToRankingRow(row, index + 1, analysisRange, productCatalog));
+                .map((row, index) => mapSnapshotToRankingRow(row, index + 1, productCatalog));
 
             const clearanceRows = latestSnapshots
                 .filter(row => row.movementCategory !== "FAST")
@@ -619,7 +627,9 @@
         }
 
         function compareSlowestFirst(left, right) {
-            return right.daysInStock - left.daysInStock || left.productId - right.productId;
+            return right.daysSinceLastOutbound - left.daysSinceLastOutbound
+                || right.daysInStock - left.daysInStock
+                || left.productId - right.productId;
         }
 
         function compareMovementPriority(leftCategory, rightCategory) {
@@ -630,17 +640,19 @@
             return category === "NON_MOVING" ? 0 : 1;
         }
 
-        function mapSnapshotToRankingRow(row, rank, analysisRange, productCatalog) {
+        function mapSnapshotToRankingRow(row, rank, productCatalog) {
             const product = productCatalog?.get(row.productId);
             return {
                 rank,
                 productId: row.productId,
                 productName: product?.name || `Product ${row.productId}`,
+                avgOutboundPerDay: row.avgOutboundPerDay ?? row.salesVelocity,
                 salesVelocity: row.salesVelocity,
                 daysInStock: row.daysInStock,
-                receivedDate: calculateReceivedDate(analysisRange, row.daysInStock),
+                lastOutboundDate: row.lastOutboundDate || "",
+                currentStock: row.currentStock ?? 0,
                 movementCategory: row.movementCategory,
-                daysSinceLastOutbound: row.daysInStock
+                daysSinceLastOutbound: Number.isFinite(row.daysSinceLastOutbound) ? row.daysSinceLastOutbound : row.daysInStock
             };
         }
 
@@ -650,30 +662,10 @@
                 productId: row.productId,
                 name: product?.name || `Product ${row.productId}`,
                 movementCategory: row.movementCategory,
-                daysSinceLastOutbound: row.daysInStock,
+                daysSinceLastOutbound: Number.isFinite(row.daysSinceLastOutbound) ? row.daysSinceLastOutbound : row.daysInStock,
                 unitCost: product?.unitCost || 0,
                 sellPrice: product?.sellPrice || 0
             };
-        }
-
-        function calculateReceivedDate(analysisRange, daysInStock) {
-            if (!analysisRange?.endDate || !Number.isFinite(daysInStock)) {
-                return "";
-            }
-
-            return addDaysToIsoDate(analysisRange.endDate, -daysInStock);
-        }
-
-        function addDaysToIsoDate(isoDate, dayOffset) {
-            const [year, month, day] = String(isoDate).split("-").map(Number);
-            if (!year || !month || !day) {
-                return "";
-            }
-
-            const date = new Date(Date.UTC(year, month - 1, day));
-            date.setUTCDate(date.getUTCDate() + dayOffset);
-
-            return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
         }
 
         function formatDate(value) {

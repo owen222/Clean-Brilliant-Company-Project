@@ -14,6 +14,7 @@ namespace CleanBrilliant.Domain.Control
         private readonly IInboundStockGateway _inbound_stock_gateway;
         private readonly IStockCommand _stock_command;
         private readonly List<IRestockObserver> observers = new();
+        private readonly SupplierScoringManager _supplierScoringManager;
 
         public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command)
         {
@@ -151,6 +152,9 @@ namespace CleanBrilliant.Domain.Control
 
                 NotifyObservers(source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
+
+            // Trigger supplier scoring update after inbound receipt
+            _supplierScoringManager.GenerateScore(receiptInfo.SupplierId);
         }
 
         public async Task<List<Dictionary<string, int>>> GetInBoundInformation(int supplierID)

@@ -4,12 +4,9 @@
 }
 
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="mb-1">Supplier Management</h1>
-            <p class="text-muted mb-0">View all suppliers and perform create, update, and delete operations.</p>
-        </div>
-        <button id="refreshSuppliersBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    <div class="pb-3 mb-4 border-bottom position-relative">
+        <h1 class="display-4">Supplier Management</h1>
+        <div class="position-absolute bottom-0 start-0 rounded-pill" style="width:2.5rem;height:2px;background:var(--cbc-brand);"></div>
     </div>
 
     <div id="pageAlert" class="alert d-none" role="alert"></div>
@@ -63,7 +60,10 @@
         <!-- SUPPLIERS TABLE -->
         <div class="col-lg-8">
             <div class="card">
-                <div class="card-header">Suppliers</div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Suppliers</span>
+                    <button id="refreshSuppliersBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+                </div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle" id="suppliersTable">
@@ -216,6 +216,12 @@
                     body: JSON.stringify(payload)
                 });
 
+                if (response.status === 409) {
+                    const body = await response.json();
+                    showAlert(body.message || "A supplier with the same name or contact info already exists.", "warning");
+                    return;
+                }
+
                 if (!response.ok) throw new Error(await response.text());
 
                 document.getElementById("createSupplierForm").reset();
@@ -257,6 +263,12 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
+
+                if (response.status === 409) {
+                    const body = await response.json();
+                    showAlert(body.message || "A supplier with the same name or contact info already exists.", "warning");
+                    return;
+                }
 
                 if (!response.ok) throw new Error(await response.text());
 

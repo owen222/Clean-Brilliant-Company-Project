@@ -16,6 +16,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add enum mapping for RiskLevel to Npgsql (only in UseNpgsql, not global)
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true); // Optional: for timestamp compatibility
+NpgsqlConnection.GlobalTypeMapper.EnableUnmappedTypes();
+NpgsqlConnection.GlobalTypeMapper.MapEnum<SupplierCategory>("clean_brilliant_company.supplier_category");
+NpgsqlConnection.GlobalTypeMapper.MapEnum<MovementCategory>("clean_brilliant_company.movement_category");
+NpgsqlConnection.GlobalTypeMapper.MapEnum<RiskLevel>("clean_brilliant_company.risk_level");
 
 var envSearchPaths = new[]
 {
@@ -76,7 +80,11 @@ dataSourceBuilder.MapEnum<RiskLevel>("clean_brilliant_company.risk_level");
 var dataSource = dataSourceBuilder.Build();
 
 builder.Services.AddSingleton(dataSource);
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(dataSource));
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(dataSource, npgsqlOptions =>
+    {
+        npgsqlOptions.MapEnum<RiskLevel>("clean_brilliant_company.risk_level");
+    }));
 
 
 builder.Services.AddScoped<CategoryManager>();
@@ -124,7 +132,15 @@ builder.Services.AddScoped<ITransactionDataGateway, TransactionDataGateway>();
 builder.Services.AddScoped<IPerformanceRecordMapper, PerformanceRecordMapper>();
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews()
+    .AddRazorOptions(options =>
+    {
+        // Allow Stub area views to live under /Stub/Views/ instead of /Areas/Stub/Views/
+        options.AreaViewLocationFormats.Clear();
+        options.AreaViewLocationFormats.Add("/Stub/Views/{1}/{0}.cshtml");
+        options.AreaViewLocationFormats.Add("/Stub/Views/Shared/{0}.cshtml");
+        options.AreaViewLocationFormats.Add("/Views/Shared/{0}.cshtml");
+    });
 
 var app = builder.Build();
 
@@ -142,6 +158,11 @@ app.UseRouting();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapControllerRoute(
+    name: "stub",
+    pattern: "Stub/{controller=ReturnItemPage}/{action=Index}/{id?}",
+    defaults: new { area = "Stub" });
 
 app.MapControllerRoute(
     name: "default",

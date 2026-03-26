@@ -19,8 +19,8 @@ namespace CleanBrilliantProject.Data.Ef
             base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
-            modelBuilder.HasPostgresEnum<MovementCategory>("clean_brilliant_company", "movement_category");
-            modelBuilder.HasPostgresEnum<RiskLevel>("clean_brilliant_company", "risk_level");
+            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.MovementCategory>("clean_brilliant_company", "movement_category");
+            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.RiskLevel>("clean_brilliant_company", "risk_level");
 
             modelBuilder.Entity<KpiConfiguration>(entity =>
             {
@@ -101,6 +101,8 @@ namespace CleanBrilliantProject.Data.Ef
                     .IsRequired();
 
                 entity.Ignore(item => item.DaysSinceLastOutbound);
+                entity.Ignore(item => item.CurrentStock);
+                entity.Ignore(item => item.LastOutboundDate);
 
                 entity.Property(item => item.MovementCategory)
                     .HasColumnName("movement_category")

@@ -6,7 +6,7 @@ namespace CleanBrilliant.DataSource.Gateways
 {
     public sealed class InventoryMovementDataGateway : IInventoryMovementDataQuery
     {
-        private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(8);
+        private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(20);
 
         private readonly NpgsqlDataSource _dataSource;
 

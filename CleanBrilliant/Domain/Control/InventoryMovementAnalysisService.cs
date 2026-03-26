@@ -1,6 +1,7 @@
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.ValueObject;
+using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using ProductRankingEntryDto = CleanBrilliant.DTO.ProductRankingEntry;
 
@@ -22,15 +23,18 @@ namespace CleanBrilliant.Domain.Control
         private readonly IMovementSnapshotService _movementSnapshotService;
         private readonly IMovementRankingService _movementRankingService;
         private readonly IProductQuery _productQuery;
+        private readonly ILogger<InventoryMovementAnalysisService> _logger;
 
         public InventoryMovementAnalysisService(
             IMovementSnapshotService movementSnapshotService,
             IMovementRankingService movementRankingService,
-            IProductQuery productQuery)
+            IProductQuery productQuery,
+            ILogger<InventoryMovementAnalysisService> logger)
         {
             _movementSnapshotService = movementSnapshotService;
             _movementRankingService = movementRankingService;
             _productQuery = productQuery;
+            _logger = logger;
         }
 
         public async Task<(DateRange Range, bool Generated, List<InventoryMovementSnapshot> Snapshots)> GenerateSnapshots(DateRange? dateRange = null)
@@ -48,12 +52,24 @@ namespace CleanBrilliant.Domain.Control
 
                 return batch;
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.LogWarning(ex, "Inventory movement snapshot generation failed for range {StartDate} to {EndDate}.", range.StartDate, range.EndDate);
+
+                var currentRangeFallback = await TryLoadSnapshots(range);
+                if (currentRangeFallback.Count > 0)
+                {
+                    if (!hasExplicitRange)
+                    {
+                        CachePreferredSnapshots((range, currentRangeFallback));
+                    }
+
+                    return (range, false, currentRangeFallback);
+                }
+
                 if (hasExplicitRange)
                 {
-                    var fallbackSnapshots = await TryLoadSnapshots(range);
-                    return (range, false, fallbackSnapshots);
+                    return (range, false, new List<InventoryMovementSnapshot>());
                 }
 
                 var preferredBatch = await TryLoadPreferredSnapshots();
@@ -72,12 +88,20 @@ namespace CleanBrilliant.Domain.Control
                 return (dateRange, snapshots);
             }
 
+            var currentRange = GetCurrentAnalysisDateRange();
+            var currentSnapshots = await TryLoadSnapshots(currentRange);
+            if (currentSnapshots.Count > 0)
+            {
+                CachePreferredSnapshots((currentRange, currentSnapshots));
+                return (currentRange, currentSnapshots);
+            }
+
             var preferredBatch = await TryLoadPreferredSnapshots();
             if (preferredBatch is not null)
                 return preferredBatch.Value;
 
             return (
-                GetCurrentAnalysisDateRange(),
+                currentRange,
                 new List<InventoryMovementSnapshot>());
         }
 
@@ -170,8 +194,10 @@ namespace CleanBrilliant.Domain.Control
             {
                 return await _movementSnapshotService.GetSnapshots(dateRange);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.LogWarning(ex, "Inventory movement snapshot read failed for range {StartDate} to {EndDate}.", dateRange.StartDate, dateRange.EndDate);
+
                 if (TryGetCachedPreferredSnapshots(out var cachedPreferredSnapshots)
                     && cachedPreferredSnapshots.Range == dateRange)
                 {
@@ -184,27 +210,26 @@ namespace CleanBrilliant.Domain.Control
 
         private async Task<(DateRange Range, List<InventoryMovementSnapshot> Snapshots)?> TryLoadPreferredSnapshots()
         {
-            if (TryGetCachedPreferredSnapshots(out var cachedPreferredSnapshots))
-            {
-                return (
-                    cachedPreferredSnapshots.Range,
-                    cachedPreferredSnapshots.Snapshots.ToList());
-            }
-
             try
             {
                 var preferredSnapshots = await _movementSnapshotService.GetPreferredSnapshots();
                 if (preferredSnapshots is null || preferredSnapshots.Value.Snapshots.Count == 0)
-                    return null;
+                    return TryGetCachedPreferredSnapshots(out var cachedPreferredSnapshots)
+                        ? (
+                            cachedPreferredSnapshots.Range,
+                            cachedPreferredSnapshots.Snapshots.ToList())
+                        : null;
 
                 CachePreferredSnapshots(preferredSnapshots.Value);
                 return (
                     preferredSnapshots.Value.Range,
                     preferredSnapshots.Value.Snapshots.ToList());
             }
-            catch
+            catch (Exception ex)
             {
-                return TryGetCachedPreferredSnapshots(out cachedPreferredSnapshots)
+                _logger.LogWarning(ex, "Inventory movement preferred snapshot lookup failed.");
+
+                return TryGetCachedPreferredSnapshots(out var cachedPreferredSnapshots)
                     ? (
                         cachedPreferredSnapshots.Range,
                         cachedPreferredSnapshots.Snapshots.ToList())
@@ -237,6 +262,7 @@ namespace CleanBrilliant.Domain.Control
             if (batch.Snapshots.Count == 0)
                 return;
 
+            NormalizeSnapshotCategories(batch.Snapshots);
             var cached = new CachedPreferredSnapshots(batch.Range, batch.Snapshots.ToList());
             lock (PreferredSnapshotCacheLock)
             {
@@ -252,6 +278,7 @@ namespace CleanBrilliant.Domain.Control
             {
                 if (_preferredSnapshotCache is not null)
                 {
+                    NormalizeSnapshotCategories(_preferredSnapshotCache.Snapshots);
                     cachedPreferredSnapshots = _preferredSnapshotCache;
                     return true;
                 }
@@ -262,6 +289,7 @@ namespace CleanBrilliant.Domain.Control
             {
                 lock (PreferredSnapshotCacheLock)
                 {
+                    NormalizeSnapshotCategories(persistedCache.Snapshots);
                     _preferredSnapshotCache = persistedCache;
                     cachedPreferredSnapshots = persistedCache;
                     return true;
@@ -295,6 +323,8 @@ namespace CleanBrilliant.Domain.Control
                             SalesVelocity = snapshot.SalesVelocity,
                             DaysInStock = snapshot.DaysInStock,
                             DaysSinceLastOutbound = snapshot.DaysSinceLastOutbound,
+                            CurrentStock = snapshot.CurrentStock,
+                            LastOutboundDate = snapshot.LastOutboundDate,
                             MovementCategory = snapshot.MovementCategory.ToString(),
                             GeneratedAt = snapshot.GeneratedAt
                         })
@@ -333,10 +363,17 @@ namespace CleanBrilliant.Domain.Control
                         salesVelocity: snapshot.SalesVelocity,
                         daysInStock: snapshot.DaysInStock,
                         daysSinceLastOutbound: snapshot.DaysSinceLastOutbound ?? snapshot.DaysInStock,
-                        movementCategory: Enum.Parse<MovementCategory>(snapshot.MovementCategory, ignoreCase: false),
+                        movementCategory: ClassifyMovement(snapshot.DaysSinceLastOutbound ?? snapshot.DaysInStock),
                         generatedAt: snapshot.GeneratedAt,
                         inventorySnapshotId: snapshot.InventorySnapshotId))
                     .ToList();
+                foreach (var snapshot in snapshots)
+                {
+                    var payloadSnapshot = payload.Snapshots.First(item => item.InventorySnapshotId == snapshot.InventorySnapshotId);
+                    snapshot.SetCurrentStock(payloadSnapshot.CurrentStock ?? 0);
+                    snapshot.SetLastOutboundDate(payloadSnapshot.LastOutboundDate);
+                }
+                NormalizeSnapshotCategories(snapshots);
 
                 return new CachedPreferredSnapshots(range, snapshots);
             }
@@ -344,6 +381,25 @@ namespace CleanBrilliant.Domain.Control
             {
                 return null;
             }
+        }
+
+        private static void NormalizeSnapshotCategories(IEnumerable<InventoryMovementSnapshot> snapshots)
+        {
+            foreach (var snapshot in snapshots)
+            {
+                snapshot.SetMovementCategory(ClassifyMovement(snapshot.DaysSinceLastOutbound));
+            }
+        }
+
+        private static MovementCategory ClassifyMovement(int daysSinceLastOutbound)
+        {
+            if (daysSinceLastOutbound >= 90)
+                return MovementCategory.NON_MOVING;
+
+            if (daysSinceLastOutbound >= 30)
+                return MovementCategory.SLOW;
+
+            return MovementCategory.FAST;
         }
 
         private static Product MapProduct(CleanBrilliant.DTO.ProductDTO product)
@@ -393,6 +449,8 @@ namespace CleanBrilliant.Domain.Control
             public decimal SalesVelocity { get; init; }
             public int DaysInStock { get; init; }
             public int? DaysSinceLastOutbound { get; init; }
+            public int? CurrentStock { get; init; }
+            public DateOnly? LastOutboundDate { get; init; }
             public string MovementCategory { get; init; } = string.Empty;
             public DateTime GeneratedAt { get; init; }
         }

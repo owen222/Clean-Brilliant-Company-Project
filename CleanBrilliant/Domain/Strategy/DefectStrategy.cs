@@ -11,11 +11,11 @@ namespace CleanBrilliant.Domain.Strategy
             var deductions = new List<(int serialBatchId, int quantity)>();
             int remaining = quantity;
 
-            var defectBatchIds = stock.GetDefects()
+            var defectBatchIds = stock.GetAllDefects()
                 .Select(d => d.GetProductBatchID())
                 .ToHashSet();
 
-            // Deduct from defective batches first
+            // Deduct from defective batches first, capped to each batch's defect count
             var defectBatches = stock.GetBatches()
                 .Where(b => b.GetQuantity() > 0 && defectBatchIds.Contains(b.GetSerialBatchID()))
                 .OrderBy(b => b.GetExpiryDate())
@@ -24,7 +24,9 @@ namespace CleanBrilliant.Domain.Strategy
             foreach (var batch in defectBatches)
             {
                 if (remaining <= 0) break;
-                int take = Math.Min(batch.GetQuantity(), remaining);
+                int defectCount = batch.GetDefectItems().Count;
+                int take = Math.Min(Math.Min(batch.GetQuantity(), defectCount), remaining);
+                if (take <= 0) continue;
                 deductions.Add((batch.GetSerialBatchID(), take));
                 remaining -= take;
             }

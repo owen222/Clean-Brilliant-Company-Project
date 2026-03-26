@@ -162,5 +162,23 @@ namespace CleanBrilliant.Data.Gateways
             var result = await cmd.ExecuteScalarAsync();
             return result != null && Convert.ToInt32(result) > 0;
         }
+
+        public async Task<bool> ExistsBySupplierAndProduct(int supplierID, int productID)
+        {
+            const string sql = @"
+                SELECT COUNT(1)
+                FROM supplier_product
+                WHERE supplier_id = @supplierID AND product_id = @productID;";
+
+            await using var conn = new NpgsqlConnection(_connString);
+            await conn.OpenAsync();
+
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("supplierID", supplierID);
+            cmd.Parameters.AddWithValue("productID", productID);
+
+            var result = await cmd.ExecuteScalarAsync();
+            return result != null && Convert.ToInt32(result) > 0;
+        }
     }
 }

@@ -4,12 +4,9 @@
 }
 
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="mb-1">Stock Management</h1>
-            <p class="text-muted mb-0">View stock levels and manage product batches.</p>
-        </div>
-        <button id="refreshStocksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    <div class="pb-3 mb-4 border-bottom position-relative">
+        <h1 class="display-4">Stock Management</h1>
+        <div class="position-absolute bottom-0 start-0 rounded-pill" style="width:2.5rem;height:2px;background:var(--cbc-brand);"></div>
     </div>
 
     <div id="pageAlert" class="alert d-none" role="alert"></div>
@@ -20,7 +17,6 @@
         <div class="col-lg-4">
             <div class="card h-100">
                 <div class="card-header">Add Product Batch</div>
-
                 <div class="card-body">
                     <form id="createBatchForm">
 
@@ -50,9 +46,7 @@
                         </div>
 
                         <div class="d-grid">
-                            <button type="submit" class="btn btn-primary">
-                                Add Batch
-                            </button>
+                            <button type="submit" class="btn btn-primary">Add Batch</button>
                         </div>
 
                     </form>
@@ -63,60 +57,29 @@
         <!-- RIGHT PANEL -->
         <div class="col-lg-8">
             <div class="card">
-
-                <div class="card-header">
-                    Stocks
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Stocks</span>
+                    <button id="refreshStocksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
                 </div>
-
                 <div class="card-body">
-
                     <div class="table-responsive">
                         <table class="table table-hover align-middle" id="stocksTable">
-
                             <thead>
                                 <tr>
                                     <th>Product ID</th>
+                                    <th>Product Name</th>
                                     <th>Threshold</th>
                                     <th>Current Quantity</th>
+                                    <th>Defects</th>
                                     <th style="width:180px;">Actions</th>
                                 </tr>
                             </thead>
-
                             <tbody>
                                 <tr>
-                                    <td colspan="4" class="text-muted">
-                                        Loading stocks...
-                                    </td>
+                                    <td colspan="6" class="text-muted">Loading stocks...</td>
                                 </tr>
                             </tbody>
-
                         </table>
-                    </div>
-
-                </div>
-            </div>
-        </div>
-
-        <!-- Mark as Defect Modal -->
-        <div class="modal fade" id="markDefectModal" tabindex="-1">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Mark Batch as Defect</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p class="text-muted mb-3">
-                            Batch ID: <strong id="markDefectBatchId"></strong>
-                        </p>
-                        <div class="mb-3">
-                            <label class="form-label">Reprice (leave 0 if none)</label>
-                            <input id="markDefectReprice" type="number" class="form-control" min="0" step="0.01" value="0" />
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="button" class="btn btn-warning" id="confirmMarkDefectBtn">Mark as Defect</button>
                     </div>
                 </div>
             </div>
@@ -137,11 +100,9 @@
                         </div>
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" id="deductDefectToggle" />
-                            <label class="form-check-label" for="deductDefectToggle">
-                                Deduct defective batches 
-                            </label>
+                            <label class="form-check-label" for="deductDefectToggle">Deduct defective batches first</label>
                         </div>
-                        <small class="text-muted">When enabled, delete defective batches first.</small>
+                        <small class="text-muted">When enabled, deducts from defective batches first.</small>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -151,19 +112,18 @@
             </div>
         </div>
 
+        <!-- Batches Modal -->
         <div class="modal fade" id="batchesModal" tabindex="-1">
             <div class="modal-dialog modal-lg">
                 <div class="modal-content">
-
                     <div class="modal-header">
-                        <h5 class="modal-title">Product Batches</h5>
-                        <button type="button" class="btn-close"
-                                data-bs-dismiss="modal"></button>
+                        <h5 class="modal-title">
+                            Product Batches — Product <span id="batchesModalProductId"></span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
-
                     <div class="modal-body">
-
-                        <table class="table table-striped">
+                        <table class="table table-striped align-middle">
                             <thead>
                                 <tr>
                                     <th>Batch ID</th>
@@ -171,17 +131,69 @@
                                     <th>Expiry Date</th>
                                     <th>Received Date</th>
                                     <th>Quantity</th>
-                                    <th>Actions</th>
+                                    <th>Defects</th>
                                 </tr>
                             </thead>
-
-                            <tbody id="batchesTableBody">
-                            </tbody>
-
+                            <tbody id="batchesTableBody"></tbody>
                         </table>
-
                     </div>
+                </div>
+            </div>
+        </div>
 
+        <!-- Add Defect Item Modal -->
+        <div class="modal fade" id="addDefectModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Add Defect Item</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-muted mb-3">
+                            Adding defect item to Batch ID: <strong id="addDefectBatchId"></strong>
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Reprice <span class="text-muted">(leave 0 if none)</span>
+                            </label>
+                            <input id="addDefectReprice" type="number" class="form-control"
+                                   min="0" step="0.01" value="0" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-warning" id="confirmAddDefectBtn">Add Defect Item</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Defect Details Modal -->
+        <div class="modal fade" id="defectDetailsModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            Defect Items — Batch <span id="defectDetailsBatchId"></span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Serial No.</th>
+                                    <th>Product ID</th>
+                                    <th>Reprice</th>
+                                </tr>
+                            </thead>
+                            <tbody id="defectDetailsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -198,278 +210,346 @@
             await loadStocks();
         });
 
-        function wireEvents(){
+        function wireEvents() {
             document.getElementById("refreshStocksBtn")
                 .addEventListener("click", loadStocks);
-
             document.getElementById("createBatchForm")
                 .addEventListener("submit", createBatch);
+            document.getElementById("confirmDeductBtn")
+                .addEventListener("click", confirmDeduct);
+            document.getElementById("confirmAddDefectBtn")
+                .addEventListener("click", confirmAddDefect);
+
+            // ── Modal cleanup: dispose instance + remove leftover backdrop on hide ──
+            // This is what fixes the "can't reopen" bug.
+            ["batchesModal", "deductModal", "addDefectModal", "defectDetailsModal"].forEach(id => {
+                document.getElementById(id).addEventListener("hidden.bs.modal", () => {
+                    bootstrap.Modal.getInstance(document.getElementById(id))?.dispose();
+                    document.querySelectorAll(".modal-backdrop").forEach(el => el.remove());
+                    document.body.classList.remove("modal-open");
+                    document.body.style.removeProperty("padding-right");
+                });
+            });
         }
 
-        async function loadStocks(){
+        // ─── Stocks table ─────────────────────────────────────────────────────────
+
+        async function loadStocks() {
             const tbody = document.querySelector("#stocksTable tbody");
+            tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Loading stocks...</td></tr>`;
 
-            tbody.innerHTML =
-                `<tr><td colspan="4" class="text-muted">Loading stocks...</td></tr>`;
+            try {
+                const [stockRes, productRes] = await Promise.all([
+                    fetch(stockApi),
+                    fetch("/api/products")
+                ]);
 
-            try{
-                const response = await fetch(stockApi);
+                if (!stockRes.ok) throw new Error(await stockRes.text());
 
-                if(!response.ok)
-                    throw new Error(await response.text());
+                const stocks      = await stockRes.json();
+                const allProducts = productRes.ok ? await productRes.json() : [];
 
-                const stocks = await response.json();
+                // Build productId -> name lookup
+                const productNameById = {};
+                allProducts.forEach(p => { productNameById[p.id] = p.name; });
 
-                if(!stocks || stocks.length === 0){
-                    tbody.innerHTML =
-                        `<tr><td colspan="4" class="text-muted">No stock found.</td></tr>`;
+                if (!stocks || stocks.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-muted">No stock found.</td></tr>`;
                     return;
                 }
 
-                tbody.innerHTML = stocks.map(s => `
-                    <tr>
-                        <td>${s.productId}</td>
-                        <td>${s.threshold}</td>
-                        <td>${s.quantity}</td>
-                        <td>
-                            <div class="d-flex gap-2 flex-wrap">
-                                <button class="btn btn-sm btn-outline-secondary"
-                                    onclick="viewBatches(${s.productId})">
-                                    Batches
-                                </button>
-                                <button class="btn btn-sm btn-outline-danger"
-                                    onclick="openDeductModal(${s.productId})">
-                                    Deduct
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                `).join("");
+                tbody.innerHTML = stocks.map(s => {
+                    const count       = s.defectCount || 0;
+                    const badge       = count > 0
+                        ? `<span class="badge bg-danger">${count}</span>`
+                        : `<span class="text-muted">—</span>`;
+                    const productName = productNameById[s.productId]
+                        ? `${productNameById[s.productId]}`
+                        : `<span class="text-muted">—</span>`;
+
+                    return `
+                        <tr>
+                            <td>${s.productId}</td>
+                            <td>${productName}</td>
+                            <td>${s.threshold}</td>
+                            <td>${s.quantity}</td>
+                            <td>${badge}</td>
+                            <td>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <button class="btn btn-sm btn-outline-secondary"
+                                        onclick="viewBatches(${s.productId})">
+                                        Batches
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                        onclick="openDeductModal(${s.productId})">
+                                        Deduct
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
             }
-            catch(error){
-                tbody.innerHTML =
-                    `<tr><td colspan="4" class="text-danger">Failed to load stocks.</td></tr>`;
-                showAlert(error.message || "Failed to load stocks","danger");
+            catch (error) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-danger">Failed to load stocks.</td></tr>`;
+                showAlert(error.message || "Failed to load stocks", "danger");
             }
         }
 
-        async function createBatch(event){
+        // ─── Create batch ─────────────────────────────────────────────────────────
+
+        async function createBatch(event) {
             event.preventDefault();
 
-            const productId =
-                Number.parseInt(document.getElementById("productId").value);
-
+            const productId = Number.parseInt(document.getElementById("productId").value);
             const payload = {
-                manufacturingDate:
-                    document.getElementById("manufacturingDate").value,
-                expiryDate:
-                    document.getElementById("expiryDate").value,
-                receivedDate:
-                    document.getElementById("receivedDate").value,
-                quantity:
-                    Number.parseInt(document.getElementById("quantity").value)
+                manufacturingDate: document.getElementById("manufacturingDate").value,
+                expiryDate:        document.getElementById("expiryDate").value,
+                receivedDate:      document.getElementById("receivedDate").value,
+                quantity:          Number.parseInt(document.getElementById("quantity").value)
             };
 
-            try{
-                const response =
-                    await fetch(`${stockApi}/${productId}/batches/add`,{
-                        method:"POST",
-                        headers:{"Content-Type":"application/json"},
-                        body:JSON.stringify(payload)
+            try {
+                const response = await fetch(`${stockApi}/${productId}/batches/add`, {
+                    method:  "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body:    JSON.stringify(payload)
+                });
 
-                    });
+                if (!response.ok) throw new Error(await response.text());
 
-                if(!response.ok)
-                    throw new Error(await response.text());
-
-                showAlert("Batch added successfully","success");
-
+                showAlert("Batch added successfully", "success");
                 document.getElementById("createBatchForm").reset();
                 await loadStocks();
             }
-            catch(error){
-                showAlert(error.message || "Failed to create batch","danger");
+            catch (error) {
+                showAlert(error.message || "Failed to create batch", "danger");
             }
         }
 
+        // ─── Deduct modal ─────────────────────────────────────────────────────────
+
         let _deductProductId = null;
 
-        function openDeductModal(productId){
+        function openDeductModal(productId) {
             _deductProductId = productId;
             document.getElementById("deductQty").value = "";
             document.getElementById("deductDefectToggle").checked = false;
             new bootstrap.Modal(document.getElementById("deductModal")).show();
         }
 
-        async function unmarkDefect(serialBatchId, productId){
-            try{
+        async function confirmDeduct() {
+            const qty      = parseInt(document.getElementById("deductQty").value);
+            const isDefect = document.getElementById("deductDefectToggle").checked;
+
+            if (!qty || qty < 1) {
+                showAlert("Please enter a valid quantity.", "warning");
+                return;
+            }
+
+            bootstrap.Modal.getInstance(document.getElementById("deductModal")).hide();
+
+            try {
                 const response = await fetch(
-                    `${stockApi}/batches/${serialBatchId}/defects`,
-                    { method: "DELETE" }
+                    `${stockApi}/deduct?productId=${_deductProductId}&quantity=${qty}&isDefect=${isDefect}`,
+                    { method: "POST" }
                 );
 
-                if(!response.ok)
-                    throw new Error(await response.text());
+                if (!response.ok) throw new Error(await response.text());
 
-                showAlert("Batch unmarked as defect.","success");
-                await viewBatches(productId);
+                showAlert(
+                    isDefect ? "Defect stock deducted successfully." : "Stock deducted successfully.",
+                    "success"
+                );
+                await loadStocks();
             }
-            catch(error){
-                showAlert(error.message || "Failed to unmark defect","danger");
+            catch (error) {
+                showAlert(error.message || "Failed to deduct stock", "danger");
             }
         }
 
-        let _markDefectBatchId = null;
-        let _markDefectProductId = null;
+        // ─── Batches modal ────────────────────────────────────────────────────────
 
-        function openMarkDefect(serialBatchId, productId){
-            _markDefectBatchId = serialBatchId;
-            _markDefectProductId = productId;
-            document.getElementById("markDefectBatchId").textContent = serialBatchId;
-            document.getElementById("markDefectReprice").value = "0";
+        let _currentBatchesProductId = null;
 
-            const markModal = document.getElementById("markDefectModal");
-            markModal.style.zIndex = 1060;
-            new bootstrap.Modal(markModal).show();
+        async function viewBatches(productId) {
+            _currentBatchesProductId = productId;
+            document.getElementById("batchesModalProductId").textContent = productId;
 
-            markModal.addEventListener("shown.bs.modal", () => {
+            try {
+                const [batchRes, defectRes] = await Promise.all([
+                    fetch(`${stockApi}/${productId}/batches`),
+                    fetch(`${stockApi}/defects`)
+                ]);
+
+                if (!batchRes.ok) throw new Error(await batchRes.text());
+
+                const batches    = await batchRes.json();
+                const allDefects = defectRes.ok ? await defectRes.json() : [];
+
+                // Count defect items per batch for this product
+                const defectCountByBatch = {};
+                allDefects
+                    .filter(d => d.productId === productId)
+                    .forEach(d => {
+                        defectCountByBatch[d.productBatchId] =
+                            (defectCountByBatch[d.productBatchId] || 0) + 1;
+                    });
+
+                const tableBody = document.getElementById("batchesTableBody");
+                tableBody.innerHTML = "";
+
+                if (!batches || batches.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="6" class="text-muted">No batches found.</td></tr>`;
+                } else {
+                    batches.forEach(batch => {
+                        const defectCount = defectCountByBatch[batch.serialBatchId] || 0;
+
+                        // Clickable red badge if defects exist, plain dash if not
+                        const defectCell = defectCount > 0
+                            ? `<span class="badge bg-danger"
+                                    role="button"
+                                    title="View defect details"
+                                    style="cursor:pointer;"
+                                    onclick="viewDefectDetails(${batch.serialBatchId}, ${productId})">
+                                    ${defectCount}
+                               </span>`
+                            : `<span class="text-muted">—</span>`;
+
+                        tableBody.innerHTML += `
+                            <tr class="${defectCount > 0 ? "table-warning" : ""}">
+                                <td>${batch.serialBatchId}</td>
+                                <td>${new Date(batch.manufacturingDate).toLocaleDateString()}</td>
+                                <td>${new Date(batch.expiryDate).toLocaleDateString()}</td>
+                                <td>${new Date(batch.receivedDate).toLocaleDateString()}</td>
+                                <td>${batch.quantity}</td>
+                                <td>${defectCell}</td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                new bootstrap.Modal(document.getElementById("batchesModal")).show();
+            }
+            catch (error) {
+                showAlert(error.message || "Failed to load batches", "danger");
+            }
+        }
+
+        // ─── Defect details modal ─────────────────────────────────────────────────
+
+        async function viewDefectDetails(serialBatchId, productId) {
+            document.getElementById("defectDetailsBatchId").textContent = serialBatchId;
+
+            try {
+                const defectRes = await fetch(`${stockApi}/defects`);
+                const allDefects = defectRes.ok ? await defectRes.json() : [];
+
+                const batchDefects = allDefects.filter(
+                    d => d.productId === productId && d.productBatchId === serialBatchId
+                );
+
+                const tableBody = document.getElementById("defectDetailsTableBody");
+                tableBody.innerHTML = "";
+
+                if (batchDefects.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="3" class="text-muted">No defect items found.</td></tr>`;
+                } else {
+                    batchDefects.forEach(d => {
+                        const repriceCell = d.repricing > 0
+                            ? `$${parseFloat(d.repricing).toFixed(2)}`
+                            : `<span class="text-muted">—</span>`;
+
+                        tableBody.innerHTML += `
+                            <tr>
+                                <td>${d.serialNumberId}</td>
+                                <td>${d.productId}</td>
+                                <td>${repriceCell}</td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                // Open on top of the batches modal
+                const defectDetailsModalEl = document.getElementById("defectDetailsModal");
+                defectDetailsModalEl.style.zIndex = 1060;
+                new bootstrap.Modal(defectDetailsModalEl).show();
+
+                defectDetailsModalEl.addEventListener("shown.bs.modal", () => {
+                    document.querySelectorAll(".modal-backdrop").forEach((el, i, arr) => {
+                        if (i === arr.length - 1) el.style.zIndex = 1055;
+                    });
+                }, { once: true });
+            }
+            catch (error) {
+                showAlert(error.message || "Failed to load defect details", "danger");
+            }
+        }
+
+        // ─── Add defect item modal ────────────────────────────────────────────────
+
+        let _addDefectBatchId   = null;
+        let _addDefectProductId = null;
+
+        function openAddDefectModal(serialBatchId, productId) {
+            _addDefectBatchId   = serialBatchId;
+            _addDefectProductId = productId;
+
+            document.getElementById("addDefectBatchId").textContent = serialBatchId;
+            document.getElementById("addDefectReprice").value = "0";
+
+            const addDefectModalEl = document.getElementById("addDefectModal");
+            addDefectModalEl.style.zIndex = 1060;
+            new bootstrap.Modal(addDefectModalEl).show();
+
+            addDefectModalEl.addEventListener("shown.bs.modal", () => {
                 document.querySelectorAll(".modal-backdrop").forEach((el, i, arr) => {
-                    if(i === arr.length - 1) el.style.zIndex = 1055;
+                    if (i === arr.length - 1) el.style.zIndex = 1055;
                 });
             }, { once: true });
         }
 
-        document.addEventListener("DOMContentLoaded", () => {
+        async function confirmAddDefect() {
+            const reprice = parseFloat(document.getElementById("addDefectReprice").value) || 0;
 
-            document.getElementById("confirmDeductBtn")
-                .addEventListener("click", async () => {
-                    const qty = parseInt(document.getElementById("deductQty").value);
-                    const isDefect = document.getElementById("deductDefectToggle").checked;
+            const addDefectModalEl = document.getElementById("addDefectModal");
+            bootstrap.Modal.getInstance(addDefectModalEl)?.hide();
 
-                    if(!qty || qty < 1){
-                        showAlert("Please enter a valid quantity.", "warning");
-                        return;
-                    }
-
-                    bootstrap.Modal.getInstance(document.getElementById("deductModal")).hide();
-
-                    try{
-                        const response = await fetch(
-                            `${stockApi}/deduct?productId=${_deductProductId}&quantity=${qty}&isDefect=${isDefect}`,
-                            { method: "POST" }
-                        );
-
-                        if(!response.ok)
-                            throw new Error(await response.text());
-
-                        showAlert(isDefect ? "Defect stock deducted successfully." : "Stock deducted successfully.", "success");
-                        await loadStocks();
-                    }
-                    catch(error){
-                        showAlert(error.message || "Failed to deduct stock", "danger");
-                    }
+            try {
+                const response = await fetch(`${stockApi}/defects/create`, {
+                    method:  "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        productId:      _addDefectProductId,
+                        productBatchId: _addDefectBatchId,
+                        reprice:        reprice
+                    })
                 });
 
-            document.getElementById("confirmMarkDefectBtn")
-                .addEventListener("click", async () => {
-                    const reprice = parseFloat(document.getElementById("markDefectReprice").value) || 0;
+                if (!response.ok) throw new Error(await response.text());
 
-                    const markModalEl = document.getElementById("markDefectModal");
-                    bootstrap.Modal.getInstance(markModalEl).hide();
-                    markModalEl.style.zIndex = "";
+                showAlert("Defect item added successfully.", "warning");
 
-                    bootstrap.Modal.getInstance(document.getElementById("batchesModal"))?.hide();
-
-                    try{
-                        const response = await fetch(`${stockApi}/defects/create`, {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                                productId: _markDefectProductId,
-                                productBatchId: _markDefectBatchId,
-                                reprice: reprice
-                            })
-                        });
-
-                        if(!response.ok)
-                            throw new Error(await response.text());
-
-                        showAlert("Batch marked as defect successfully.","warning");
-                    }
-                    catch(error){
-                        showAlert(error.message || "Failed to mark batch as defect","danger");
-                    }
-                });
-
-        });
-
-        async function viewBatches(productId) {
-            const [batchRes, defectRes] = await Promise.all([
-                fetch(`/api/stocks/${productId}/batches`),
-                fetch(`/api/stocks/defects`)
-            ]);
-
-            const batches = await batchRes.json();
-            const allDefects = await defectRes.json();
-
-            const defectiveBatchIds = new Set(
-                allDefects
-                    .filter(d => d.productId === productId)
-                    .map(d => d.productBatchId)
-            );
-
-            const tableBody = document.getElementById("batchesTableBody");
-            tableBody.innerHTML = "";
-
-            batches.forEach(batch => {
-                const isDefective = defectiveBatchIds.has(batch.serialBatchId);
-
-                const row = `
-                    <tr class="${isDefective ? "table-danger" : ""}">
-                        <td>${batch.serialBatchId}</td>
-                        <td>${new Date(batch.manufacturingDate).toLocaleDateString()}</td>
-                        <td>${new Date(batch.expiryDate).toLocaleDateString()}</td>
-                        <td>${new Date(batch.receivedDate).toLocaleDateString()}</td>
-                        <td>${batch.quantity}</td>
-                        <td>
-                            ${isDefective
-                                ? `<div class="d-flex gap-2 align-items-center">
-                                        <span class="badge bg-danger">Defective</span>
-                                        <button class="btn btn-sm btn-outline-secondary"
-                                            onclick="unmarkDefect(${batch.serialBatchId}, ${productId})">
-                                            Unmark
-                                        </button>
-                                   </div>`
-                                : `<button class="btn btn-sm btn-outline-warning"
-                                        onclick="openMarkDefect(${batch.serialBatchId}, ${productId})">
-                                        Mark as Defect
-                                   </button>`
-                            }
-                        </td>
-                    </tr>
-                `;
-
-                tableBody.innerHTML += row;
-            });
-
-            const modal = new bootstrap.Modal(
-                document.getElementById("batchesModal")
-            );
-
-            modal.show();
+                // Refresh batches table 
+                await Promise.all([
+                    viewBatches(_addDefectProductId),
+                    loadStocks()
+                ]);
+            }
+            catch (error) {
+                showAlert(error.message || "Failed to add defect item", "danger");
+            }
         }
 
-        function showAlert(message,type){
-            const alert = document.getElementById("pageAlert");
+        // ─── Alert ─────────────────────────────────────────────────────────
 
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
             alert.className = `alert alert-${type}`;
             alert.textContent = message;
             alert.classList.remove("d-none");
-            window.scrollTo({top:0,behavior:"smooth"});
-
-            setTimeout(()=>{
-                alert.classList.add("d-none");
-            },4000);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            setTimeout(() => alert.classList.add("d-none"), 4000);
         }
     </script>
 }
