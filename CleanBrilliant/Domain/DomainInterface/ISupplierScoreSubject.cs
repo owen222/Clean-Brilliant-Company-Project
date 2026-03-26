@@ -1,4 +1,4 @@
-namespace CleanBrilliant.Domain.BoundaryInterface
+namespace CleanBrilliant.Domain.DomainInterface
 {
     public interface ISupplierScoreSubject
     {

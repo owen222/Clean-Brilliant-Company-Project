@@ -153,9 +153,9 @@ namespace CleanBrilliant.Domain.Control
                     restockOrderID,
                     RestockOrderStatus.FULFILLED
                 );
-
-                NotifyObservers(receiptInfo.SupplierId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
+
+            NotifyObservers(receiptInfo.SupplierId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
 
             // Supplier scoring update is now triggered by observer, not directly
         }
