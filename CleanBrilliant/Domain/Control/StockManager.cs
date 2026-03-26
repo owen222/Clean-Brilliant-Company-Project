@@ -3,6 +3,7 @@ using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.Strategy;
 using CleanBrilliant.DTO;
+using Microsoft.AspNetCore.Http.Features;
 using System.Data;
 
 namespace CleanBrilliant.Domain.Control
@@ -11,11 +12,14 @@ namespace CleanBrilliant.Domain.Control
     {
         private readonly IStockMapper stockMapper;
         private IStockDeductionStrategy _stockDeductionStrategy;
+        private ITransaction _transaction;
 
-        public StockManager(IStockMapper stockMapper)
+
+        public StockManager(IStockMapper stockMapper, ITransaction transaction)
         {
             this.stockMapper = stockMapper;
             _stockDeductionStrategy = new ExpiryFIFOStrategy();
+            this._transaction = transaction;
         }
 
         public void SetDeductionStrategy(IStockDeductionStrategy strategy)
@@ -158,6 +162,7 @@ namespace CleanBrilliant.Domain.Control
                         batch.GetReceivedDate(),
                         newQuantity
                     );
+                    this._transaction.CreateTransaction(productId, quantity, await GetProductCurrentStockLevel(productId),"SALE");
                 }
             }
         }
@@ -315,6 +320,7 @@ namespace CleanBrilliant.Domain.Control
                 if (!defectCreated)
                     return false;
             }
+            this._transaction.CreateTransaction(Convert.ToInt32(row["product_id"]), 1, await GetProductCurrentStockLevel(Convert.ToInt32(row["product_id"])), "REFUND");
 
             return true;
         }
