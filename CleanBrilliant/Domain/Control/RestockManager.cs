@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Threading.Tasks;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
@@ -13,16 +14,18 @@ namespace CleanBrilliant.Domain.Control
         private readonly IRestockGateway _restock_gateway;
         private readonly IInboundStockGateway _inbound_stock_gateway;
         private readonly IStockCommand _stock_command;
-        private readonly ISupplierScoring _supplierScoringManager;
 
-        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command, ISupplierScoring scoring)
+        public RestockManager(
+            IRestockGateway restock_gateway,
+            IInboundStockGateway inbound_stock_gateway,
+            IStockCommand stock_command,
+            IEnumerable<IRestockObserver> observers)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
             _stock_command = stock_command;
-            _supplierScoringManager = scoring;
 
-            if (_supplierScoringManager is IRestockObserver observer)
+            foreach (var observer in observers)
             {
                 RegisterObserver(observer);
             }
@@ -202,7 +205,7 @@ namespace CleanBrilliant.Domain.Control
             {
                 var statusText = row["status"]?.ToString() ?? RestockOrderStatus.DRAFT.ToString();
 
-                if (!Enum.TryParse(statusText, true, out RestockOrderStatus status))
+                if (!System.Enum.TryParse(statusText, true, out RestockOrderStatus status))
                 {
                     status = RestockOrderStatus.DRAFT;
                 }
