@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Restock Management";
     Layout = "_Layout";
 }
@@ -36,28 +36,50 @@
                         </div>
                         <div class="card-body">
                             <form id="createRestockForm">
+                                <!-- Step 1: Product -->
                                 <div class="mb-3">
-                                    <label for="supplierId" class="form-label">Supplier ID</label>
-                                    <input id="supplierId" name="supplierId" type="number" min="1" class="form-control" placeholder="Enter supplier ID" required />
+                                    <label for="productSelect" class="form-label fw-semibold">
+                                        <span class="badge text-bg-secondary me-1">1</span> Product
+                                    </label>
+                                    <select id="productSelect" name="productId" class="form-select" required>
+                                        <option value="">Loading products...</option>
+                                    </select>
                                 </div>
 
-                                <div class="mb-3">
-                                    <label for="productId" class="form-label">Product ID</label>
-                                    <input id="productId" name="productId" type="number" min="1" class="form-control" placeholder="Enter product ID" required />
+                                <!-- Step 2: Supplier-product mapping -->
+                                <div id="mappingSection" style="display:none;">
+                                    <div class="mb-1">
+                                        <span class="form-label fw-semibold">
+                                            <span class="badge text-bg-secondary me-1">2</span> Select Supplier
+                                        </span>
+                                        <div class="form-text mt-0 mb-2">Only suppliers with a valid mapping for this product are shown.</div>
+                                    </div>
+                                    <div id="mappingList" class="d-flex flex-column gap-2 mb-3"></div>
+                                    <!-- Hidden fields populated when a mapping is chosen -->
+                                    <input type="hidden" id="selectedSupplierId" name="supplierId" required />
                                 </div>
 
-                                <div class="mb-3">
-                                    <label for="quantity" class="form-label">Quantity</label>
-                                    <input id="quantity" name="quantity" type="number" min="1" class="form-control" placeholder="Enter quantity" required />
+                                <div id="noMappingsMsg" class="alert alert-warning py-2 mb-3" style="display:none;">
+                                    No supplier mappings exist for this product.
                                 </div>
 
-                                <div class="mb-3">
-                                    <label for="expectedDelivery" class="form-label">Expected Delivery Date</label>
-                                    <input id="expectedDelivery" name="expectedDelivery" type="date" class="form-control" required />
-                                </div>
+                                <!-- Step 3: Quantity & dates (shown after mapping chosen) -->
+                                <div id="orderDetailsSection" style="display:none;">
+                                    <div class="mb-3">
+                                        <label for="quantity" class="form-label fw-semibold">
+                                            <span class="badge text-bg-secondary me-1">3</span> Quantity
+                                        </label>
+                                        <input id="quantity" name="quantity" type="number" min="1" class="form-control" placeholder="Enter quantity" required />
+                                    </div>
 
-                                <div class="d-grid">
-                                    <button type="submit" class="btn btn-primary">Create Order</button>
+                                    <div class="mb-3">
+                                        <label for="expectedDelivery" class="form-label fw-semibold">Expected Delivery Date</label>
+                                        <input id="expectedDelivery" name="expectedDelivery" type="date" class="form-control" required />
+                                    </div>
+
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-primary">Create Order</button>
+                                    </div>
                                 </div>
                             </form>
                         </div>
@@ -80,8 +102,8 @@
                                             <th>Expected Delivery</th>
                                             <th>Status</th>
                                             <th>Quantity</th>
-                                            <th>Supplier ID</th>
-                                            <th>Product ID</th>
+                                            <th>Supplier</th>
+                                            <th>Product</th>
                                             <th style="width: 180px;">Actions</th>
                                         </tr>
                                     </thead>
@@ -158,8 +180,8 @@
                                     <thead>
                                         <tr>
                                             <th>Restock Order ID</th>
-                                            <th>Supplier ID</th>
-                                            <th>Product ID</th>
+                                            <th>Supplier</th>
+                                            <th>Product</th>
                                             <th>Source Postal Code</th>
                                             <th>Quantity</th>
                                             <th>Arrival Date</th>
@@ -205,6 +227,11 @@
         let inboundData = [];
         let inboundPage = 1;
 
+        // Cached lookup maps
+        let productMap = {};   // id -> name
+        let supplierMap = {};  // supplierID -> name
+        let allSupplierProducts = []; // full mapping list
+
         document.addEventListener("DOMContentLoaded", async () => {
             wireEvents();
             await loadAll();
@@ -213,6 +240,8 @@
         function wireEvents() {
             document.getElementById("createRestockForm").addEventListener("submit", createRestockOrder);
             document.getElementById("recordInboundForm").addEventListener("submit", recordInboundStock);
+
+            document.getElementById("productSelect").addEventListener("change", onProductSelected);
 
             document.getElementById("refreshOrdersBtn").addEventListener("click", async () => {
                 await loadRestockOrders();
@@ -235,11 +264,123 @@
 
         async function loadAll() {
             await Promise.all([
+                loadProducts(),
+                loadSuppliers(),
+                loadSupplierProducts(),
                 loadRestockOrders(),
                 loadInboundReceipts(),
                 loadSubmittedRestockOrders()
             ]);
         }
+
+        // ── Reference data loaders ───────────────────────────────────────────
+
+        async function loadProducts() {
+            const select = document.getElementById("productSelect");
+            try {
+                const response = await fetch("/api/products");
+                if (!response.ok) throw new Error(await response.text());
+
+                const products = await response.json();
+                productMap = {};
+                products.forEach(p => { productMap[p.id] = p.name; });
+
+                select.innerHTML = `
+                    <option value="">Select a product</option>
+                    ${products.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("")}
+                `;
+            } catch {
+                select.innerHTML = `<option value="">Failed to load products</option>`;
+            }
+        }
+
+        async function loadSuppliers() {
+            try {
+                const response = await fetch("/api/supplier");
+                if (!response.ok) throw new Error(await response.text());
+
+                const suppliers = await response.json();
+                supplierMap = {};
+                suppliers.forEach(s => { supplierMap[s.supplierID] = s.name; });
+            } catch {
+                // supplierMap stays empty; names will fall back to IDs
+            }
+        }
+
+        async function loadSupplierProducts() {
+            try {
+                const response = await fetch("/api/supplierproduct");
+                if (!response.ok) throw new Error(await response.text());
+                allSupplierProducts = await response.json();
+            } catch {
+                allSupplierProducts = [];
+            }
+        }
+
+        // ── Product / Mapping selection ──────────────────────────────────────
+
+        function onProductSelected() {
+            const productId = parseInt(document.getElementById("productSelect").value);
+            const mappingSection = document.getElementById("mappingSection");
+            const noMappingsMsg = document.getElementById("noMappingsMsg");
+            const orderDetailsSection = document.getElementById("orderDetailsSection");
+            const mappingList = document.getElementById("mappingList");
+
+            // Reset downstream state
+            document.getElementById("selectedSupplierId").value = "";
+            orderDetailsSection.style.display = "none";
+
+            if (!productId) {
+                mappingSection.style.display = "none";
+                noMappingsMsg.style.display = "none";
+                return;
+            }
+
+            const mappings = allSupplierProducts.filter(sp => sp.productID === productId);
+
+            if (mappings.length === 0) {
+                mappingSection.style.display = "none";
+                noMappingsMsg.style.display = "";
+                return;
+            }
+
+            noMappingsMsg.style.display = "none";
+            mappingList.innerHTML = mappings.map(sp => {
+                const supplierName = escapeHtml(supplierMap[sp.supplierID] || `Supplier #${sp.supplierID}`);
+                return `
+                    <div class="mapping-card border rounded p-2 d-flex justify-content-between align-items-center"
+                         style="cursor:pointer;"
+                         data-supplier-id="${sp.supplierID}"
+                         data-unit-cost="${sp.unitCost}"
+                         onclick="selectMapping(this)">
+                        <div>
+                            <div class="fw-semibold">${supplierName}</div>
+                            <small class="text-muted">Lead time: ${sp.leadTimeDays} day${sp.leadTimeDays !== 1 ? "s" : ""}</small>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-semibold text-primary">$${Number(sp.unitCost).toFixed(2)}</div>
+                            <small class="text-muted">per unit</small>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            mappingSection.style.display = "";
+        }
+
+        function selectMapping(card) {
+            // Deselect all cards
+            document.querySelectorAll(".mapping-card").forEach(c => {
+                c.classList.remove("border-primary", "bg-primary-subtle");
+            });
+
+            // Select this one
+            card.classList.add("border-primary", "bg-primary-subtle");
+            document.getElementById("selectedSupplierId").value = card.dataset.supplierId;
+            document.getElementById("orderDetailsSection").style.display = "";
+        }
+
+        // ── Restock orders ───────────────────────────────────────────────────
 
         async function loadRestockOrders() {
             const tbody = document.querySelector("#restockOrdersTable tbody");
@@ -263,8 +404,8 @@
                         <td>${formatDate(order.expectedDeliveryDate)}</td>
                         <td>${renderStatusBadge(order.status)}</td>
                         <td>${order.quantity}</td>
-                        <td>${order.supplierId}</td>
-                        <td>${order.productId}</td>
+                        <td>${escapeHtml(supplierMap[order.supplierId] || String(order.supplierId))}</td>
+                        <td>${escapeHtml(productMap[order.productId] || String(order.productId))}</td>
                         <td>
                             <div class="d-flex gap-2 flex-wrap">
                                 ${order.status === "DRAFT"
@@ -298,17 +439,21 @@
 
                 select.innerHTML = `
                     <option value="">Select a submitted restock order</option>
-                    ${submittedOrders.map(order => `
-                        <option value="${order.restockOrderId}">
-                            Order #${order.restockOrderId} | Supplier ${order.supplierId} | Product ${order.productId} | Qty ${order.quantity}
-                        </option>
-                    `).join("")}
+                    ${submittedOrders.map(order => {
+                        const supplierName = supplierMap[order.supplierId] || `Supplier #${order.supplierId}`;
+                        const productName = productMap[order.productId] || `Product #${order.productId}`;
+                        return `<option value="${order.restockOrderId}">
+                            Order #${order.restockOrderId} | ${escapeHtml(supplierName)} | ${escapeHtml(productName)} | Qty ${order.quantity}
+                        </option>`;
+                    }).join("")}
                 `;
             } catch (error) {
                 select.innerHTML = `<option value="">Failed to load submitted orders</option>`;
                 showAlert(error.message || "Failed to load submitted restock orders.", "danger");
             }
         }
+
+        // ── Inbound receipts ─────────────────────────────────────────────────
 
         async function loadInboundReceipts() {
             const tbody = document.querySelector("#inboundTable tbody");
@@ -344,8 +489,8 @@
             tbody.innerHTML = pageItems.map(inbound => `
                 <tr>
                     <td>${inbound.restockOrderId}</td>
-                    <td>${inbound.supplierId}</td>
-                    <td>${inbound.productId}</td>
+                    <td>${escapeHtml(supplierMap[inbound.supplierId] || String(inbound.supplierId))}</td>
+                    <td>${escapeHtml(productMap[inbound.productId] || String(inbound.productId))}</td>
                     <td>${escapeHtml(inbound.sourcePostalCode)}</td>
                     <td>${inbound.quantity}</td>
                     <td>${formatDate(inbound.arrivalDate)}</td>
@@ -364,12 +509,14 @@
             document.getElementById("inboundNextItem").classList.toggle("disabled", inboundPage === totalPages);
         }
 
+        // ── Form submissions ─────────────────────────────────────────────────
+
         async function createRestockOrder(event) {
             event.preventDefault();
 
             const payload = {
-                supplierId: parseInt(document.getElementById("supplierId").value),
-                productId: parseInt(document.getElementById("productId").value),
+                supplierId: parseInt(document.getElementById("selectedSupplierId").value),
+                productId: parseInt(document.getElementById("productSelect").value),
                 quantity: parseInt(document.getElementById("quantity").value),
                 expectedDelivery: document.getElementById("expectedDelivery").value
             };
@@ -384,6 +531,9 @@
                 if (!response.ok) throw new Error(await response.text());
 
                 document.getElementById("createRestockForm").reset();
+                document.getElementById("mappingSection").style.display = "none";
+                document.getElementById("noMappingsMsg").style.display = "none";
+                document.getElementById("orderDetailsSection").style.display = "none";
                 showAlert("Restock order created successfully.", "success");
 
                 await loadRestockOrders();
@@ -424,6 +574,8 @@
             }
         }
 
+        // ── Order actions ────────────────────────────────────────────────────
+
         async function submitOrder(restockOrderId) {
             if (!confirm(`Submit restock order #${restockOrderId}?`)) return;
 
@@ -461,6 +613,8 @@
                 showAlert(error.message || "Failed to delete restock order.", "danger");
             }
         }
+
+        // ── Helpers ──────────────────────────────────────────────────────────
 
         function renderStatusBadge(status) {
             const normalized = (status || "").toUpperCase();
