@@ -20,9 +20,9 @@ namespace CleanBrilliant.DataSource.Gateways
             int supplierId,
             int quantity,
             string sourcePostalCode,
-            DateOnly expiryDate,
+            DateTime expiryDate,
             DateTime manufacturingDate,
-            DateOnly arrivalDate)
+            DateTime arrivalDate)
         {
             const string sql = @"
                 INSERT INTO inbound_stock
@@ -58,9 +58,9 @@ namespace CleanBrilliant.DataSource.Gateways
             cmd.Parameters.AddWithValue("supplierId", supplierId);
             cmd.Parameters.AddWithValue("quantity", quantity);
             cmd.Parameters.AddWithValue("sourcePostalCode", sourcePostalCode);
-            cmd.Parameters.AddWithValue("expiryDate", expiryDate.ToDateTime(TimeOnly.MinValue));
-            cmd.Parameters.AddWithValue("manufactureDate", manufacturingDate.Date);
-            cmd.Parameters.AddWithValue("arrivalDate", arrivalDate.ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("expiryDate", expiryDate);
+            cmd.Parameters.AddWithValue("manufactureDate", manufacturingDate);
+            cmd.Parameters.AddWithValue("arrivalDate", arrivalDate);
 
             var result = await cmd.ExecuteScalarAsync();
             return Convert.ToInt32(result);

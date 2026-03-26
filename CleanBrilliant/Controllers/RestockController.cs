@@ -187,24 +187,5 @@ namespace CleanBrilliant.Controllers
             var rows = await _control.GetInBoundInformation(supplierId);
             return Ok(rows);
         }
-
-        // GET api/restocks/supplier/10/timeline
-        [HttpGet("supplier/{supplierId:int}/timeline")]
-        public async Task<IActionResult> SupplierTimeline([FromRoute] int supplierId)
-        {
-            if (supplierId <= 0)
-                return BadRequest("Invalid supplierId.");
-
-            var rows = await _control.ListSupplierDeliveryTimeline(supplierId);
-
-            var payload = rows.Select(x => new
-            {
-                productId = x.Item1,
-                expectedDate = x.Item2,
-                actualDate = x.Item3 == DateOnly.MinValue ? (DateOnly?)null : x.Item3
-            });
-
-            return Ok(payload);
-        }
     }
 }

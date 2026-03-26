@@ -19,6 +19,13 @@ namespace CleanBrilliant.Domain.Control
             _productGateway = productGateway;
         }
 
+        // + doesSupplierProductMappingExist(supplierID: Int, productID: Int): Boolean
+        public Task<bool> DoesSupplierProductMappingExist(int supplierID, int productID)
+        {
+            return _gateway.ExistsBySupplierAndProduct(supplierID, productID);
+        }
+
+
         // + createSupplierProduct(...): Int
         public async Task<int> CreateSupplierProduct(int supplierID, int productID, int leadTimeDays, decimal unitCost)
         {

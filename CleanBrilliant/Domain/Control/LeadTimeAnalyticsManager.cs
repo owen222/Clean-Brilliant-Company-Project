@@ -23,14 +23,16 @@ namespace CleanBrilliant.Domain.Control
             _snapshotMapper = snapshotMapper;
         }
 
-        public async Task UpdateAsync(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        public async Task UpdateAsync(int supplierId, int productId, int restockOrderId, int expectedQuantity, int receivedQuantity, DateTime expectedDate, DateTime actualDate)
         {
             if (productId <= 0 || expectedDate == default || actualDate == default)
             {
                 return;
             }
 
-            await RecordLeadTimeSnapshotAsync(productId, expectedDate, actualDate);
+            var expectedDateOnly = DateOnly.FromDateTime(expectedDate);
+            var actualDateOnly = DateOnly.FromDateTime(actualDate);
+            await RecordLeadTimeSnapshotAsync(productId, expectedDateOnly, actualDateOnly);
         }
 
         // ILeadTimeAnalyticsService implementation

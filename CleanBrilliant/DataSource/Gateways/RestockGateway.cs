@@ -76,8 +76,8 @@ namespace CleanBrilliant.Data.Gateways
             int productId,
             int supplierId,
             int quantity,
-            DateOnly orderDate,
-            DateOnly expectedDeliveryDate,
+            DateTime orderDate,
+            DateTime expectedDeliveryDate,
             RestockOrderStatus status)
         {
             const string sql = @"
@@ -108,8 +108,8 @@ namespace CleanBrilliant.Data.Gateways
             cmd.Parameters.AddWithValue("productId", productId);
             cmd.Parameters.AddWithValue("supplierId", supplierId);
             cmd.Parameters.AddWithValue("quantity", quantity);
-            cmd.Parameters.AddWithValue("orderDate", orderDate.ToDateTime(TimeOnly.MinValue));
-            cmd.Parameters.AddWithValue("expectedDeliveryDate", expectedDeliveryDate.ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("orderDate", orderDate);
+            cmd.Parameters.AddWithValue("expectedDeliveryDate", expectedDeliveryDate);
             cmd.Parameters.AddWithValue("status", status.ToString());
 
             var result = await cmd.ExecuteScalarAsync();
