@@ -1,6 +1,7 @@
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -102,9 +103,9 @@ namespace CleanBrilliant.Domain.Control
                     FinalScore = finalScore
                 };
                 // RiskLevel: >90 = LOW, 70-90 = MEDIUM, <70 = HIGH
-                record.RiskLevel = finalScore > 90f ? RiskLevel.LOW
-                                    : finalScore >= 70f ? RiskLevel.MEDIUM
-                                    : RiskLevel.HIGH;
+                record.RiskLevel = finalScore > 90f ? CleanBrilliant.Domain.Enum.RiskLevel.LOW
+                                    : finalScore >= 70f ? CleanBrilliant.Domain.Enum.RiskLevel.MEDIUM
+                                    : CleanBrilliant.Domain.Enum.RiskLevel.HIGH;
                 _recordMapper.Insert(record);
             }
             else
@@ -113,9 +114,9 @@ namespace CleanBrilliant.Domain.Control
                 record.OnTimeScore = onTimeScore;
                 record.AccuracyScore = accuracyScore;
                 record.FinalScore = finalScore;
-                record.RiskLevel = finalScore > 90f ? RiskLevel.LOW
-                                    : finalScore >= 70f ? RiskLevel.MEDIUM
-                                    : RiskLevel.HIGH;
+                record.RiskLevel = finalScore > 90f ? CleanBrilliant.Domain.Enum.RiskLevel.LOW
+                                    : finalScore >= 70f ? CleanBrilliant.Domain.Enum.RiskLevel.MEDIUM
+                                    : CleanBrilliant.Domain.Enum.RiskLevel.HIGH;
                 _recordMapper.Update(record);
             }
 
@@ -149,7 +150,7 @@ namespace CleanBrilliant.Domain.Control
                     supplierId: Convert.ToInt32(row["supplier_id"]),
                     quantity: Convert.ToInt32(row["quantity"]),
                     expectedDeliveryDate: expectedDeliveryDate,
-                    status: Enum.TryParse<RestockOrderStatus>(row["status"].ToString(), out var s) ? s : RestockOrderStatus.DRAFT,
+                    status: System.Enum.TryParse<RestockOrderStatus>(row["status"].ToString(), out var s) ? s : RestockOrderStatus.DRAFT,
                     orderDate: orderDate,
                     restockOrderId: Convert.ToInt32(row["restock_order_id"])
                 ));
@@ -203,7 +204,7 @@ namespace CleanBrilliant.Domain.Control
 
         public List<PerformanceRecord> GetHighRiskSuppliers()
         {
-            return _recordMapper.FindByRiskLevel(RiskLevel.HIGH);
+            return _recordMapper.FindByRiskLevel(CleanBrilliant.Domain.Enum.RiskLevel.HIGH);
         }
 
         public void Attach(ISupplierScoreObserver observer)
