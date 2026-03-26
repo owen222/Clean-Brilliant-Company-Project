@@ -3,6 +3,7 @@ using CleanBrilliantProject.Data.Ef;
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Linq;

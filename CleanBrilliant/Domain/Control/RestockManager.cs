@@ -221,7 +221,7 @@ namespace CleanBrilliant.Domain.Control
             {
                 var statusText = row["status"]?.ToString() ?? RestockOrderStatus.DRAFT.ToString();
 
-                if (!Enum.TryParse(statusText, true, out RestockOrderStatus status))
+                    if (!System.Enum.TryParse(statusText, true, out RestockOrderStatus status))
                 {
                     status = RestockOrderStatus.DRAFT;
                 }

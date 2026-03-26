@@ -5,6 +5,7 @@ using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using CleanBrilliant.Domain.Factory;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
