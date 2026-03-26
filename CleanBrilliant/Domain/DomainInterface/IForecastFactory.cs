@@ -1,4 +1,5 @@
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 
 namespace CleanBrilliant.Domain.DomainInterface
 {
@@ -8,11 +9,10 @@ namespace CleanBrilliant.Domain.DomainInterface
             int productId,
             int forecastPeriod,
             List<double>? predictedDemand,
-            Forecast.Level confidenceLevel,
             int recommendedOrderQuantity,
             DateTime suggestedReplenishmentDate,
             int currentStockLevel,
             int leadTimeBuffer,
-            string forecastMethod = "manual");
+            ForecastMethod forecastMethod = ForecastMethod.MOVING_AVERAGE);
     }
 }

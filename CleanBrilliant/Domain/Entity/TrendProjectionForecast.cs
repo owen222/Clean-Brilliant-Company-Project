@@ -1,25 +1,25 @@
+using CleanBrilliant.Domain.Enum;
+
 namespace CleanBrilliant.Domain.Entity
 {
-    public class MLForecast : Forecast
+    public class TrendProjectionForecast : Forecast
     {
         private const double TrendWeight = 0.35;
         private const double BaselineWeight = 0.65;
 
-        public MLForecast(
+        public TrendProjectionForecast(
             int productId,
             int forecastPeriod,
             List<double> predictedDemand,
-            Level confidenceLevel,
             int recommendedOrderQuantity,
             DateTime suggestedReplenishmentDate,
             int currentStockLevel,
             int leadTimeBuffer,
-            string forecastMethod = "ml")
+            ForecastMethod forecastMethod = ForecastMethod.TREND_PROJECTION)
             : base(
                 productId,
                 forecastPeriod,
                 predictedDemand,
-                confidenceLevel,
                 recommendedOrderQuantity,
                 suggestedReplenishmentDate,
                 currentStockLevel,

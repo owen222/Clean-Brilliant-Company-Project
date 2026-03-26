@@ -14,13 +14,21 @@ namespace CleanBrilliant.Domain.Control
         private readonly IInboundStockGateway _inbound_stock_gateway;
         private readonly IStockCommand _stock_command;
         private readonly ISupplierScoring _supplierScoringManager;
+        private readonly ILeadTimeAnalyticsService _leadTimeAnalyticsService;
 
-        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command, ISupplierScoring scoring)
+        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command, ISupplierScoring scoring, ILeadTimeAnalyticsService leadTimeAnalyticsService)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
             _stock_command = stock_command;
             _supplierScoringManager = scoring;
+            _leadTimeAnalyticsService = leadTimeAnalyticsService;
+
+            if (_supplierScoringManager is IRestockObserver supplierObserver)
+                RegisterObserver(supplierObserver);
+
+            if (_leadTimeAnalyticsService is IRestockObserver leadTimeObserver)
+                RegisterObserver(leadTimeObserver);
         }
 
         public async Task<IReadOnlyList<RestockOrder>> ViewRestockOrders()
@@ -132,11 +140,8 @@ namespace CleanBrilliant.Domain.Control
                     RestockOrderStatus.FULFILLED
                 );
 
-                _ = NotifyObserversAsync(source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
+                await NotifyObserversAsync(receiptInfo.SupplierId, receiptInfo.ProductId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
-
-            // Trigger supplier scoring update after inbound receipt
-            _supplierScoringManager.GenerateScore(receiptInfo.SupplierId);
         }
 
         public async Task<List<Dictionary<string, int>>> GetInBoundInformation(int supplierID)
@@ -200,7 +205,7 @@ namespace CleanBrilliant.Domain.Control
             {
                 var statusText = row["status"]?.ToString() ?? RestockOrderStatus.DRAFT.ToString();
 
-                if (!Enum.TryParse(statusText, true, out RestockOrderStatus status))
+                if (!System.Enum.TryParse(statusText, true, out RestockOrderStatus status))
                 {
                     status = RestockOrderStatus.DRAFT;
                 }
