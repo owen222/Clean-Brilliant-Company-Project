@@ -71,14 +71,6 @@ namespace CleanBrilliant.Domain.Entity
         // public float GetToxicPercentage() => _getToxicPercentage();
 
         // Public methods to access setters
-        public void SetName(string name) => _setName(name);
-        public void SetDescription(string description) => _setDescription(description);
-        public void SetCategoryId(int categoryId) => _setCategoryId(categoryId);
-        public void SetVolume(decimal volume) => _setVolume(volume);
-        public void SetWeight(int weight) => _setWeight(weight);
-        public void SetIngredients(string ingredients) => _setIngredients(ingredients);
-        public void SetUnitCost(decimal unitCost) => _setUnitCost(unitCost);
-        public void SetSellPrice(decimal sellPrice) => _setSellPrice(sellPrice);
-        // public void SetToxicPercentage(float toxicPercentage) => _setToxicPercentage(toxicPercentage);
+       
     }
 }
