@@ -1,5 +1,3 @@
-using CleanBrilliant.Data.Gateways;
-using CleanBrilliant.DataSource.Gateways;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
@@ -49,70 +47,60 @@ namespace CleanBrilliant.Domain.Control
             newOnTime = Math.Clamp(newOnTime, 0f, 1f);
 
             var records = _recordMapper.FindBySupplier(supplierId);
+            var priorCount = records.Count;
+            var latestRecord = records.OrderByDescending(r => r.TransactionDate).FirstOrDefault();
+
+            var priorAccuracyAverage = latestRecord is null ? 0f : latestRecord.AccuracyScore / 50f;
+            var priorOnTimeAverage = latestRecord is null ? 0f : latestRecord.OnTimeScore / 50f;
+
+            var updatedAccuracy = ((priorAccuracyAverage * priorCount) + newAccuracy) / (priorCount + 1);
+            var updatedOnTime = ((priorOnTimeAverage * priorCount) + newOnTime) / (priorCount + 1);
+
+            updatedAccuracy = Math.Clamp(updatedAccuracy, 0f, 1f);
+            updatedOnTime = Math.Clamp(updatedOnTime, 0f, 1f);
+
+            float accuracyScore = updatedAccuracy * 50f;
+            float onTimeScore = updatedOnTime * 50f;
+            float finalScore = Math.Min(accuracyScore + onTimeScore, 100f);
+
             PerformanceRecord record;
-
-            if (!records.Any())
+            if (latestRecord is null)
             {
-                float accuracyScore = newAccuracy * 50f;
-                float onTimeScore = newOnTime * 50f;
-                float finalScore = accuracyScore + onTimeScore;
-                if (finalScore > 100f) finalScore = 100f;
-
                 record = new PerformanceRecord
                 {
                     SupplierId = supplierId,
                     TransactionDate = DateTime.UtcNow,
                     AccuracyScore = accuracyScore,
                     OnTimeScore = onTimeScore,
-                    FinalScore = finalScore
-                    //To add count
+                    FinalScore = finalScore,
+                    RiskLevel = ResolveRiskLevel(finalScore)
                 };
-
-                record.RiskLevel = finalScore > 90f
-                    ? CleanBrilliant.Domain.Enum.RiskLevel.LOW
-                    : finalScore >= 70f
-                        ? CleanBrilliant.Domain.Enum.RiskLevel.MEDIUM
-                        : CleanBrilliant.Domain.Enum.RiskLevel.HIGH;
 
                 _recordMapper.Insert(record);
             }
             else
             {
-                record = records.OrderByDescending(r => r.TransactionDate).First();
-
-                int oldCount = 1; // Stub to update with actual count from record when count is added to PerformanceRecord
-
-                float oldAccuracy = record.AccuracyScore / 50f;
-                float oldOnTime = record.OnTimeScore / 50f;
-
-                float updatedAccuracy = ((oldAccuracy * oldCount) + newAccuracy) / (oldCount + 1);
-                float updatedOnTime = ((oldOnTime * oldCount) + newOnTime) / (oldCount + 1);
-
-                updatedAccuracy = Math.Clamp(updatedAccuracy, 0f, 1f);
-                updatedOnTime = Math.Clamp(updatedOnTime, 0f, 1f);
-
-                float accuracyScore = updatedAccuracy * 50f;
-                float onTimeScore = updatedOnTime * 50f;
-                float finalScore = accuracyScore + onTimeScore;
-                if (finalScore > 100f) finalScore = 100f;
-
+                record = latestRecord;
                 record.TransactionDate = DateTime.UtcNow;
                 record.AccuracyScore = accuracyScore;
                 record.OnTimeScore = onTimeScore;
                 record.FinalScore = finalScore;
-                //record.ScoreCount = oldCount + 1;
-
-                record.RiskLevel = finalScore > 90f
-                    ? CleanBrilliant.Domain.Enum.RiskLevel.LOW
-                    : finalScore >= 70f
-                        ? CleanBrilliant.Domain.Enum.RiskLevel.MEDIUM
-                        : CleanBrilliant.Domain.Enum.RiskLevel.HIGH;
+                record.RiskLevel = ResolveRiskLevel(finalScore);
 
                 _recordMapper.Update(record);
             }
 
             _lastUpdatedRecord = record;
             NotifyObservers();
+        }
+
+        private static RiskLevel ResolveRiskLevel(float finalScore)
+        {
+            return finalScore > 90f
+                ? RiskLevel.LOW
+                : finalScore >= 70f
+                    ? RiskLevel.MEDIUM
+                    : RiskLevel.HIGH;
         }
 
 
