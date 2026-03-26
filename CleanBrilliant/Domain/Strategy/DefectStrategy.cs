@@ -31,15 +31,15 @@ namespace CleanBrilliant.Domain.Strategy
                 remaining -= take;
             }
 
-            // Fall back to remaining batches by expiry FIFO
+            // Fall back to remaining batches by earliest manufacturing date, then earliest expiry date
             if (remaining > 0)
             {
                 var deductedIds = deductions.Select(d => d.serialBatchId).ToHashSet();
 
                 var remainingBatches = stock.GetBatches()
                     .Where(b => b.GetQuantity() > 0 && !deductedIds.Contains(b.GetSerialBatchID()))
-                    .OrderBy(b => b.GetExpiryDate())
-                    .ThenBy(b => b.GetReceivedDate())
+                    .OrderBy(b => b.GetManufacturingDate())
+                    .ThenBy(b => b.GetExpiryDate())
                     .ToList();
 
                 foreach (var batch in remainingBatches)
