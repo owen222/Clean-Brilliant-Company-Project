@@ -7,9 +7,11 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="mb-1">Executive KPI Summary Dashboard</h1>
+            <p class="text-muted mb-0">Live KPI summary from the database.</p>
         </div>
     </div>
 
+    <!-- Filter / Date Range Controls -->
     <div class="card mb-4">
         <div class="card-header">Dashboard Filters</div>
         <div class="card-body">
@@ -47,6 +49,7 @@
         </div>
     </div>
 
+    <!-- KPI Summary Cards -->
     <div class="row g-3 mb-4">
         <div class="col-md-4">
             <div class="card">
@@ -60,7 +63,7 @@
         <div class="col-md-4">
             <div class="card">
                 <div class="card-body">
-                    <div class="text-muted">Stock Out Count</div>
+                    <div class="text-muted">Stockout Count</div>
                     <h2 id="stockoutCount">-</h2>
                 </div>
             </div>
@@ -76,15 +79,7 @@
         </div>
     </div>
 
-    <div class="row g-4 mb-4">
-        <div class="col-lg-12">
-            <div class="card">
-                <div class="card-header">Active KPI Configuration</div>
-                <ul class="list-group list-group-flush" id="activeKpiList"></ul>
-            </div>
-        </div>
-    </div>
-
+    <!-- Movement Ranking Lists -->
     <div class="row g-4 mb-4">
         <div class="col-lg-4">
             <div class="card">
@@ -108,6 +103,7 @@
         </div>
     </div>
 
+    <!-- Clearance Recommendations -->
     <div class="row g-4">
         <div class="col-lg-12">
             <div class="card">
@@ -134,82 +130,32 @@
     }
 
     async function loadDashboard() {
-        try {
-            const startDate = document.getElementById('startDate').value;
-            const endDate = document.getElementById('endDate').value;
-            const movementCategory = document.getElementById('movementCategory').value;
-            const topN = document.getElementById('topN').value || 5;
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const movementCategory = document.getElementById('movementCategory').value;
+        const topN = document.getElementById('topN').value || 5;
 
-            const params = new URLSearchParams();
-            if (startDate) params.append('startDate', startDate);
-            if (endDate) params.append('endDate', endDate);
-            if (movementCategory) params.append('movementCategory', movementCategory);
-            params.append('topN', topN);
+        const params = new URLSearchParams();
+        if (startDate) params.append('startDate', startDate);
+        if (endDate) params.append('endDate', endDate);
+        if (movementCategory) params.append('movementCategory', movementCategory);
+        params.append('topN', topN);
 
-            const res = await fetch('/api/executive-dashboard?' + params.toString());
+        const res = await fetch('/api/executive-dashboard?' + params.toString());
+        const data = await res.json();
 
-            if (!res.ok) {
-                throw new Error(`HTTP ${res.status}`);
-            }
+        document.getElementById('totalTransactions').textContent = data.summary?.totalTransactions ?? 0;
+        document.getElementById('stockoutCount').textContent = data.summary?.stockoutCount ?? 0;
+        document.getElementById('lowStockCount').textContent = data.summary?.lowStockCount ?? 0;
 
-            const data = await res.json();
-            console.log("Dashboard data:", data);
-
-            document.getElementById('totalTransactions').textContent = data.summary?.totalTransactions ?? 0;
-            document.getElementById('stockoutCount').textContent = data.summary?.stockoutCount ?? 0;
-            document.getElementById('lowStockCount').textContent = data.summary?.lowStockCount ?? 0;
-
-            renderKpiConfigList('activeKpiList', data.activeKpis || []);
-            renderProductRankingList('fastList', data.topFastMoving || []);
-            renderProductRankingList('slowList', data.topSlowMoving || []);
-            renderProductRankingList('nonMovingList', data.topNonMoving || []);
-            renderClearanceList('clearanceList', data.clearanceRecommendations || []);
-        } catch (err) {
-            console.error("Failed to load dashboard:", err);
-        }
-    }
-
-    function formatFormula(formula) {
-    switch ((formula || '').trim()) {
-        case 'COUNT(txn_id)':
-            return 'Counts transaction records';
-        case 'COUNT(products with qty = 0)':
-            return 'Counts products with zero stock';
-        case 'COUNT(products below threshold)':
-            return 'Counts products below warning threshold';
-        default:
-            return formula || 'Not specified';
-    }
-}
-
-    function renderKpiConfigList(elementId, items) {
-        const el = document.getElementById(elementId);
-        if (!el) return;
-
-        if (!items || items.length === 0) {
-            el.innerHTML = '<li class="list-group-item text-muted">No active KPI configuration</li>';
-            return;
-        }
-
-        el.innerHTML = items.map(k => `
-            <li class="list-group-item">
-                <div class="fw-semibold">${k.kpiName}</div>
-                <div class="small text-muted">
-                    Source: ${k.dataSource} |
-                    Refresh: ${k.refreshFrequency} |
-                    Threshold: ${k.thresholdWarning} |
-                    Position: ${k.dashboardPosition}
-                </div>
-                <div class="small text-secondary">
-                    Meaning: ${formatFormula(k.calculationFormula)}
-                </div>
-            </li>
-        `).join('');
+        renderProductRankingList('fastList', data.topFastMoving || []);
+        renderProductRankingList('slowList', data.topSlowMoving || []);
+        renderProductRankingList('nonMovingList', data.topNonMoving || []);
+        renderClearanceList('clearanceList', data.clearanceRecommendations || []);
     }
 
     function renderProductRankingList(elementId, items) {
         const el = document.getElementById(elementId);
-        if (!el) return;
 
         if (!items || items.length === 0) {
             el.innerHTML = '<li class="list-group-item text-muted">No data</li>';
@@ -218,13 +164,9 @@
 
         el.innerHTML = items.map(i => `
             <li class="list-group-item">
-                <div class="fw-semibold">#${i.rank} ${i.productName}</div>
+                <div class="fw-semibold">${i.productName}</div>
                 <div class="small text-muted">
-                    Product ID: ${i.productId} |
-                    Outbound: ${i.totalOutboundQty} |
-                    Velocity: ${Number(i.salesVelocity).toFixed(2)} |
-                    Days In Stock: ${i.daysInStock} |
-                    Days Since Last Outbound: ${i.daysSinceLastOutbound}
+                    Product ID: ${i.productId} | Outbound: ${i.totalOutboundQty} | Velocity: ${i.salesVelocity}
                 </div>
             </li>
         `).join('');
@@ -232,7 +174,6 @@
 
     function renderClearanceList(elementId, items) {
         const el = document.getElementById(elementId);
-        if (!el) return;
 
         if (!items || items.length === 0) {
             el.innerHTML = '<li class="list-group-item text-muted">No clearance recommendations</li>';
@@ -243,23 +184,17 @@
             <li class="list-group-item">
                 <div class="fw-semibold">${i.name}</div>
                 <div class="small text-muted">
-                    Product ID: ${i.id} |
-                    Unit Cost: ${Number(i.unitCost).toFixed(2)} |
-                    Sell Price: ${Number(i.sellPrice).toFixed(2)}
+                    Product ID: ${i.id}
                 </div>
             </li>
         `).join('');
     }
 
+    document.getElementById('applyFilterBtn').addEventListener('click', loadDashboard);
+    document.getElementById('refreshBtn').addEventListener('click', loadDashboard);
+
     document.addEventListener('DOMContentLoaded', () => {
         setDefaultDates();
-
-        const applyBtn = document.getElementById('applyFilterBtn');
-        const refreshBtn = document.getElementById('refreshBtn');
-
-        if (applyBtn) applyBtn.addEventListener('click', loadDashboard);
-        if (refreshBtn) refreshBtn.addEventListener('click', loadDashboard);
-
         loadDashboard();
     });
 </script>
