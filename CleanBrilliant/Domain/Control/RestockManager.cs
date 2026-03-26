@@ -14,22 +14,21 @@ namespace CleanBrilliant.Domain.Control
         private readonly IRestockGateway _restock_gateway;
         private readonly IInboundStockGateway _inbound_stock_gateway;
         private readonly IStockCommand _stock_command;
-        private readonly ISupplierScoring _supplierScoringManager;
-        private readonly ILeadTimeAnalyticsService _leadTimeAnalyticsService;
 
-        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command, ISupplierScoring scoring, ILeadTimeAnalyticsService leadTimeAnalyticsService)
+        public RestockManager(
+            IRestockGateway restock_gateway,
+            IInboundStockGateway inbound_stock_gateway,
+            IStockCommand stock_command,
+            IEnumerable<IRestockObserver> observers)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
             _stock_command = stock_command;
-            _supplierScoringManager = scoring;
-            _leadTimeAnalyticsService = leadTimeAnalyticsService;
 
-            if (_supplierScoringManager is IRestockObserver supplierObserver)
-                RegisterObserver(supplierObserver);
-
-            if (_leadTimeAnalyticsService is IRestockObserver leadTimeObserver)
-                RegisterObserver(leadTimeObserver);
+            foreach (var observer in observers)
+            {
+                RegisterObserver(observer);
+            }
         }
 
         public async Task<IReadOnlyList<RestockOrder>> ViewRestockOrders()
@@ -140,9 +139,9 @@ namespace CleanBrilliant.Domain.Control
                     restockOrderID,
                     RestockOrderStatus.FULFILLED
                 );
-
-                await NotifyObserversAsync(receiptInfo.SupplierId, receiptInfo.ProductId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
+
+            await NotifyObserversAsync(receiptInfo.SupplierId, receiptInfo.ProductId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
         }
 
         public async Task<List<Dictionary<string, int>>> GetInBoundInformation(int supplierID)
