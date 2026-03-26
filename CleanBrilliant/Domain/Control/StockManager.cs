@@ -131,7 +131,8 @@ namespace CleanBrilliant.Domain.Control
                 return;
 
             // Strategy decides which batches to deduct
-            var deductions = _stockDeductionStrategy.DeductStock(stock, quantity);
+            var defects    = GetAllDefects(stock);
+            var deductions = _stockDeductionStrategy.DeductStock(stock, quantity, defects);
 
             foreach (var (serialBatchId, deductQty) in deductions)
             {
@@ -162,7 +163,10 @@ namespace CleanBrilliant.Domain.Control
                         batch.GetReceivedDate(),
                         newQuantity
                     );
-                    this._transaction.CreateTransaction(productId, quantity, await GetProductCurrentStockLevel(productId),"SALE");
+                    this._transaction.CreateTransaction(
+                        productId, 
+                        quantity, 
+                        await GetProductCurrentStockLevel(productId),"SALE");
                 }
             }
         }
@@ -386,6 +390,11 @@ namespace CleanBrilliant.Domain.Control
             return allocations;
         }
 
+
+        private IEnumerable<DefectItem> GetAllDefects(Stock stock)
+        {
+            return stock.GetBatches().SelectMany(b => b.GetDefectItems());
+        }
 
         private Stock MapRowToStock(DataRow row)
         {

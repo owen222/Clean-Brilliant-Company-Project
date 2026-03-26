@@ -6,7 +6,7 @@ namespace CleanBrilliant.Domain.Strategy
     // Deducts stock from batches soonest to expire first (FEFO)
     public class ExpiryFIFOStrategy : IStockDeductionStrategy
     {
-        public List<(int serialBatchId, int quantity)> DeductStock(Stock stock, int quantity)
+        public List<(int serialBatchId, int quantity)> DeductStock(Stock stock, int quantity, IEnumerable<DefectItem> defects)
         {
             var deductions = new List<(int, int)>();
             int remaining = quantity;

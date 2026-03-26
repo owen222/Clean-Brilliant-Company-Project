@@ -15,12 +15,9 @@ namespace CleanBrilliant.Domain.Entity
         }
 
         // Private getters
-        private int _getProductId() => _productId;
-        private int _getLowStockThreshold() => _lowStockThreshold;
         private List<ProductBatch> _getBatches() => _batches;
 
         // Private setters
-        private void _setLowStockThreshold(int lowStockThreshold) => _lowStockThreshold = lowStockThreshold;
         private void _setBatches(List<ProductBatch> batches) => _batches = batches ?? [];
 
         // Public methods to access getters
@@ -28,19 +25,5 @@ namespace CleanBrilliant.Domain.Entity
 
         // Public methods to access setters
         public void SetBatches(List<ProductBatch> batches) => _setBatches(batches);
-
-        // Domain behaviour
-        public bool IsLowStock() => GetCurrentQuantity() <= _getLowStockThreshold();
-
-        public int GetCurrentQuantity()
-        {
-            return _getBatches().Sum(b => b.GetQuantity());
-        }
-
-        public IEnumerable<DefectItem> GetAllDefects()
-        {
-            // flatten all defects across all batches
-            return _getBatches().SelectMany(b => b.GetDefectItems());
-        }
     }
 }
