@@ -1,24 +1,32 @@
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring
+    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring, IRestockObserver
     {
         private readonly IPerformanceRecordMapper _recordMapper;
         private readonly IRestockGateway _restockGateway;
         private readonly IInboundStockGateway _inboundStockGateway;
         private readonly List<ISupplierScoreObserver> observers = new();
+        private PerformanceRecord? _lastUpdatedRecord;
 
         public SupplierScoringManager(IPerformanceRecordMapper recordMapper, IRestockGateway restockGateway, IInboundStockGateway inboundStockGateway)
         {
             _recordMapper = recordMapper;
             _restockGateway = restockGateway;
             _inboundStockGateway = inboundStockGateway;
+        }
+
+        public Task UpdateAsync(int supplierId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        {
+            GenerateScore(supplierId);
+            return Task.CompletedTask;
         }
 
         public float CalculateTimeliness(DateTime expectedDate, DateTime receivedDate)
@@ -95,9 +103,9 @@ namespace CleanBrilliant.Domain.Control
                     FinalScore = finalScore
                 };
                 // RiskLevel: >90 = LOW, 70-90 = MEDIUM, <70 = HIGH
-                record.RiskLevel = finalScore > 90f ? RiskLevel.LOW
-                                    : finalScore >= 70f ? RiskLevel.MEDIUM
-                                    : RiskLevel.HIGH;
+                record.RiskLevel = finalScore > 90f ? CleanBrilliant.Domain.Enum.RiskLevel.LOW
+                                    : finalScore >= 70f ? CleanBrilliant.Domain.Enum.RiskLevel.MEDIUM
+                                    : CleanBrilliant.Domain.Enum.RiskLevel.HIGH;
                 _recordMapper.Insert(record);
             }
             else
@@ -106,12 +114,13 @@ namespace CleanBrilliant.Domain.Control
                 record.OnTimeScore = onTimeScore;
                 record.AccuracyScore = accuracyScore;
                 record.FinalScore = finalScore;
-                record.RiskLevel = finalScore > 90f ? RiskLevel.LOW
-                                    : finalScore >= 70f ? RiskLevel.MEDIUM
-                                    : RiskLevel.HIGH;
+                record.RiskLevel = finalScore > 90f ? CleanBrilliant.Domain.Enum.RiskLevel.LOW
+                                    : finalScore >= 70f ? CleanBrilliant.Domain.Enum.RiskLevel.MEDIUM
+                                    : CleanBrilliant.Domain.Enum.RiskLevel.HIGH;
                 _recordMapper.Update(record);
             }
 
+            _lastUpdatedRecord = record;
             NotifyObservers();
         }
 
@@ -195,7 +204,7 @@ namespace CleanBrilliant.Domain.Control
 
         public List<PerformanceRecord> GetHighRiskSuppliers()
         {
-            return _recordMapper.FindByRiskLevel(RiskLevel.HIGH);
+            return _recordMapper.FindByRiskLevel(CleanBrilliant.Domain.Enum.RiskLevel.HIGH);
         }
 
         public void Attach(ISupplierScoreObserver observer)
@@ -210,13 +219,14 @@ namespace CleanBrilliant.Domain.Control
 
         public void NotifyObservers()
         {
-            var highRisk = GetHighRiskSuppliers();
+            if (_lastUpdatedRecord == null)
+            {
+                return;
+            }
+
             foreach (var observer in observers)
             {
-                foreach (var record in highRisk)
-                {
-                    observer.Update(record.SupplierId, record.FinalScore, record.RiskLevel);
-                }
+                observer.Update(_lastUpdatedRecord.SupplierId, _lastUpdatedRecord.FinalScore, _lastUpdatedRecord.RiskLevel);
             }
         }
     }

@@ -6,12 +6,12 @@ namespace CleanBrilliant.Domain.Strategy
     // Deducts stock from batches that have defect items first, then falls back to FIFO
     public class DefectStrategy : IStockDeductionStrategy
     {
-        public List<(int serialBatchId, int quantity)> DeductStock(Stock stock, int quantity)
+        public List<(int serialBatchId, int quantity)> DeductStock(Stock stock, int quantity, IEnumerable<DefectItem> defects)
         {
             var deductions = new List<(int serialBatchId, int quantity)>();
             int remaining = quantity;
 
-            var defectBatchIds = stock.GetAllDefects()
+            var defectBatchIds = defects
                 .Select(d => d.GetProductBatchID())
                 .ToHashSet();
 
@@ -31,15 +31,15 @@ namespace CleanBrilliant.Domain.Strategy
                 remaining -= take;
             }
 
-            // Fall back to remaining batches by expiry FIFO
+            // Fall back to remaining batches by earliest manufacturing date, then earliest expiry date
             if (remaining > 0)
             {
                 var deductedIds = deductions.Select(d => d.serialBatchId).ToHashSet();
 
                 var remainingBatches = stock.GetBatches()
                     .Where(b => b.GetQuantity() > 0 && !deductedIds.Contains(b.GetSerialBatchID()))
-                    .OrderBy(b => b.GetExpiryDate())
-                    .ThenBy(b => b.GetReceivedDate())
+                    .OrderBy(b => b.GetManufacturingDate())
+                    .ThenBy(b => b.GetExpiryDate())
                     .ToList();
 
                 foreach (var batch in remainingBatches)
