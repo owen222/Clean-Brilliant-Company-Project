@@ -1,6 +1,5 @@
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
-using CleanBrilliant.Domain.Enum;
 using CleanBrilliantProject.Data.Ef;
 using Npgsql;
 using System;
@@ -173,7 +172,7 @@ namespace CleanBrilliant.DataSource.Gateways
                         OnTimeScore = reader.GetFloat(reader.GetOrdinal("on_time_score")),
                         AccuracyScore = reader.GetFloat(reader.GetOrdinal("accuracy_score")),
                         FinalScore = reader.GetFloat(reader.GetOrdinal("final_score")),
-                        RiskLevel = System.Enum.Parse<RiskLevel>(reader.GetString(reader.GetOrdinal("risk_level")), ignoreCase: true)
+                        RiskLevel = Enum.Parse<RiskLevel>(reader.GetString(reader.GetOrdinal("risk_level")), ignoreCase: true)
                     });
                 }
             }

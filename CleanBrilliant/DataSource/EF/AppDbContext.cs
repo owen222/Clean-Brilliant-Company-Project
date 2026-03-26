@@ -1,5 +1,4 @@
 ﻿using CleanBrilliant.Domain.Entity;
-using CleanBrilliant.Domain.Enum;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,7 +20,7 @@ namespace CleanBrilliantProject.Data.Ef
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
             modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.MovementCategory>("clean_brilliant_company", "movement_category");
-            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Enum.RiskLevel>("clean_brilliant_company", "risk_level");
+            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.RiskLevel>("clean_brilliant_company", "risk_level");
 
             modelBuilder.Entity<KpiConfiguration>(entity =>
             {

@@ -2,21 +2,19 @@ using CleanBrilliantProject.Data.Ef;
 
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.BoundaryInterface;
-using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
-using CleanBrilliant.Domain.Enum;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace CleanBrilliant.Controllers
 {
-    public class PerformanceDashboardPageController : Controller, ISupplierScoreObserver
+    public class PerformanceDashboardPage : Controller, ISupplierScoreObserver
     {
         private readonly IPerformanceRecordMapper _recordMapper;
         public List<PerformanceRecord> Records { get; private set; } = new();
 
-        public PerformanceDashboardPageController(IPerformanceRecordMapper recordMapper)
+        public PerformanceDashboardPage(IPerformanceRecordMapper recordMapper)
         {
             _recordMapper = recordMapper;
         }

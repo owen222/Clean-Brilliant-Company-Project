@@ -13,7 +13,7 @@ namespace CleanBrilliant.Domain.Entity
             DateTime suggestedReplenishmentDate,
             int currentStockLevel,
             int leadTimeBuffer,
-            string forecastMethod = "seasonal_index")
+            string forecastMethod = "seasonal")
             : base(
                 productId,
                 forecastPeriod,

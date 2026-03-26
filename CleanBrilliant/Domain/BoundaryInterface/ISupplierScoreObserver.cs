@@ -1,6 +1,6 @@
-using CleanBrilliant.Domain.Enum;
+using CleanBrilliant.Domain.Entity;
 
-namespace CleanBrilliant.Domain.DomainInterface
+namespace CleanBrilliant.Domain.BoundaryInterface
 {
     public interface ISupplierScoreObserver
     {

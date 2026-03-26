@@ -1,11 +1,11 @@
 namespace CleanBrilliant.Domain.Entity
 {
-    public class TrendProjectionForecast : Forecast
+    public class MLForecast : Forecast
     {
         private const double TrendWeight = 0.35;
         private const double BaselineWeight = 0.65;
 
-        public TrendProjectionForecast(
+        public MLForecast(
             int productId,
             int forecastPeriod,
             List<double> predictedDemand,
@@ -14,7 +14,7 @@ namespace CleanBrilliant.Domain.Entity
             DateTime suggestedReplenishmentDate,
             int currentStockLevel,
             int leadTimeBuffer,
-            string forecastMethod = "trend_projection")
+            string forecastMethod = "ml")
             : base(
                 productId,
                 forecastPeriod,
