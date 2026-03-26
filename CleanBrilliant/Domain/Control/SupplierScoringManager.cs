@@ -7,8 +7,13 @@ using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring
+    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring, IRestockObserver
     {
+        // IRestockObserver implementation
+        public void Update(int supplierId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        {
+            GenerateScore(supplierId);
+        }
         private readonly IPerformanceRecordMapper _recordMapper;
         private readonly IRestockGateway _restockGateway;
         private readonly IInboundStockGateway _inboundStockGateway;
