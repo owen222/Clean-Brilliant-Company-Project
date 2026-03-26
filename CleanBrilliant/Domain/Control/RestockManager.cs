@@ -15,16 +15,26 @@ namespace CleanBrilliant.Domain.Control
         private readonly IStockCommand _stock_command;
         private readonly List<IRestockObserver> observers = new();
         private readonly ISupplierScoring _supplierScoringManager;
+        private readonly ILeadTimeAnalyticsObserver _leadTimeAnalyticsObserver;
 
-        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command, ISupplierScoring scoring)
+        public RestockManager(
+            IRestockGateway restock_gateway,
+            IInboundStockGateway inbound_stock_gateway,
+            IStockCommand stock_command,
+            ISupplierScoring scoring,
+            ILeadTimeAnalyticsObserver leadTimeAnalyticsObserver)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
             _stock_command = stock_command;
             _supplierScoringManager = scoring;
+            _leadTimeAnalyticsObserver = leadTimeAnalyticsObserver;
             // Register SupplierScoringManager as an observer if possible
             if (_supplierScoringManager is IRestockObserver observer)
                 RegisterObserver(observer);
+
+            if (_leadTimeAnalyticsObserver is IRestockObserver leadTimeObserver)
+                RegisterObserver(leadTimeObserver);
         }
 
         // Observer pattern — IRestockSubject implementation
@@ -39,10 +49,10 @@ namespace CleanBrilliant.Domain.Control
             observers.Remove(o);
         }
 
-        public void NotifyObservers(int supplierId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        public void NotifyObservers(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
         {
             foreach (var observer in observers)
-                observer.Update(supplierId, sourcePostal, qty, expectedDate, actualDate);
+                observer.Update(supplierId, productId, sourcePostal, qty, expectedDate, actualDate);
         }
 
         public async Task<IReadOnlyList<RestockOrder>> ViewRestockOrders()
@@ -154,7 +164,7 @@ namespace CleanBrilliant.Domain.Control
                     RestockOrderStatus.FULFILLED
                 );
 
-                NotifyObservers(receiptInfo.SupplierId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
+                NotifyObservers(receiptInfo.SupplierId, receiptInfo.ProductId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
 
             // Supplier scoring update is now triggered by observer, not directly

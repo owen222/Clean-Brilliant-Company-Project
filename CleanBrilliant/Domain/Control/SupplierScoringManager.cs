@@ -10,7 +10,7 @@ namespace CleanBrilliant.Domain.Control
     public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring, IRestockObserver
     {
         // IRestockObserver implementation
-        public void Update(int supplierId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        public void Update(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
         {
             GenerateScore(supplierId);
         }
