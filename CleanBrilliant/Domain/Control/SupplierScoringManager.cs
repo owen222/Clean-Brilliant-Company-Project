@@ -7,18 +7,25 @@ using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring
+    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring, IRestockObserver
     {
         private readonly IPerformanceRecordMapper _recordMapper;
         private readonly IRestockGateway _restockGateway;
         private readonly IInboundStockGateway _inboundStockGateway;
         private readonly List<ISupplierScoreObserver> observers = new();
+        private PerformanceRecord? _lastUpdatedRecord;
 
         public SupplierScoringManager(IPerformanceRecordMapper recordMapper, IRestockGateway restockGateway, IInboundStockGateway inboundStockGateway)
         {
             _recordMapper = recordMapper;
             _restockGateway = restockGateway;
             _inboundStockGateway = inboundStockGateway;
+        }
+
+        public Task UpdateAsync(int supplierId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        {
+            GenerateScore(supplierId);
+            return Task.CompletedTask;
         }
 
         public float CalculateTimeliness(DateTime expectedDate, DateTime receivedDate)
@@ -112,6 +119,7 @@ namespace CleanBrilliant.Domain.Control
                 _recordMapper.Update(record);
             }
 
+            _lastUpdatedRecord = record;
             NotifyObservers();
         }
 
@@ -210,13 +218,14 @@ namespace CleanBrilliant.Domain.Control
 
         public void NotifyObservers()
         {
-            var highRisk = GetHighRiskSuppliers();
+            if (_lastUpdatedRecord == null)
+            {
+                return;
+            }
+
             foreach (var observer in observers)
             {
-                foreach (var record in highRisk)
-                {
-                    observer.Update(record.SupplierId, record.FinalScore, record.RiskLevel);
-                }
+                observer.Update(_lastUpdatedRecord.SupplierId, _lastUpdatedRecord.FinalScore, _lastUpdatedRecord.RiskLevel);
             }
         }
     }
