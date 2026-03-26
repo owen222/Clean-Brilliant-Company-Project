@@ -23,7 +23,7 @@ namespace CleanBrilliant.Domain.Control
             _inboundStockGateway = inboundStockGateway;
         }
 
-        public Task UpdateAsync(int supplierId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        public Task UpdateAsync(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
         {
             GenerateScore(supplierId);
             return Task.CompletedTask;
