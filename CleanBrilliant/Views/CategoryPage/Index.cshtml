@@ -1,0 +1,319 @@
+@{
+    ViewData["Title"] = "Category Management";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="pb-3 mb-4 border-bottom position-relative">
+            <h1 class="display-4">Category Management</h1>
+            <div class="position-absolute bottom-0 start-0 rounded-pill" style="width:2.5rem;height:2px;background:var(--cbc-brand);"></div>
+        </div>
+        <button id="refreshCategoriesBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">Create Category</div>
+                <div class="card-body">
+                    <form id="createCategoryForm">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Name</label>
+                            <input id="name" name="name" class="form-control" maxlength="120" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea id="description" name="description" class="form-control" rows="3" maxlength="500"></textarea>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Create Category</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">Categories</div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="categoriesTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                    <th style="width: 250px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="5" class="text-muted">Loading categories...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-labelledby="editCategoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editCategoryModalLabel">Edit Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editCategoryForm">
+                    <input id="editCategoryId" type="hidden" />
+
+                    <div class="mb-3">
+                        <label for="editName" class="form-label">Name</label>
+                        <input id="editName" class="form-control" maxlength="120" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editDescription" class="form-label">Description</label>
+                        <textarea id="editDescription" class="form-control" rows="3" maxlength="500"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="saveCategoryChangesBtn" class="btn btn-primary">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const categoryApiBase = "/api/categories";
+        let editCategoryModal;
+        const categoryCache = new Map();
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            editCategoryModal = new bootstrap.Modal(document.getElementById("editCategoryModal"));
+
+            wireEvents();
+            await loadCategories();
+        });
+
+        function wireEvents() {
+            document.getElementById("createCategoryForm").addEventListener("submit", createCategory);
+            document.getElementById("refreshCategoriesBtn").addEventListener("click", loadCategories);
+            document.getElementById("saveCategoryChangesBtn").addEventListener("click", saveCategoryChanges);
+        }
+
+        async function loadCategories() {
+            const tbody = document.querySelector("#categoriesTable tbody");
+            tbody.innerHTML = `<tr><td colspan="5" class="text-muted">Loading categories...</td></tr>`;
+
+            try {
+                const response = await fetch(categoryApiBase);
+                if (!response.ok) throw new Error(await response.text());
+
+                const categories = await response.json();
+                categoryCache.clear();
+                (categories || []).forEach(c => categoryCache.set(Number.parseInt(c.categoryId, 10), c));
+
+                if (!categories || categories.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-muted">No categories found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = categories.map(c => {
+                    const isActive = !!c.activityStatus;
+                    const statusBadge = isActive
+                        ? `<span class="badge text-bg-success">Active</span>`
+                        : `<span class="badge text-bg-secondary">Inactive</span>`;
+
+                    const toggleLabel = isActive ? "Deactivate" : "Activate";
+                    const toggleClass = isActive ? "btn-outline-warning" : "btn-outline-success";
+
+                    return `
+                        <tr>
+                            <td>${c.categoryId}</td>
+                            <td class="fw-semibold">${escapeHtml(c.name)}</td>
+                            <td class="text-muted">${escapeHtml(c.description || "-")}</td>
+                            <td>${statusBadge}</td>
+                            <td>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="openEditModalById(${c.categoryId})">Edit</button>
+                                    <button type="button" class="btn btn-sm ${toggleClass}" onclick="toggleCategory(${c.categoryId}, ${isActive})">${toggleLabel}</button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteCategory(${c.categoryId})">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-danger">Failed to load categories.</td></tr>`;
+                showAlert(error.message || "Failed to load categories.", "danger");
+            }
+        }
+
+        async function createCategory(event) {
+            event.preventDefault();
+
+            const payload = collectCreatePayload();
+            if (!payload) return;
+
+            try {
+                const response = await fetch(categoryApiBase, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                document.getElementById("createCategoryForm").reset();
+                showAlert("Category created successfully.", "success");
+                await loadCategories();
+            } catch (error) {
+                showAlert(error.message || "Failed to create category.", "danger");
+            }
+        }
+
+        function openEditModal(category) {
+            document.getElementById("editCategoryId").value = category.categoryId;
+            document.getElementById("editName").value = category.name || "";
+            document.getElementById("editDescription").value = category.description || "";
+
+            editCategoryModal.show();
+        }
+
+        function openEditModalById(categoryId) {
+            const parsedId = Number.parseInt(categoryId, 10);
+            if (!categoryCache.has(parsedId)) {
+                showAlert(`Category #${categoryId} could not be loaded.`, "danger");
+                return;
+            }
+
+            openEditModal(categoryCache.get(parsedId));
+        }
+
+        async function saveCategoryChanges() {
+            const id = Number.parseInt(document.getElementById("editCategoryId").value, 10);
+            const payload = collectEditPayload();
+            if (!payload) return;
+
+            try {
+                const response = await fetch(`${categoryApiBase}/update/${id}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                editCategoryModal.hide();
+                showAlert("Category updated successfully.", "success");
+                await loadCategories();
+            } catch (error) {
+                showAlert(error.message || "Failed to update category.", "danger");
+            }
+        }
+
+        async function toggleCategory(categoryId, isActive) {
+            const action = isActive ? "deactivate" : "activate";
+            const label = isActive ? "Deactivate" : "Activate";
+
+            if (!confirm(`${label} category #${categoryId}?`)) return;
+
+            try {
+                const response = await fetch(`${categoryApiBase}/${action}/${categoryId}`, {
+                    method: "POST"
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert(`Category #${categoryId} ${label.toLowerCase()}d successfully.`, "success");
+                await loadCategories();
+            } catch (error) {
+                showAlert(error.message || `Failed to ${label.toLowerCase()} category.`, "danger");
+            }
+        }
+
+        async function deleteCategory(categoryId) {
+            if (!confirm(`Delete category #${categoryId}?`)) return;
+
+            try {
+                const response = await fetch(`${categoryApiBase}/delete/${categoryId}`, {
+                    method: "POST"
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert(`Category #${categoryId} deleted successfully.`, "success");
+                await loadCategories();
+            } catch (error) {
+                showAlert(error.message || "Failed to delete category.", "danger");
+            }
+        }
+
+        function collectCreatePayload() {
+            return buildPayload({
+                name: document.getElementById("name").value,
+                description: document.getElementById("description").value
+            });
+        }
+
+        function collectEditPayload() {
+            return buildPayload({
+                name: document.getElementById("editName").value,
+                description: document.getElementById("editDescription").value
+            });
+        }
+
+        function buildPayload(source) {
+            const payload = {
+                name: (source.name || "").trim(),
+                description: (source.description || "").trim(),
+                activityStatus: true
+            };
+
+            if (!payload.name) {
+                showAlert("Name is required.", "warning");
+                return null;
+            }
+
+            return payload;
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            clearTimeout(alert._timeoutId);
+            alert._timeoutId = setTimeout(() => {
+                alert.classList.add("d-none");
+            }, 4000);
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+    </script>
+}
