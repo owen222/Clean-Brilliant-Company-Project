@@ -23,7 +23,7 @@ namespace CleanBrilliant.Domain.Control
             _snapshotMapper = snapshotMapper;
         }
 
-        public async Task UpdateAsync(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        public async Task UpdateAsync(int supplierId, int productId, int qty, DateOnly expectedDate, DateOnly actualDate)
         {
             if (productId <= 0 || expectedDate == default || actualDate == default)
             {
