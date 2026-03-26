@@ -49,13 +49,12 @@
                                     <th>ID</th>
                                     <th>Name</th>
                                     <th>Description</th>
-                                    <th>Status</th>
-                                    <th style="width: 250px;">Actions</th>
+                                    <th style="width: 170px;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td colspan="5" class="text-muted">Loading categories...</td>
+                                    <td colspan="4" class="text-muted">Loading categories...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -117,7 +116,7 @@
 
         async function loadCategories() {
             const tbody = document.querySelector("#categoriesTable tbody");
-            tbody.innerHTML = `<tr><td colspan="5" class="text-muted">Loading categories...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4" class="text-muted">Loading categories...</td></tr>`;
 
             try {
                 const response = await fetch(categoryApiBase);
@@ -128,29 +127,19 @@
                 (categories || []).forEach(c => categoryCache.set(Number.parseInt(c.categoryId, 10), c));
 
                 if (!categories || categories.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="5" class="text-muted">No categories found.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="4" class="text-muted">No categories found.</td></tr>`;
                     return;
                 }
 
                 tbody.innerHTML = categories.map(c => {
-                    const isActive = !!c.activityStatus;
-                    const statusBadge = isActive
-                        ? `<span class="badge text-bg-success">Active</span>`
-                        : `<span class="badge text-bg-secondary">Inactive</span>`;
-
-                    const toggleLabel = isActive ? "Deactivate" : "Activate";
-                    const toggleClass = isActive ? "btn-outline-warning" : "btn-outline-success";
-
                     return `
                         <tr>
                             <td>${c.categoryId}</td>
                             <td class="fw-semibold">${escapeHtml(c.name)}</td>
                             <td class="text-muted">${escapeHtml(c.description || "-")}</td>
-                            <td>${statusBadge}</td>
                             <td>
                                 <div class="d-flex gap-2 flex-wrap">
                                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="openEditModalById(${c.categoryId})">Edit</button>
-                                    <button type="button" class="btn btn-sm ${toggleClass}" onclick="toggleCategory(${c.categoryId}, ${isActive})">${toggleLabel}</button>
                                     <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteCategory(${c.categoryId})">Delete</button>
                                 </div>
                             </td>
@@ -158,7 +147,7 @@
                     `;
                 }).join("");
             } catch (error) {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-danger">Failed to load categories.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" class="text-danger">Failed to load categories.</td></tr>`;
                 showAlert(error.message || "Failed to load categories.", "danger");
             }
         }
@@ -226,26 +215,6 @@
             }
         }
 
-        async function toggleCategory(categoryId, isActive) {
-            const action = isActive ? "deactivate" : "activate";
-            const label = isActive ? "Deactivate" : "Activate";
-
-            if (!confirm(`${label} category #${categoryId}?`)) return;
-
-            try {
-                const response = await fetch(`${categoryApiBase}/${action}/${categoryId}`, {
-                    method: "POST"
-                });
-
-                if (!response.ok) throw new Error(await response.text());
-
-                showAlert(`Category #${categoryId} ${label.toLowerCase()}d successfully.`, "success");
-                await loadCategories();
-            } catch (error) {
-                showAlert(error.message || `Failed to ${label.toLowerCase()} category.`, "danger");
-            }
-        }
-
         async function deleteCategory(categoryId) {
             if (!confirm(`Delete category #${categoryId}?`)) return;
 
@@ -280,8 +249,7 @@
         function buildPayload(source) {
             const payload = {
                 name: (source.name || "").trim(),
-                description: (source.description || "").trim(),
-                activityStatus: true
+                description: (source.description || "").trim()
             };
 
             if (!payload.name) {

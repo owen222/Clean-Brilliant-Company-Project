@@ -17,8 +17,7 @@ namespace CleanBrilliant.Domain.Control
         // + createCategory(name: String, description: String): Int
         public Task<int> CreateCategory(string name, string description)
         {
-            // default: active on create
-            return _gateway.Create(name, description, activityStatus: true);
+            return _gateway.Create(name, description);
         }
 
         // + updateCategoryName(categoryId: Int, newName: String): Boolean
@@ -31,18 +30,6 @@ namespace CleanBrilliant.Domain.Control
         public Task<bool> UpdateCategoryDescription(int categoryId, string newDescription)
         {
             return _gateway.UpdateCategory(categoryId, null, newDescription);
-        }
-
-        // + activateCategory(categoryId: Int): Boolean
-        public Task<bool> ActivateCategory(int categoryId)
-        {
-            return _gateway.UpdateActivityStatus(categoryId, status: true);
-        }
-
-        // + deactivateCategory(categoryId: Int): Boolean
-        public Task<bool> DeactivateCategory(int categoryId)
-        {
-            return _gateway.UpdateActivityStatus(categoryId, status: false);
         }
 
         // + deleteCategory(categoryId: Int): Boolean
@@ -65,8 +52,7 @@ namespace CleanBrilliant.Domain.Control
             return new Category(
                 (int)row["category_id"],
                 (string)row["name"],
-                row["description"] == DBNull.Value ? "" : (string)row["description"],
-                (bool)row["activity_status"]
+                row["description"] == DBNull.Value ? "" : (string)row["description"]
             );
         }
 
@@ -99,8 +85,7 @@ namespace CleanBrilliant.Domain.Control
                 {
                     Id = (int)row["category_id"],
                     Name = (string)row["name"],
-                    Description = row["description"] == DBNull.Value ? "" : (string)row["description"],
-                    ActivityStatus = (bool)row["activity_status"]
+                    Description = row["description"] == DBNull.Value ? "" : (string)row["description"]
                 });
             }
 

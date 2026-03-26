@@ -14,7 +14,6 @@ namespace CleanBrilliant.Data.Ef.Configurations
             entity.Property(c => c.CategoryId).HasColumnName("category_id").ValueGeneratedOnAdd();
             entity.Property(c => c.Name).HasColumnName("name").IsRequired();
             entity.Property(c => c.Description).HasColumnName("description").IsRequired();
-            entity.Property(c => c.ActivityStatus).HasColumnName("activity_status").IsRequired();
         }
     }
 }
