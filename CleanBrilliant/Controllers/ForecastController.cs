@@ -3,6 +3,7 @@ using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 
 namespace CleanBrilliant.Controllers
 {
@@ -36,9 +37,8 @@ namespace CleanBrilliant.Controllers
             if (request.ForecastPeriod <= 0)
                 return BadRequest(new { success = false, message = "ForecastPeriod must be greater than 0." });
 
-            var method = string.IsNullOrWhiteSpace(request.ForecastMethod)
-                ? "moving_average"
-                : request.ForecastMethod;
+            if (!TryParseForecastMethod(request.ForecastMethod, out var method))
+                return BadRequest(new { success = false, message = "ForecastMethod must be MOVING_AVERAGE, SEASONAL, or TREND_PROJECTION." });
 
             var forecast = await _forecastManager.CalculateDemandForecastAsync(
                 request.ProductId,
@@ -98,12 +98,11 @@ namespace CleanBrilliant.Controllers
                     productId: productId,
                     forecastPeriod: 30,
                     predictedDemand: new List<double> { 10.5, 12.3, 11.8, 13.2, 14.1 },
-                    confidenceLevel: Forecast.Level.high,
                     recommendedOrderQuantity: 100,
                     suggestedReplenishmentDate: DateTime.UtcNow.AddDays(15),
                     currentStockLevel: 50,
                     leadTimeBuffer: 7,
-                    forecastMethod: "manual-test"
+                    forecastMethod: ForecastMethod.MOVING_AVERAGE
                 );
 
                 var forecastId = await _forecastMapper.InsertAsync(testForecast);
@@ -143,19 +142,18 @@ namespace CleanBrilliant.Controllers
             if (request.RecommendedOrderQuantity < 0 || request.CurrentStockLevel < 0 || request.LeadTimeBuffer < 0)
                 return BadRequest(new { success = false, message = "Quantity, stock level, and lead time buffer cannot be negative." });
 
-            if (!Enum.TryParse<Forecast.Level>(request.ConfidenceLevel, true, out var confidenceLevel))
-                return BadRequest(new { success = false, message = "ConfidenceLevel must be Low, Medium, or High." });
+            if (!TryParseForecastMethod(request.ForecastMethod, out var forecastMethod))
+                return BadRequest(new { success = false, message = "ForecastMethod must be MOVING_AVERAGE, SEASONAL, or TREND_PROJECTION." });
 
             var forecast = _forecastFactory.CreateForecast(
                 request.ProductId,
                 request.ForecastPeriod,
                 request.PredictedDemand ?? new List<double>(),
-                confidenceLevel,
                 request.RecommendedOrderQuantity,
                 request.SuggestedReplenishmentDate,
                 request.CurrentStockLevel,
                 request.LeadTimeBuffer,
-                string.IsNullOrWhiteSpace(request.ForecastMethod) ? "manual" : request.ForecastMethod
+                forecastMethod
             );
 
             var forecastId = await _forecastMapper.InsertAsync(forecast);
@@ -267,11 +265,10 @@ namespace CleanBrilliant.Controllers
             public int ProductId { get; set; }
             public int ForecastPeriod { get; set; }
             public List<double>? PredictedDemand { get; set; }
-            public string ConfidenceLevel { get; set; } = "Medium";
             public int RecommendedOrderQuantity { get; set; }
             public DateTime SuggestedReplenishmentDate { get; set; }
             public int CurrentStockLevel { get; set; }
-            public string ForecastMethod { get; set; } = "manual";
+            public string ForecastMethod { get; set; } = "MOVING_AVERAGE";
             public int LeadTimeBuffer { get; set; }
         }
 
@@ -279,7 +276,15 @@ namespace CleanBrilliant.Controllers
         {
             public int ProductId { get; set; }
             public int ForecastPeriod { get; set; } = 30;
-            public string ForecastMethod { get; set; } = "moving_average";
+            public string ForecastMethod { get; set; } = "MOVING_AVERAGE";
+        }
+
+        private static bool TryParseForecastMethod(string? value, out ForecastMethod method)
+        {
+            if (Enum.TryParse(value, true, out method))
+                return true;
+
+            return ForecastMethodExtensions.TryParseStorageValue(value, out method);
         }
     }
 }

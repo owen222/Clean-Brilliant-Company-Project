@@ -15,9 +15,9 @@ namespace CleanBrilliant.Domain.DomainInterface
             _observers.Remove(o);
         }
 
-        public async Task NotifyObserversAsync(int supplierId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        public async Task NotifyObserversAsync(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
         {
-            await Task.WhenAll(_observers.Select(o => o.UpdateAsync(supplierId, sourcePostal, qty, expectedDate, actualDate)));
+            await Task.WhenAll(_observers.Select(o => o.UpdateAsync(supplierId, productId, sourcePostal, qty, expectedDate, actualDate)));
         }
     }
 }

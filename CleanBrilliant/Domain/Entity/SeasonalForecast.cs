@@ -1,3 +1,5 @@
+using CleanBrilliant.Domain.Enum;
+
 namespace CleanBrilliant.Domain.Entity
 {
     public class SeasonalForecast : Forecast
@@ -8,17 +10,15 @@ namespace CleanBrilliant.Domain.Entity
             int productId,
             int forecastPeriod,
             List<double> predictedDemand,
-            Level confidenceLevel,
             int recommendedOrderQuantity,
             DateTime suggestedReplenishmentDate,
             int currentStockLevel,
             int leadTimeBuffer,
-            string forecastMethod = "seasonal")
+            ForecastMethod forecastMethod = ForecastMethod.SEASONAL)
             : base(
                 productId,
                 forecastPeriod,
                 predictedDemand,
-                confidenceLevel,
                 recommendedOrderQuantity,
                 suggestedReplenishmentDate,
                 currentStockLevel,
