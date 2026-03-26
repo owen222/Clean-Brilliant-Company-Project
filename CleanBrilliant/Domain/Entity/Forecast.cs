@@ -1,17 +1,17 @@
+using CleanBrilliant.Domain.Enum;
+
 namespace CleanBrilliant.Domain.Entity
 {
     public abstract class Forecast
     {
-        public enum Level { low, medium, high }
         public int ForecastId { get; private set; }
         public int ProductId { get; private set; }
         public int ForecastPeriod { get; private set; }          // days
         public List<double> PredictedDemand { get; private set; } // daily demand forecast
-        public Level ConfidenceLevel { get; private set; }
         public int RecommendedOrderQuantity { get; private set; }
         public DateTime SuggestedReplenishmentDate { get; private set; }
         public int CurrentStockLevel { get; private set; }
-        public string ForecastMethod { get; private set; }
+        public ForecastMethod ForecastMethod { get; private set; }
         public int LeadTimeBuffer { get; private set; }           // buffer in days
         public DateTime LastUpdated { get; private set; }
 
@@ -19,18 +19,17 @@ namespace CleanBrilliant.Domain.Entity
         private Forecast() 
         { 
             PredictedDemand = new List<double>();
-            ForecastMethod = string.Empty;
+            ForecastMethod = ForecastMethod.MOVING_AVERAGE;
         }
 
         protected Forecast(int productId, int forecastPeriod, List<double> predictedDemand,
-                           Level confidenceLevel, int recommendedOrderQuantity,
+                           int recommendedOrderQuantity,
                            DateTime suggestedReplenishmentDate, int currentStockLevel,
-                           int leadTimeBuffer, string forecastMethod = "manual")
+                           int leadTimeBuffer, ForecastMethod forecastMethod = ForecastMethod.MOVING_AVERAGE)
         {
             ProductId = productId;
             ForecastPeriod = forecastPeriod;
             PredictedDemand = predictedDemand;
-            ConfidenceLevel = confidenceLevel;
             RecommendedOrderQuantity = recommendedOrderQuantity;
             SuggestedReplenishmentDate = suggestedReplenishmentDate;
             CurrentStockLevel = currentStockLevel;
@@ -41,10 +40,9 @@ namespace CleanBrilliant.Domain.Entity
 
         public abstract List<double> GeneratePredictedDemand(IReadOnlyList<int> historicalDemand, int forecastPeriod);
 
-        public void SetPrediction(List<double> predictedDemand, Level confidenceLevel)
+        public void SetPrediction(List<double> predictedDemand)
         {
             PredictedDemand = predictedDemand ?? new List<double>();
-            ConfidenceLevel = confidenceLevel;
             LastUpdated = DateTime.UtcNow;
         }
 

@@ -1,3 +1,5 @@
+using CleanBrilliant.Domain.Enum;
+
 namespace CleanBrilliant.Domain.Entity
 {
     public class MovingAverageForecast : Forecast
@@ -8,17 +10,15 @@ namespace CleanBrilliant.Domain.Entity
             int productId,
             int forecastPeriod,
             List<double> predictedDemand,
-            Level confidenceLevel,
             int recommendedOrderQuantity,
             DateTime suggestedReplenishmentDate,
             int currentStockLevel,
             int leadTimeBuffer,
-            string forecastMethod = "moving_average")
+            ForecastMethod forecastMethod = ForecastMethod.MOVING_AVERAGE)
             : base(
                 productId,
                 forecastPeriod,
                 predictedDemand,
-                confidenceLevel,
                 recommendedOrderQuantity,
                 suggestedReplenishmentDate,
                 currentStockLevel,

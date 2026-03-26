@@ -1,5 +1,6 @@
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.Enum;
 using CleanBrilliant.Infrastructure;
 using Npgsql;
 using NpgsqlTypes;
@@ -151,11 +152,11 @@ namespace CleanBrilliant.Data.Mappers
             cmd.Parameters.AddWithValue("productId", forecast.ProductId);
             cmd.Parameters.AddWithValue("forecastPeriod", forecast.ForecastPeriod);
             cmd.Parameters.Add("predictedDemand", NpgsqlDbType.Jsonb).Value = JsonSerializer.Serialize(forecast.PredictedDemand);
-            cmd.Parameters.AddWithValue("confidenceLevel", forecast.ConfidenceLevel.ToString().ToUpperInvariant());
+            cmd.Parameters.AddWithValue("confidenceLevel", "MEDIUM");
             cmd.Parameters.AddWithValue("recommendedOrderQuantity", forecast.RecommendedOrderQuantity);
             cmd.Parameters.AddWithValue("suggestedReplenishmentDate", forecast.SuggestedReplenishmentDate);
             cmd.Parameters.AddWithValue("currentStockLevel", forecast.CurrentStockLevel);
-            cmd.Parameters.AddWithValue("forecastMethod", forecast.ForecastMethod);
+            cmd.Parameters.AddWithValue("forecastMethod", forecast.ForecastMethod.ToStorageValue());
             cmd.Parameters.AddWithValue("leadTimeBuffer", forecast.LeadTimeBuffer);
             cmd.Parameters.AddWithValue("lastUpdated", forecast.LastUpdated);
 
@@ -188,11 +189,11 @@ namespace CleanBrilliant.Data.Mappers
             cmd.Parameters.AddWithValue("productId", forecast.ProductId);
             cmd.Parameters.AddWithValue("forecastPeriod", forecast.ForecastPeriod);
             cmd.Parameters.Add("predictedDemand", NpgsqlDbType.Jsonb).Value = JsonSerializer.Serialize(forecast.PredictedDemand);
-            cmd.Parameters.AddWithValue("confidenceLevel", forecast.ConfidenceLevel.ToString().ToUpperInvariant());
+            cmd.Parameters.AddWithValue("confidenceLevel", "MEDIUM");
             cmd.Parameters.AddWithValue("recommendedOrderQuantity", forecast.RecommendedOrderQuantity);
             cmd.Parameters.AddWithValue("suggestedReplenishmentDate", forecast.SuggestedReplenishmentDate);
             cmd.Parameters.AddWithValue("currentStockLevel", forecast.CurrentStockLevel);
-            cmd.Parameters.AddWithValue("forecastMethod", forecast.ForecastMethod);
+            cmd.Parameters.AddWithValue("forecastMethod", forecast.ForecastMethod.ToStorageValue());
             cmd.Parameters.AddWithValue("leadTimeBuffer", forecast.LeadTimeBuffer);
             cmd.Parameters.AddWithValue("lastUpdated", forecast.LastUpdated);
             cmd.Parameters.AddWithValue("forecastId", forecast.ForecastId);
@@ -232,7 +233,6 @@ namespace CleanBrilliant.Data.Mappers
             var productId = reader.GetInt32(reader.GetOrdinal("product_id"));
             var forecastPeriod = reader.GetInt32(reader.GetOrdinal("forecast_period"));
             var predictedDemand = ReadPredictedDemand(reader, "predicted_demand");
-            var confidenceLevel = ReadConfidenceLevel(reader, "confidence_level");
             var recommendedOrderQuantity = reader.GetInt32(reader.GetOrdinal("recommended_order_quantity"));
             var suggestedReplenishmentDate = reader.GetDateTime(reader.GetOrdinal("suggested_replenishment_date"));
             var currentStockLevel = reader.GetInt32(reader.GetOrdinal("current_stock_level"));
@@ -245,7 +245,6 @@ namespace CleanBrilliant.Data.Mappers
                 productId,
                 forecastPeriod,
                 predictedDemand,
-                confidenceLevel,
                 recommendedOrderQuantity,
                 suggestedReplenishmentDate,
                 currentStockLevel,
@@ -262,49 +261,43 @@ namespace CleanBrilliant.Data.Mappers
             int productId,
             int forecastPeriod,
             List<double> predictedDemand,
-            Forecast.Level confidenceLevel,
             int recommendedOrderQuantity,
             DateTime suggestedReplenishmentDate,
             int currentStockLevel,
             int leadTimeBuffer,
             string forecastMethod)
         {
-            var method = string.IsNullOrWhiteSpace(forecastMethod)
-                ? "moving_average"
-                : forecastMethod.Trim().ToLowerInvariant();
+            ForecastMethodExtensions.TryParseStorageValue(forecastMethod, out var method);
 
             return method switch
             {
-                "seasonal" => new SeasonalForecast(
+                ForecastMethod.SEASONAL => new SeasonalForecast(
                     productId,
                     forecastPeriod,
                     predictedDemand,
-                    confidenceLevel,
                     recommendedOrderQuantity,
                     suggestedReplenishmentDate,
                     currentStockLevel,
                     leadTimeBuffer,
-                    forecastMethod),
-                "ml" or "machine_learning" or "machine-learning" => new MLForecast(
+                    method),
+                ForecastMethod.TREND_PROJECTION => new TrendProjectionForecast(
                     productId,
                     forecastPeriod,
                     predictedDemand,
-                    confidenceLevel,
                     recommendedOrderQuantity,
                     suggestedReplenishmentDate,
                     currentStockLevel,
                     leadTimeBuffer,
-                    forecastMethod),
+                    method),
                 _ => new MovingAverageForecast(
                     productId,
                     forecastPeriod,
                     predictedDemand,
-                    confidenceLevel,
                     recommendedOrderQuantity,
                     suggestedReplenishmentDate,
                     currentStockLevel,
                     leadTimeBuffer,
-                    forecastMethod)
+                    method)
             };
         }
 
@@ -343,38 +336,6 @@ namespace CleanBrilliant.Data.Mappers
             {
                 return new List<double>();
             }
-        }
-
-        private static Forecast.Level ReadConfidenceLevel(NpgsqlDataReader reader, string columnName)
-        {
-            var ordinal = reader.GetOrdinal(columnName);
-            if (reader.IsDBNull(ordinal))
-            {
-                return Forecast.Level.medium;
-            }
-
-            var raw = reader.GetValue(ordinal);
-            if (raw is int intValue)
-            {
-                return Enum.IsDefined(typeof(Forecast.Level), intValue)
-                    ? (Forecast.Level)intValue
-                    : Forecast.Level.medium;
-            }
-
-            if (raw is short shortValue)
-            {
-                var intFromShort = Convert.ToInt32(shortValue);
-                return Enum.IsDefined(typeof(Forecast.Level), intFromShort)
-                    ? (Forecast.Level)intFromShort
-                    : Forecast.Level.medium;
-            }
-
-            if (raw is string text && Enum.TryParse<Forecast.Level>(text, true, out var parsed))
-            {
-                return parsed;
-            }
-
-            return Forecast.Level.medium;
         }
 
         private static string ReadOptionalString(NpgsqlDataReader reader, string columnName)

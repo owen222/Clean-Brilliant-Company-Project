@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class LeadTimeAnalyticsManager : ILeadTimeAnalyticsService
+    public class LeadTimeAnalyticsManager : ILeadTimeAnalyticsService, IRestockObserver
     {
         private readonly IProductQuery _productQuery;
         private readonly ISupplierProductQuery _supplierProductQuery;
@@ -21,6 +21,11 @@ namespace CleanBrilliant.Domain.Control
             _snapshotMapper = snapshotMapper;
         }
 
+        public Task UpdateAsync(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        {
+            return RecordLeadTimeSnapshotAsync(productId, expectedDate, actualDate);
+        }
+
         // ILeadTimeAnalyticsService implementation
         public async Task<int> CalculateAverageLeadTimeAsync(int productId, int days)
         {
@@ -30,6 +35,13 @@ namespace CleanBrilliant.Domain.Control
                 return 0;
 
             return (int)Math.Round(recent.Average(s => s.AverageLeadTimeDays));
+        }
+
+        public async Task RecordLeadTimeSnapshotAsync(int productId, DateOnly expectedDeliveryDate, DateOnly actualDeliveryDate)
+        {
+            var leadTimeDays = Math.Abs(actualDeliveryDate.DayNumber - expectedDeliveryDate.DayNumber);
+            var snapshot = new LeadTimeSnapshot(productId, leadTimeDays);
+            await _snapshotMapper.InsertAsync(snapshot);
         }
 
         // Additional methods
