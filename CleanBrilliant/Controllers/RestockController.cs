@@ -133,7 +133,8 @@ namespace CleanBrilliant.Controllers
                     sourcePostalCode = details.SourcePostalCode,
                     quantity = stockEntry.Quantity,
                     arrivalDate = inbound.GetArrivalDate(),
-                    expiryDate = details.ExpiryDate
+                    expiryDate = details.ExpiryDate,
+                    manufacturingDate = details.ManufacturingDate
                 };
             });
 
@@ -156,20 +157,13 @@ namespace CleanBrilliant.Controllers
             try
             {
                 await _control.RecordInboundReceipt(
-                    restockOrderID: dto.RestockOrderId,
-                    source: dto.SourcePostalCode,
-                    quantity: dto.Quantity,
-                    expiry: dto.ExpiryDate
+                    restockOrderID:    dto.RestockOrderId,
+                    source:            dto.SourcePostalCode,
+                    quantity:          dto.Quantity,
+                    expiry:            dto.ExpiryDate,
+                    manufacturingDate: dto.ManufacturingDate
                 );
 
-                // Retrieve the supplierId from the restock order to trigger score generation
-                var restockOrders = await _control.ViewRestockOrders();
-                var restockOrder = restockOrders.FirstOrDefault(o => o.GetRestockOrderId() == dto.RestockOrderId);
-                if (restockOrder != null)
-                {
-                    int supplierId = restockOrder.GetOrderReceiptInfo().SupplierId;
-                    try { _scoringManager.GenerateScore(supplierId); } catch { /* scoring non-critical */ }
-                }
 
                 return Ok(new { success = true });
             }

@@ -142,5 +142,46 @@ namespace CleanBrilliant.DataSource.Gateways
                 _ => throw new InvalidOperationException($"Unknown risk level '{value}'.")
             };
         }
+
+        private List<PerformanceRecord> LoadRecords(string sql, params NpgsqlParameter[] parameters)
+        {
+            var records = new List<PerformanceRecord>();
+            var connection = (NpgsqlConnection)_dbContext.Database.GetDbConnection();
+            var shouldClose = connection.State != ConnectionState.Open;
+            if (shouldClose)
+            {
+                connection.Open();
+            }
+
+            try
+            {
+                using var command = new NpgsqlCommand(sql, connection);
+                command.Parameters.AddRange(parameters);
+
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    records.Add(new PerformanceRecord
+                    {
+                        PerformanceRecordId = reader.GetInt32(reader.GetOrdinal("performancerecord_id")),
+                        SupplierId = reader.GetInt32(reader.GetOrdinal("supplier_id")),
+                        TransactionDate = reader.GetDateTime(reader.GetOrdinal("txn_datetime")),
+                        OnTimeScore = reader.GetFloat(reader.GetOrdinal("on_time_score")),
+                        AccuracyScore = reader.GetFloat(reader.GetOrdinal("accuracy_score")),
+                        FinalScore = reader.GetFloat(reader.GetOrdinal("final_score")),
+                        RiskLevel = Enum.Parse<RiskLevel>(reader.GetString(reader.GetOrdinal("risk_level")), ignoreCase: true)
+                    });
+                }
+            }
+            finally
+            {
+                if (shouldClose)
+                {
+                    connection.Close();
+                }
+            }
+
+            return records;
+        }
     }
 }

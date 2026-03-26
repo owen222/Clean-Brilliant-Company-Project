@@ -6,14 +6,11 @@ namespace CleanBrilliantProject.Data.Ef
 {
     public class AppDbContext : DbContext
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
-        {
-        }
+        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options){}
 
         public DbSet<KpiConfiguration> KpiConfigurations => Set<KpiConfiguration>();
         public DbSet<Transaction> Transactions => Set<Transaction>();
         public DbSet<InventoryMovementSnapshot> InventoryMovementSnapshots => Set<InventoryMovementSnapshot>();
-        // public DbSet<PerformanceRecord> PerformanceRecords => Set<PerformanceRecord>();
         public DbSet<PerformanceRecord> PerformanceRecords { get; set; }
         public DbSet<Supplier> Suppliers { get; set; }
 
@@ -111,7 +108,7 @@ namespace CleanBrilliantProject.Data.Ef
                     .HasColumnName("movement_category")
                     .HasConversion(
                         v => v.ToString(),
-                        v => Enum.Parse<CleanBrilliant.Domain.Entity.MovementCategory>(v, true)
+                        v => Enum.Parse<MovementCategory>(v, true)
                     )
                     .IsRequired();
 
