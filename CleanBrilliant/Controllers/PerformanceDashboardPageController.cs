@@ -11,12 +11,12 @@ using System.Linq;
 
 namespace CleanBrilliant.Controllers
 {
-    public class PerformanceDashboardPage : Controller, ISupplierScoreObserver
+    public class PerformanceDashboardPageController : Controller, ISupplierScoreObserver
     {
         private readonly IPerformanceRecordMapper _recordMapper;
         public List<PerformanceRecord> Records { get; private set; } = new();
 
-        public PerformanceDashboardPage(IPerformanceRecordMapper recordMapper)
+        public PerformanceDashboardPageController(IPerformanceRecordMapper recordMapper)
         {
             _recordMapper = recordMapper;
         }
