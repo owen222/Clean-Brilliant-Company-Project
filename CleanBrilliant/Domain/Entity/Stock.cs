@@ -2,38 +2,38 @@ namespace CleanBrilliant.Domain.Entity
 {
     public class Stock
     {
-        private int _productId;
-        private int _lowStockThreshold;
-        private List<ProductBatch> _batches;
+        private int ProductId { get; set; }
+        private int LowStockThreshold { get; set; }
+        private List<ProductBatch> Batches { get; set; }
 
         public Stock(int productId, int lowStockThreshold)
         {
-            _productId = productId;
-            _lowStockThreshold = lowStockThreshold;
-            _batches = new List<ProductBatch>();
+            ProductId = productId;
+            LowStockThreshold = lowStockThreshold;
+            Batches = [];
         }
 
         // Getters
-        public int GetProductID() => _productId;
-        public int GetLowStockThreshold() => _lowStockThreshold;
-        public IReadOnlyCollection<ProductBatch> GetBatches() => _batches.AsReadOnly();
+        public int GetProductID() => ProductId;
+        public int GetLowStockThreshold() => LowStockThreshold;
+        public IReadOnlyCollection<ProductBatch> GetBatches() => Batches.AsReadOnly();
 
         // Setters
-        public void SetLowStockThreshold(int lowStockThreshold) => _lowStockThreshold = lowStockThreshold;
-        public void SetBatches(List<ProductBatch> batches) => _batches = batches ?? new List<ProductBatch>();
+        public void SetLowStockThreshold(int lowStockThreshold) => LowStockThreshold = lowStockThreshold;
+        public void SetBatches(List<ProductBatch> batches) => Batches = batches ?? [];
 
         // Domain behaviour
-        public bool IsLowStock() => GetCurrentQuantity() <= _lowStockThreshold;
+        public bool IsLowStock() => GetCurrentQuantity() <= LowStockThreshold;
 
         public int GetCurrentQuantity()
         {
-            return _batches.Sum(b => b.GetQuantity());
+            return Batches.Sum(b => b.GetQuantity());
         }
 
         public IEnumerable<DefectItem> GetAllDefects()
         {
             // flatten all defects across all batches
-            return _batches.SelectMany(b => b.GetDefectItems());
+            return Batches.SelectMany(b => b.GetDefectItems());
         }
     }
 }
