@@ -1,0 +1,365 @@
+@{
+    ViewData["Title"] = "Today's Transactions";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-1">Today's Transactions</h1>
+            <p class="text-muted mb-0">Read, create, update, and delete transaction records for today only.</p>
+        </div>
+        <button id="refreshTransactionsBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+    </div>
+
+    <div id="pageAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">Create Transaction</div>
+                <div class="card-body">
+                    <form id="createTransactionForm">
+                        <div class="mb-3">
+                            <label for="productId" class="form-label">Product ID</label>
+                            <input id="productId" type="number" min="1" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="productBatchId" class="form-label">Product Batch ID</label>
+                            <input id="productBatchId" type="number" min="1" class="form-control" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="quantityChange" class="form-label">Quantity Change</label>
+                            <input id="quantityChange" type="number" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="totalQuantityAfterChange" class="form-label">Total Quantity After Change</label>
+                            <input id="totalQuantityAfterChange" type="number" min="0" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="transactionType" class="form-label">Type</label>
+                            <select id="transactionType" class="form-select" required>
+                                <option value="">Select type</option>
+                                <option value="SALE">SALE</option>
+                                <option value="RESTOCK">RESTOCK</option>
+                                <option value="REFUND">REFUND</option>
+                            </select>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Create Transaction</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">Today's Records</div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="transactionsTable">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>TXN ID</th>
+                                    <th>Product ID</th>
+                                    <th>Product Name</th>
+                                    <th>Quantity Change</th>
+                                    <th>Total Quantity After Change</th>
+                                    <th>Type</th>
+                                    <th style="width: 170px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="8" class="text-muted">Loading today's transactions...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editTransactionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Today's Transaction</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editTransactionForm">
+                    <input id="editTransactionId" type="hidden" />
+
+                    <div class="mb-3">
+                        <label for="editProductId" class="form-label">Product ID</label>
+                        <input id="editProductId" type="number" min="1" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editProductBatchId" class="form-label">Product Batch ID</label>
+                        <input id="editProductBatchId" type="number" min="1" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editQuantityChange" class="form-label">Quantity Change</label>
+                        <input id="editQuantityChange" type="number" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editTotalQuantityAfterChange" class="form-label">Total Quantity After Change</label>
+                        <input id="editTotalQuantityAfterChange" type="number" min="0" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editTransactionType" class="form-label">Type</label>
+                        <select id="editTransactionType" class="form-select" required>
+                            <option value="SALE">SALE</option>
+                            <option value="RESTOCK">RESTOCK</option>
+                            <option value="REFUND">REFUND</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="saveTransactionChangesBtn" class="btn btn-primary">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const transactionApiBase = "/api/today-transactions";
+        let editTransactionModal;
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            editTransactionModal = new bootstrap.Modal(document.getElementById("editTransactionModal"));
+            wireEvents();
+            await loadTransactions();
+        });
+
+        function wireEvents() {
+            document.getElementById("createTransactionForm").addEventListener("submit", createTransaction);
+            document.getElementById("refreshTransactionsBtn").addEventListener("click", loadTransactions);
+            document.getElementById("saveTransactionChangesBtn").addEventListener("click", saveTransactionChanges);
+        }
+
+        async function loadTransactions() {
+            const tbody = document.querySelector("#transactionsTable tbody");
+            tbody.innerHTML = `<tr><td colspan="8" class="text-muted">Loading today's transactions...</td></tr>`;
+
+            try {
+                const response = await fetch(transactionApiBase);
+                const payload = await response.json();
+                if (!response.ok) throw new Error(payload.message || "Failed to load today's transactions.");
+
+                const transactions = payload.data || [];
+
+                if (transactions.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="text-muted">No transactions found for today.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = transactions.map(t => `
+                    <tr>
+                        <td>${formatDateTime(t.timeStamp)}</td>
+                        <td>${t.transactionId}</td>
+                        <td>${t.productId}</td>
+                        <td>${escapeHtml(t.productName || "-")}</td>
+                        <td>${t.quantityChange}</td>
+                        <td>${t.totalQuantityAfterChange}</td>
+                        <td>${escapeHtml(t.transactionType)}</td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="openEditModal(${t.transactionId})">Edit</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteTransaction(${t.transactionId})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-danger">Failed to load today's transactions.</td></tr>`;
+                showAlert(error.message || "Failed to load today's transactions.", "danger");
+            }
+        }
+
+        async function createTransaction(event) {
+            event.preventDefault();
+
+            const payload = collectPayload(
+                "productId",
+                "productBatchId",
+                "quantityChange",
+                "totalQuantityAfterChange",
+                "transactionType"
+            );
+
+            if (!payload) return;
+
+            try {
+                const response = await fetch(transactionApiBase, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || "Failed to create transaction.");
+
+                document.getElementById("createTransactionForm").reset();
+                showAlert(`Transaction #${data.transactionId} created successfully.`, "success");
+                await loadTransactions();
+            } catch (error) {
+                showAlert(error.message || "Failed to create transaction.", "danger");
+            }
+        }
+
+        async function openEditModal(transactionId) {
+            try {
+                const response = await fetch(`${transactionApiBase}/${transactionId}`);
+                const payload = await response.json();
+                if (!response.ok) throw new Error(payload.message || "Failed to load transaction.");
+
+                const data = payload.data;
+                document.getElementById("editTransactionId").value = data.transactionId;
+                document.getElementById("editProductId").value = data.productId;
+                document.getElementById("editProductBatchId").value = data.productBatchId ?? "";
+                document.getElementById("editQuantityChange").value = data.quantityChange;
+                document.getElementById("editTotalQuantityAfterChange").value = data.totalQuantityAfterChange;
+                document.getElementById("editTransactionType").value = (data.transactionType || "").toUpperCase();
+
+                editTransactionModal.show();
+            } catch (error) {
+                showAlert(error.message || "Failed to load transaction.", "danger");
+            }
+        }
+
+        async function saveTransactionChanges() {
+            const transactionId = Number.parseInt(document.getElementById("editTransactionId").value, 10);
+
+            const payload = collectPayload(
+                "editProductId",
+                "editProductBatchId",
+                "editQuantityChange",
+                "editTotalQuantityAfterChange",
+                "editTransactionType"
+            );
+
+            if (!payload) return;
+
+            try {
+                const response = await fetch(`${transactionApiBase}/${transactionId}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || "Failed to update transaction.");
+
+                editTransactionModal.hide();
+                showAlert(`Transaction #${transactionId} updated successfully.`, "success");
+                await loadTransactions();
+            } catch (error) {
+                showAlert(error.message || "Failed to update transaction.", "danger");
+            }
+        }
+
+        async function deleteTransaction(transactionId) {
+            if (!window.confirm(`Delete today's transaction #${transactionId}?`)) return;
+
+            try {
+                const response = await fetch(`${transactionApiBase}/${transactionId}`, {
+                    method: "DELETE"
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || "Failed to delete transaction.");
+
+                showAlert(`Transaction #${transactionId} deleted successfully.`, "success");
+                await loadTransactions();
+            } catch (error) {
+                showAlert(error.message || "Failed to delete transaction.", "danger");
+            }
+        }
+
+        function collectPayload(productIdId, productBatchIdId, quantityChangeId, totalAfterId, transactionTypeId) {
+            const productId = Number.parseInt(document.getElementById(productIdId).value, 10);
+            const productBatchRaw = document.getElementById(productBatchIdId).value.trim();
+            const quantityChange = Number.parseInt(document.getElementById(quantityChangeId).value, 10);
+            const totalQuantityAfterChange = Number.parseInt(document.getElementById(totalAfterId).value, 10);
+            const transactionType = document.getElementById(transactionTypeId).value.trim().toUpperCase();
+
+            if (!Number.isInteger(productId) || productId <= 0) {
+                showAlert("Product ID must be a whole number greater than 0.", "warning");
+                return null;
+            }
+
+            if (!Number.isInteger(quantityChange)) {
+                showAlert("Quantity Change must be a whole number.", "warning");
+                return null;
+            }
+
+            if (!Number.isInteger(totalQuantityAfterChange) || totalQuantityAfterChange < 0) {
+                showAlert("Total Quantity After Change must be a whole number 0 or above.", "warning");
+                return null;
+            }
+
+            if (!["SALE", "RESTOCK", "REFUND"].includes(transactionType)) {
+                showAlert("Type must be SALE, RESTOCK, or REFUND.", "warning");
+                return null;
+            }
+
+            let productBatchId = null;
+            if (productBatchRaw !== "") {
+                const parsedBatch = Number.parseInt(productBatchRaw, 10);
+                if (!Number.isInteger(parsedBatch) || parsedBatch <= 0) {
+                    showAlert("Product Batch ID must be empty or a whole number greater than 0.", "warning");
+                    return null;
+                }
+                productBatchId = parsedBatch;
+            }
+
+            return {
+                productId,
+                productBatchId,
+                quantityChange,
+                totalQuantityAfterChange,
+                transactionType
+            };
+        }
+
+        function formatDateTime(value) {
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return "-";
+            return date.toLocaleString();
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById("pageAlert");
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.classList.remove("d-none");
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+    </script>
+}

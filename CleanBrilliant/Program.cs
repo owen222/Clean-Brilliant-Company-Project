@@ -15,11 +15,7 @@ using CleanBrilliant.Data;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add enum mapping for RiskLevel to Npgsql (only in UseNpgsql, not global)
-AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true); // Optional: for timestamp compatibility
-NpgsqlConnection.GlobalTypeMapper.EnableUnmappedTypes();
-NpgsqlConnection.GlobalTypeMapper.MapEnum<SupplierCategory>("clean_brilliant_company.supplier_category");
-NpgsqlConnection.GlobalTypeMapper.MapEnum<MovementCategory>("clean_brilliant_company.movement_category");
-NpgsqlConnection.GlobalTypeMapper.MapEnum<RiskLevel>("clean_brilliant_company.risk_level");
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var envSearchPaths = new[]
 {
@@ -93,6 +89,7 @@ builder.Services.AddScoped<RestockManager>();
 builder.Services.AddScoped<StockManager>();
 builder.Services.AddScoped<SupplierManager>();
 builder.Services.AddScoped<SupplierScoringManager>();
+builder.Services.AddScoped<TodayTransactionManager>();
 
 builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
 builder.Services.AddScoped<IProductGateway, ProductGateway>();
@@ -123,10 +120,10 @@ builder.Services.AddScoped<IMovementSnapshotService, MovementSnapshotService>();
 builder.Services.AddScoped<IMovementRankingService, MovementRankingManager>();
 builder.Services.AddScoped<IInventoryMovementAnalysisService, InventoryMovementAnalysisService>();
 
-
 builder.Services.AddScoped<TransactionManager>();
 builder.Services.AddScoped<ITransaction, TransactionManager>();
 builder.Services.AddScoped<ITransactionDataGateway, TransactionDataGateway>();
+builder.Services.AddScoped<ITodayTransactionGateway, TodayTransactionGateway>();
 
 // Register the new PerformanceRecord mapper for the dashboard
 builder.Services.AddScoped<IPerformanceRecordMapper, PerformanceRecordMapper>();
@@ -168,6 +165,5 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-
 
 app.Run();
