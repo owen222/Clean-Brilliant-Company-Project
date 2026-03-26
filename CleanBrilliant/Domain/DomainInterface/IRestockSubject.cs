@@ -4,6 +4,6 @@ namespace CleanBrilliant.Domain.DomainInterface
     {
         void RegisterObserver(IRestockObserver o);
         void UnregisterObserver(IRestockObserver o);
-        void NotifyObservers(string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate);
+        void NotifyObservers(int supplierId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate);
     }
 }
