@@ -21,6 +21,11 @@ namespace CleanBrilliant.Domain.Control
             _inbound_stock_gateway = inbound_stock_gateway;
             _stock_command = stock_command;
             _supplierScoringManager = scoring;
+
+            if (_supplierScoringManager is IRestockObserver observer)
+            {
+                RegisterObserver(observer);
+            }
         }
 
         public async Task<IReadOnlyList<RestockOrder>> ViewRestockOrders()
@@ -131,12 +136,9 @@ namespace CleanBrilliant.Domain.Control
                     restockOrderID,
                     RestockOrderStatus.FULFILLED
                 );
-
-                _ = NotifyObserversAsync(source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
 
-            // Trigger supplier scoring update after inbound receipt
-            _supplierScoringManager.GenerateScore(receiptInfo.SupplierId);
+            await NotifyObserversAsync(receiptInfo.SupplierId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
         }
 
         public async Task<List<Dictionary<string, int>>> GetInBoundInformation(int supplierID)
