@@ -320,7 +320,11 @@ namespace CleanBrilliant.Domain.Control
                 if (!defectCreated)
                     return false;
             }
-            this._transaction.CreateTransaction(Convert.ToInt32(row["product_id"]), 1, await GetProductCurrentStockLevel(Convert.ToInt32(row["product_id"])), "REFUND");
+            this._transaction.CreateTransaction(
+                Convert.ToInt32(row["product_id"]), 
+                1, 
+                await GetProductCurrentStockLevel(Convert.ToInt32(row["product_id"])), 
+                "REFUND");
 
             return true;
         }
@@ -330,13 +334,22 @@ namespace CleanBrilliant.Domain.Control
         
         public async Task<int> RecordInboundRestock(int productId, DateTime manufacturingDate, DateTime expiryDate, int quantity)
         {
-            return await stockMapper.InsertBatch(
+           var newBatchId = await stockMapper.InsertBatch(
                 productId,
                 manufacturingDate,
                 expiryDate,
                 DateTime.UtcNow,
                 quantity
             );
+
+            await this._transaction.CreateTransaction(
+                productId,
+                quantity,
+                await GetProductCurrentStockLevel(productId),
+                "RESTOCK"
+            );
+
+            return newBatchId;
         }
 
         public async Task<List<ProductBatchDTO>> RequestQuantity(int productId, int quantity)
