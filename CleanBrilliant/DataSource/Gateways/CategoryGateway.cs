@@ -20,7 +20,7 @@ namespace CleanBrilliant.Data.Gateways
         public async Task<DataSet> GetAll()
         {
             const string sql = @"
-                SELECT category_id, name, description, activity_status
+                SELECT category_id, name, description
                 FROM category
                 ORDER BY category_id;";
             
@@ -38,7 +38,7 @@ namespace CleanBrilliant.Data.Gateways
         public async Task<DataSet> GetById(int categoryId)
         {
             const string sql = @"
-                SELECT category_id, name, description, activity_status
+                SELECT category_id, name, description
                 FROM category
                 WHERE category_id = @id;";
 
@@ -54,11 +54,11 @@ namespace CleanBrilliant.Data.Gateways
             adapter.Fill(ds, _dsName);
             return ds;
         }
-        public async Task<int> Create(string name, string description, bool activityStatus)
+        public async Task<int> Create(string name, string description)
         {
             const string sql = @"
-                INSERT INTO category (name, description, activity_status)
-                VALUES (@name, @description, @status)
+            INSERT INTO category (name, description)
+            VALUES (@name, @description)
                 RETURNING category_id;";
 
             await using var conn = new NpgsqlConnection(_connString);
@@ -67,7 +67,6 @@ namespace CleanBrilliant.Data.Gateways
             await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("name", name);
             cmd.Parameters.AddWithValue("description", description);
-            cmd.Parameters.AddWithValue("status", activityStatus);
 
             var result = await cmd.ExecuteScalarAsync();
             return result == null ? -1 : Convert.ToInt32(result);
@@ -102,24 +101,6 @@ namespace CleanBrilliant.Data.Gateways
 
             if (newDescription != null)
                 cmd.Parameters.AddWithValue("description", newDescription);
-
-            var affected = await cmd.ExecuteNonQueryAsync();
-            return affected == 1;
-        }
-
-        public async Task<bool> UpdateActivityStatus(int categoryId, bool status)
-        {
-            const string sql = @"
-                UPDATE category
-                SET activity_status = @status
-                WHERE category_id = @id;";
-
-            await using var conn = new NpgsqlConnection(_connString);
-            await conn.OpenAsync();
-
-            await using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id", categoryId);
-            cmd.Parameters.AddWithValue("status", status);
 
             var affected = await cmd.ExecuteNonQueryAsync();
             return affected == 1;

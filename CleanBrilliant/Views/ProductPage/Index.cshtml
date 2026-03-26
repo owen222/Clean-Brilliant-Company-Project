@@ -31,8 +31,10 @@
                         </div>
 
                         <div class="mb-3">
-                            <label for="categoryId" class="form-label">Category ID</label>
-                            <input id="categoryId" name="categoryId" type="number" min="1" class="form-control" required />
+                            <label for="categoryId" class="form-label">Category</label>
+                            <select id="categoryId" name="categoryId" class="form-select" required>
+                                <option value="">Select a category...</option>
+                            </select>
                         </div>
 
                         <div class="row g-2">
@@ -123,8 +125,10 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="editCategoryId" class="form-label">Category ID</label>
-                        <input id="editCategoryId" type="number" min="1" class="form-control" required />
+                        <label for="editCategoryId" class="form-label">Category</label>
+                        <select id="editCategoryId" class="form-select" required>
+                            <option value="">Select a category...</option>
+                        </select>
                     </div>
 
                     <div class="row g-2">
@@ -166,20 +170,73 @@
 @section Scripts {
     <script>
         const productApiBase = "/api/products";
+        const categoryApiBase = "/api/categories";
         let editProductModal;
         const productCache = new Map();
+        const categoryCache = new Map();
 
         document.addEventListener("DOMContentLoaded", async () => {
             editProductModal = new bootstrap.Modal(document.getElementById("editProductModal"));
 
             wireEvents();
+            await loadCategories();
             await loadProducts();
         });
 
         function wireEvents() {
             document.getElementById("createProductForm").addEventListener("submit", createProduct);
-            document.getElementById("refreshProductsBtn").addEventListener("click", loadProducts);
+            document.getElementById("refreshProductsBtn").addEventListener("click", refreshAll);
             document.getElementById("saveProductChangesBtn").addEventListener("click", saveProductChanges);
+        }
+
+        async function refreshAll() {
+            await loadCategories();
+            await loadProducts();
+        }
+
+        async function loadCategories() {
+            try {
+                const response = await fetch(categoryApiBase);
+                if (!response.ok) throw new Error(await response.text());
+
+                const categories = await response.json();
+                categoryCache.clear();
+                (categories || []).forEach(c => categoryCache.set(Number.parseInt(c.categoryId, 10), c));
+
+                populateCategorySelect(document.getElementById("categoryId"));
+                populateCategorySelect(document.getElementById("editCategoryId"));
+            } catch (error) {
+                showAlert(error.message || "Failed to load categories.", "danger");
+            }
+        }
+
+        function populateCategorySelect(selectElement, selectedCategoryId) {
+            if (!selectElement) return;
+
+            const currentValue = selectedCategoryId !== undefined && selectedCategoryId !== null
+                ? String(selectedCategoryId)
+                : (selectElement.value || "");
+
+            const placeholder = `<option value="">Select a category...</option>`;
+            const options = Array.from(categoryCache.values())
+                .sort((a, b) => Number.parseInt(a.categoryId, 10) - Number.parseInt(b.categoryId, 10))
+                .map(c => {
+                    const id = Number.parseInt(c.categoryId, 10);
+                    const label = `${id} | ${escapeHtml(c.name)}`;
+                    return `<option value="${id}">${label}</option>`;
+                })
+                .join("");
+
+            selectElement.innerHTML = placeholder + options;
+
+            if (currentValue) {
+                const exists = Array.from(selectElement.options).some(o => o.value === currentValue);
+                if (!exists) {
+                    selectElement.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(currentValue)}">${escapeHtml(currentValue)} | (unknown)</option>`);
+                }
+
+                selectElement.value = currentValue;
+            }
         }
 
         async function loadProducts() {
@@ -206,7 +263,7 @@
                             <div class="fw-semibold">${escapeHtml(p.name)}</div>
                             <div class="small text-muted">${escapeHtml(p.description || "-")}</div>
                         </td>
-                        <td>${p.categoryId}</td>
+                        <td>${formatCategoryName(p.categoryId)}</td>
                         <td>${formatDecimal(p.volume)}</td>
                         <td>${p.weight}</td>
                         <td>${formatCurrency(p.unitCost)}</td>
@@ -252,7 +309,7 @@
             document.getElementById("editProductId").value = product.id;
             document.getElementById("editName").value = product.name || "";
             document.getElementById("editDescription").value = product.description || "";
-            document.getElementById("editCategoryId").value = product.categoryId;
+            populateCategorySelect(document.getElementById("editCategoryId"), product.categoryId);
             document.getElementById("editVolume").value = product.volume;
             document.getElementById("editWeight").value = product.weight;
             document.getElementById("editIngredients").value = product.ingredients || "";
@@ -338,6 +395,11 @@
         }
 
         function buildPayload(source) {
+            if (!source.categoryId) {
+                showAlert("Please select a category.", "warning");
+                return null;
+            }
+
             const payload = {
                 name: (source.name || "").trim(),
                 description: (source.description || "").trim(),
@@ -355,7 +417,7 @@
             }
 
             if (!Number.isFinite(payload.categoryId) || payload.categoryId <= 0) {
-                showAlert("Category ID must be a positive number.", "warning");
+                showAlert("Please select a valid category.", "warning");
                 return null;
             }
 
@@ -406,6 +468,13 @@
             const amount = Number.parseFloat(value);
             if (!Number.isFinite(amount)) return "-";
             return amount.toFixed(2);
+        }
+
+        function formatCategoryName(categoryId) {
+            const id = Number.parseInt(categoryId, 10);
+            if (!Number.isFinite(id)) return "-";
+            if (!categoryCache.has(id)) return "(Unknown)";
+            return escapeHtml(categoryCache.get(id).name);
         }
 
         function escapeHtml(value) {
