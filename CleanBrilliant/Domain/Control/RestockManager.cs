@@ -50,6 +50,9 @@ namespace CleanBrilliant.Domain.Control
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
+            if (expectedDelivery <= today)
+                throw new ArgumentException("Expected delivery date must be after today.");
+
             await _restock_gateway.CreateRestockOrder(
                 productId:            productID,
                 supplierId:           supplierID,
@@ -90,6 +93,13 @@ namespace CleanBrilliant.Domain.Control
         {
             var arrival = DateOnly.FromDateTime(DateTime.UtcNow);
 
+            var manufacturingDateOnly = DateOnly.FromDateTime(manufacturingDate);
+            if (manufacturingDateOnly > arrival)
+                throw new ArgumentException("Manufacturing date cannot be after the received date.");
+
+            if (expiry < arrival)
+                throw new ArgumentException("Expiry date cannot be before the received date.");
+
             var restockOrderDataSet = await _restock_gateway.GetRestockOrderById(restockOrderID);
             var restockOrders = MapRestockOrders(restockOrderDataSet);
 
@@ -103,13 +113,14 @@ namespace CleanBrilliant.Domain.Control
             var timelineInfo = restockOrder.GetDeliveryTimelineInfo();
 
             var newInboundStockId = await _inbound_stock_gateway.CreateInboundStock(
-                restockOrderId:  restockOrderID,
-                productId:       receiptInfo.ProductId,
-                supplierId:      receiptInfo.SupplierId,
-                quantity:        quantity,
+                restockOrderId:   restockOrderID,
+                productId:        receiptInfo.ProductId,
+                supplierId:       receiptInfo.SupplierId,
+                quantity:         quantity,
                 sourcePostalCode: source,
-                expiryDate:      expiry,
-                arrivalDate:     arrival
+                expiryDate:       expiry,
+                manufacturingDate: manufacturingDate,
+                arrivalDate:      arrival
             );
 
             if (newInboundStockId <=0)
@@ -240,6 +251,7 @@ namespace CleanBrilliant.Domain.Control
                     quantity: Convert.ToInt32(row["quantity"]),
                     sourcePostalCode: row["source_postal_code"]?.ToString() ?? string.Empty,
                     expiryDate: ToDateOnly(row["expiry_date"]),
+                    manufacturingDate: ToDateTimeSafe(row["manufacture_date"]),
                     arrivalDate: ToDateOnly(row["arrival_date"])
                 );
 
@@ -264,6 +276,20 @@ namespace CleanBrilliant.Domain.Control
                     $"Cannot convert value of type '{value.GetType()}' to DateOnly."
                 )
             };
+        }
+
+        private static DateTime ToDateTimeSafe(object value)
+        {
+            if (value == DBNull.Value || value == null)
+                throw new InvalidOperationException("Date value is null.");
+
+            if (value is DateTime dt)
+                return dt;
+
+            if (value is DateOnly d)
+                return d.ToDateTime(TimeOnly.MinValue);
+
+            return DateTime.Parse(value.ToString()!);
         }
     }
 }

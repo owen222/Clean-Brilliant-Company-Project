@@ -21,6 +21,7 @@ namespace CleanBrilliant.DataSource.Gateways
             int quantity,
             string sourcePostalCode,
             DateOnly expiryDate,
+            DateTime manufacturingDate,
             DateOnly arrivalDate)
         {
             const string sql = @"
@@ -32,6 +33,7 @@ namespace CleanBrilliant.DataSource.Gateways
                     quantity,
                     source_postal_code,
                     expiry_date,
+                    manufacture_date,
                     arrival_date
                 )
                 VALUES
@@ -42,6 +44,7 @@ namespace CleanBrilliant.DataSource.Gateways
                     @quantity,
                     @sourcePostalCode,
                     @expiryDate,
+                    @manufactureDate,
                     @arrivalDate
                 )
                 RETURNING inbound_stock_id;";
@@ -56,6 +59,7 @@ namespace CleanBrilliant.DataSource.Gateways
             cmd.Parameters.AddWithValue("quantity", quantity);
             cmd.Parameters.AddWithValue("sourcePostalCode", sourcePostalCode);
             cmd.Parameters.AddWithValue("expiryDate", expiryDate.ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("manufactureDate", manufacturingDate.Date);
             cmd.Parameters.AddWithValue("arrivalDate", arrivalDate.ToDateTime(TimeOnly.MinValue));
 
             var result = await cmd.ExecuteScalarAsync();
@@ -72,6 +76,7 @@ namespace CleanBrilliant.DataSource.Gateways
                        quantity,
                        source_postal_code,
                        expiry_date,
+                       manufacture_date,
                        arrival_date
                 FROM inbound_stock
                 WHERE supplier_id = @supplierId
@@ -94,6 +99,7 @@ namespace CleanBrilliant.DataSource.Gateways
                        quantity,
                        source_postal_code,
                        expiry_date,
+                       manufacture_date,
                        arrival_date
                 FROM inbound_stock
                 WHERE restock_order_id = @restockOrderId
@@ -116,6 +122,7 @@ namespace CleanBrilliant.DataSource.Gateways
                        quantity,
                        source_postal_code,
                        expiry_date,
+                       manufacture_date,
                        arrival_date
                 FROM inbound_stock
                 WHERE supplier_id = @supplierId
@@ -140,6 +147,7 @@ namespace CleanBrilliant.DataSource.Gateways
                        quantity,
                        source_postal_code,
                        expiry_date,
+                       manufacture_date,
                        arrival_date
                 FROM inbound_stock
                 ORDER BY restock_order_id ASC;";

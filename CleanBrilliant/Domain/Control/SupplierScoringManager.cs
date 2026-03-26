@@ -173,6 +173,7 @@ namespace CleanBrilliant.Domain.Control
                     quantity: Convert.ToInt32(row["quantity"]),
                     sourcePostalCode: Convert.ToString(row["source_postal_code"]) ?? string.Empty,
                     expiryDate: expiryDate,
+                    manufacturingDate: Convert.ToDateTime(row["manufacture_date"]),
                     arrivalDate: arrivalDate
                 ));
             }

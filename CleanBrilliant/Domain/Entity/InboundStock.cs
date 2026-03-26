@@ -13,6 +13,7 @@ namespace CleanBrilliant.Domain.Entity
         private string sourcePostalCode;
         private DateOnly expiryDate;
         private DateOnly arrivalDate;
+        private DateTime manufacturingDate;
 
 
         public InboundStock(
@@ -22,6 +23,7 @@ namespace CleanBrilliant.Domain.Entity
             int quantity,
             string sourcePostalCode,
             DateOnly expiryDate,
+            DateTime manufacturingDate,
             DateOnly? arrivalDate = null
         )
         {
@@ -31,6 +33,7 @@ namespace CleanBrilliant.Domain.Entity
             this.quantity = quantity;
             this.sourcePostalCode = sourcePostalCode;
             this.expiryDate = expiryDate;
+            this.manufacturingDate = manufacturingDate;
             this.arrivalDate = arrivalDate ?? DateOnly.FromDateTime(DateTime.Now);
         }
 
@@ -38,10 +41,10 @@ namespace CleanBrilliant.Domain.Entity
         // to aggregate total stock received per product
         public (int ProductId, int Quantity) GetProductStockEntry() => (productId, quantity);
 
-        // Use-case: ViewinboundReceipts — restockOrderId, supplierId, sourcePostalCode, and
-        // expiryDate are all needed together to display a full inbound receipt record
-        public (int RestockOrderId, int SupplierId, string SourcePostalCode, DateOnly ExpiryDate) GetInboundReceiptDetails() =>
-            (restockOrderId, supplierId, sourcePostalCode, expiryDate);
+        // Use-case: ViewinboundReceipts — restockOrderId, supplierId, sourcePostalCode,
+        // expiryDate, and manufacturingDate are all needed together to display a full inbound receipt record
+        public (int RestockOrderId, int SupplierId, string SourcePostalCode, DateOnly ExpiryDate, DateTime ManufacturingDate) GetInboundReceiptDetails() =>
+            (restockOrderId, supplierId, sourcePostalCode, expiryDate, manufacturingDate);
 
         // Use-case: ListSupplierDeliveryTimeline — use case only needs this one field for earliest delivery comparison
         public DateOnly GetArrivalDate() => arrivalDate;

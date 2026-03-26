@@ -4,11 +4,9 @@
 }
 
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="mb-1">Restock Management</h1>
-            <p class="text-muted mb-0">Manage restock orders and record inbound stock receipts.</p>
-        </div>
+    <div class="pb-3 mb-4 border-bottom position-relative">
+        <h1 class="display-4">Restock Management</h1>
+        <div class="position-absolute bottom-0 start-0 rounded-pill" style="width:2.5rem;height:2px;background:var(--cbc-brand);"></div>
     </div>
 
     <div id="pageAlert" class="alert d-none" role="alert"></div>
@@ -135,6 +133,11 @@
                                     <input id="expiryDate" name="expiryDate" type="date" class="form-control" required />
                                 </div>
 
+                                <div class="mb-3">
+                                    <label for="manufacturingDate" class="form-label">Manufacturing Date</label>
+                                    <input id="manufacturingDate" name="manufacturingDate" type="date" class="form-control" required />
+                                </div>
+
                                 <div class="d-grid">
                                     <button type="submit" class="btn btn-primary">Record Inbound</button>
                                 </div>
@@ -161,14 +164,28 @@
                                             <th>Quantity</th>
                                             <th>Arrival Date</th>
                                             <th>Expiry Date</th>
+                                            <th>Manufacturing Date</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr>
-                                            <td colspan="7" class="text-muted">Loading inbound receipts...</td>
+                                            <td colspan="8" class="text-muted">Loading inbound receipts...</td>
                                         </tr>
                                     </tbody>
                                 </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-3" id="inboundPagination" style="display:none!important;">
+                                <small class="text-muted" id="inboundPageInfo"></small>
+                                <nav>
+                                    <ul class="pagination pagination-sm mb-0">
+                                        <li class="page-item" id="inboundPrevItem">
+                                            <button class="page-link" id="inboundPrevBtn" type="button">Previous</button>
+                                        </li>
+                                        <li class="page-item" id="inboundNextItem">
+                                            <button class="page-link" id="inboundNextBtn" type="button">Next</button>
+                                        </li>
+                                    </ul>
+                                </nav>
                             </div>
                         </div>
                     </div>
@@ -183,6 +200,10 @@
     <script>
         const restockApiBase = "/api/restocks";
         const inboundListUrl = "/api/restocks/inbound";
+
+        const INBOUND_PAGE_SIZE = 10;
+        let inboundData = [];
+        let inboundPage = 1;
 
         document.addEventListener("DOMContentLoaded", async () => {
             wireEvents();
@@ -201,6 +222,14 @@
             document.getElementById("refreshInboundBtn").addEventListener("click", async () => {
                 await loadInboundReceipts();
                 await loadSubmittedRestockOrders();
+            });
+
+            document.getElementById("inboundPrevBtn").addEventListener("click", () => {
+                if (inboundPage > 1) { inboundPage--; renderInboundPage(); }
+            });
+            document.getElementById("inboundNextBtn").addEventListener("click", () => {
+                const totalPages = Math.ceil(inboundData.length / INBOUND_PAGE_SIZE);
+                if (inboundPage < totalPages) { inboundPage++; renderInboundPage(); }
             });
         }
 
@@ -283,7 +312,8 @@
 
         async function loadInboundReceipts() {
             const tbody = document.querySelector("#inboundTable tbody");
-            tbody.innerHTML = `<tr><td colspan="7" class="text-muted">Loading inbound receipts...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" class="text-muted">Loading inbound receipts...</td></tr>`;
+            document.getElementById("inboundPagination").style.display = "none";
 
             try {
                 const response = await fetch(inboundListUrl);
@@ -292,25 +322,46 @@
                 const data = await response.json();
 
                 if (!data || data.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" class="text-muted">No inbound receipts found.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8" class="text-muted">No inbound receipts found.</td></tr>`;
                     return;
                 }
 
-                tbody.innerHTML = data.map(inbound => `
-                    <tr>
-                        <td>${inbound.restockOrderId}</td>
-                        <td>${inbound.supplierId}</td>
-                        <td>${inbound.productId}</td>
-                        <td>${escapeHtml(inbound.sourcePostalCode)}</td>
-                        <td>${inbound.quantity}</td>
-                        <td>${formatDate(inbound.arrivalDate)}</td>
-                        <td>${formatDate(inbound.expiryDate)}</td>
-                    </tr>
-                `).join("");
+                inboundData = data;
+                inboundPage = 1;
+                renderInboundPage();
             } catch (error) {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-danger">Failed to load inbound receipts.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="text-danger">Failed to load inbound receipts.</td></tr>`;
                 showAlert(error.message || "Failed to load inbound receipts.", "danger");
             }
+        }
+
+        function renderInboundPage() {
+            const tbody = document.querySelector("#inboundTable tbody");
+            const totalPages = Math.ceil(inboundData.length / INBOUND_PAGE_SIZE);
+            const start = (inboundPage - 1) * INBOUND_PAGE_SIZE;
+            const pageItems = inboundData.slice(start, start + INBOUND_PAGE_SIZE);
+
+            tbody.innerHTML = pageItems.map(inbound => `
+                <tr>
+                    <td>${inbound.restockOrderId}</td>
+                    <td>${inbound.supplierId}</td>
+                    <td>${inbound.productId}</td>
+                    <td>${escapeHtml(inbound.sourcePostalCode)}</td>
+                    <td>${inbound.quantity}</td>
+                    <td>${formatDate(inbound.arrivalDate)}</td>
+                    <td>${formatDate(inbound.expiryDate)}</td>
+                    <td>${formatDate(inbound.manufacturingDate)}</td>
+                </tr>
+            `).join("");
+
+            const pagination = document.getElementById("inboundPagination");
+            pagination.style.display = "";
+
+            document.getElementById("inboundPageInfo").textContent =
+                `Showing ${start + 1}–${Math.min(start + INBOUND_PAGE_SIZE, inboundData.length)} of ${inboundData.length}`;
+
+            document.getElementById("inboundPrevItem").classList.toggle("disabled", inboundPage === 1);
+            document.getElementById("inboundNextItem").classList.toggle("disabled", inboundPage === totalPages);
         }
 
         async function createRestockOrder(event) {
@@ -349,7 +400,8 @@
                 restockOrderId: parseInt(document.getElementById("restockOrderSelect").value),
                 sourcePostalCode: document.getElementById("sourcePostalCode").value,
                 quantity: parseInt(document.getElementById("inboundQuantity").value),
-                expiryDate: document.getElementById("expiryDate").value
+                expiryDate: document.getElementById("expiryDate").value,
+                manufacturingDate: document.getElementById("manufacturingDate").value
             };
 
             try {

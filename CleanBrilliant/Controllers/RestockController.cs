@@ -133,7 +133,8 @@ namespace CleanBrilliant.Controllers
                     sourcePostalCode = details.SourcePostalCode,
                     quantity = stockEntry.Quantity,
                     arrivalDate = inbound.GetArrivalDate(),
-                    expiryDate = details.ExpiryDate
+                    expiryDate = details.ExpiryDate,
+                    manufacturingDate = details.ManufacturingDate
                 };
             });
 
@@ -163,14 +164,6 @@ namespace CleanBrilliant.Controllers
                     manufacturingDate: dto.ManufacturingDate
                 );
 
-                // Retrieve the supplierId from the restock order to trigger score generation
-                var restockOrders = await _control.ViewRestockOrders();
-                var restockOrder = restockOrders.FirstOrDefault(o => o.GetRestockOrderId() == dto.RestockOrderId);
-                if (restockOrder != null)
-                {
-                    int supplierId = restockOrder.GetOrderReceiptInfo().SupplierId;
-                    // try { _scoringManager.GenerateScore(supplierId); } catch { /* scoring non-critical */ } // shouldn't be called here
-                }
 
                 return Ok(new { success = true });
             }
