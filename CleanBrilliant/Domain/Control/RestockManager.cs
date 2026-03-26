@@ -142,7 +142,7 @@ namespace CleanBrilliant.Domain.Control
 
             }
 
-            _= NotifyObserversAsync(receiptInfo.SupplierId, receiptInfo.ProductId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
+            _= NotifyObserversAsync(receiptInfo.SupplierId, receiptInfo.ProductId, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
         }
 
         public async Task<List<Dictionary<string, int>>> GetInBoundInformation(int supplierID)
