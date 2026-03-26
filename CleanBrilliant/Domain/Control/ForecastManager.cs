@@ -32,7 +32,7 @@ namespace CleanBrilliant.Domain.Control
             if (forecastPeriod <= 0)
                 forecastPeriod = 1;
 
-            // Use last 3x forecastPeriod days of historical data for simple moving average
+            // Use last 3x forecastPeriod days of historical data for the selected heuristic forecast.
             var endDate = DateTime.UtcNow.Date;
             var startDate = endDate.AddDays(-3 * forecastPeriod);
 
@@ -70,20 +70,16 @@ namespace CleanBrilliant.Domain.Control
 
             var predictedDemand = ResolvePredictedDemandByMethod(historical, forecastPeriod, forecastMethod, forecast);
 
-            // Determine confidence level based on data variability (simplistic)
-            var historicalAverage = historical.Average();
-            var confidence = historicalAverage > 0 && historical.StdDev() < historicalAverage * 0.2
-                ? Forecast.Level.high
-                : Forecast.Level.medium;
-
             var demandDuringLeadTime = predictedDemand.Take(leadTimeWindow).DefaultIfEmpty(0).Average();
-            var safetyStock = (int)(avgLeadTime * demandDuringLeadTime); // simplistic
-            var totalDemandDuringLeadTime = (int)(avgLeadTime * demandDuringLeadTime);
+            var safetyStock = (int)(leadTimeWindow * demandDuringLeadTime); // simplistic
+            var totalDemandDuringLeadTime = (int)(leadTimeWindow * demandDuringLeadTime);
             var reorderQty = Math.Max(totalDemandDuringLeadTime - currentStock + safetyStock, 0);
 
-            var suggestedDate = DateTime.UtcNow.AddDays(avgLeadTime); // simplistic
+            var suggestedDate = DateTime.UtcNow.AddDays(leadTimeWindow); // simplistic
 
-            forecast.SetPrediction(predictedDemand, confidence);
+            // Confidence is kept as a persistence field for compatibility, but this implementation
+            // does not derive a model-backed confidence score.
+            forecast.SetPrediction(predictedDemand, Forecast.Level.medium);
             forecast.UpdateRecommendations(reorderQty, suggestedDate);
 
             // Save forecast
@@ -104,8 +100,8 @@ namespace CleanBrilliant.Domain.Control
 
             return normalizedMethod switch
             {
-                "seasonal" => GenerateSeasonalPrediction(historical, forecastPeriod),
-                "ml" or "machine_learning" or "machine-learning" => GenerateMlPrediction(historical, forecastPeriod),
+                "seasonal_index" or "seasonal-index" or "seasonal" => GenerateSeasonalIndexPrediction(historical, forecastPeriod),
+                "trend_projection" or "trend-projection" or "trend_based" or "trend-based" or "ml" or "machine_learning" or "machine-learning" => GenerateTrendProjectionPrediction(historical, forecastPeriod),
                 "moving_average" or "moving-average" => GenerateMovingAveragePrediction(historical, forecastPeriod),
                 _ => forecast.GeneratePredictedDemand(historical, forecastPeriod)
             };
@@ -124,7 +120,7 @@ namespace CleanBrilliant.Domain.Control
             return Enumerable.Repeat(movingAverage, period).ToList();
         }
 
-        private static List<double> GenerateSeasonalPrediction(IReadOnlyList<int> historical, int forecastPeriod)
+        private static List<double> GenerateSeasonalIndexPrediction(IReadOnlyList<int> historical, int forecastPeriod)
         {
             var period = Math.Max(forecastPeriod, 1);
             if (historical == null || historical.Count == 0)
@@ -150,7 +146,7 @@ namespace CleanBrilliant.Domain.Control
             return prediction;
         }
 
-        private static List<double> GenerateMlPrediction(IReadOnlyList<int> historical, int forecastPeriod)
+        private static List<double> GenerateTrendProjectionPrediction(IReadOnlyList<int> historical, int forecastPeriod)
         {
             var period = Math.Max(forecastPeriod, 1);
             if (historical == null || historical.Count == 0)
