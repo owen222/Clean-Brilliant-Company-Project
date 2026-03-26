@@ -31,12 +31,6 @@ namespace CleanBrilliant.Controllers
             // Get all supplier IDs from the suppliers table
             var supplierIds = dbContext.Set<Supplier>().Select(s => s.SupplierID).ToList();
 
-            // Trigger a score update for every supplier
-            foreach (var supplierId in supplierIds)
-            {
-                scoringManager.GenerateScore(supplierId);
-            }
-
             // Optionally detach to avoid duplicate notifications in future
             scoringManager.Detach(this);
 

@@ -88,6 +88,7 @@ builder.Services.AddScoped<RestockManager>();
 builder.Services.AddScoped<StockManager>();
 builder.Services.AddScoped<SupplierManager>();
 builder.Services.AddScoped<SupplierScoringManager>();
+builder.Services.AddScoped<IRestockObserver>(sp => sp.GetRequiredService<SupplierScoringManager>());
 builder.Services.AddScoped<TodayTransactionManager>();
 
 
@@ -125,8 +126,6 @@ builder.Services.AddScoped<TransactionManager>();
 builder.Services.AddScoped<ITransaction, TransactionManager>();
 builder.Services.AddScoped<ITransactionDataGateway, TransactionDataGateway>();
 builder.Services.AddScoped<ITodayTransactionGateway, TodayTransactionGateway>();
-
-builder.Services.AddScoped<ISupplierScoring, SupplierScoringManager>();
 // Register the new PerformanceRecord mapper for the dashboard
 builder.Services.AddScoped<IPerformanceRecordMapper, PerformanceRecordMapper>();
 

@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring
+    public class SupplierScoringManager : ISupplierScoreSubject, IRestockObserver
     {
         private readonly IPerformanceRecordMapper _recordMapper;
         private readonly IRestockGateway _restockGateway;
@@ -21,6 +21,11 @@ namespace CleanBrilliant.Domain.Control
             _inboundStockGateway = inboundStockGateway;
         }
 
+        public Task UpdateAsync(int supplierId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        {
+            GenerateScore(supplierId, expectedDate, actualDate);
+            return Task.CompletedTask;
+        }
         public float CalculateTimeliness(DateTime expectedDate, DateTime receivedDate)
         {
             if (receivedDate <= expectedDate) return 1.0f;
@@ -35,9 +40,9 @@ namespace CleanBrilliant.Domain.Control
             return Math.Clamp(ratio, 0f, 1f);
         }
 
-        public void GenerateScore(int supplierId)
+        public void GenerateScore(int supplierId, DateOnly expectedDate, DateOnly actualDate)
         {
-            // Fetch all restock orders for this supplier
+            // Fetch all restock orders for this supplier to compute accuracy
             var restockOrdersDataSet = _restockGateway.GetRestockOrdersBySupplier(supplierId).GetAwaiter().GetResult();
             var restockOrders = MapRestockOrders(restockOrdersDataSet);
 
@@ -49,26 +54,19 @@ namespace CleanBrilliant.Domain.Control
             foreach (var order in restockOrders)
             {
                 var orderedQty = order.GetOrderReceiptInfo().OrderedQuantity;
-                // Get all inbound stock for this restock order
                 var inboundDataSet = _inboundStockGateway.GetInboundStockByRestockOrderId(order.GetRestockOrderId()).GetAwaiter().GetResult();
                 var inboundStocks = MapInboundStocks(inboundDataSet);
                 var receivedQty = inboundStocks.Sum(x => x.GetQuantity());
 
                 totalAccuracy += CalculateAccuracy(orderedQty, receivedQty);
                 accuracyOrderCount++;
-
-                // Timeliness: compare earliest arrival to expected delivery
-                if (inboundStocks.Count > 0)
-                {
-                    var earliestArrival = inboundStocks.Min(x => x.GetArrivalDate());
-                    var expected = order.GetDeliveryTimelineInfo().ExpectedDeliveryDate;
-                    // Convert DateOnly to DateTime for calculation
-                    var expectedDate = new DateTime(expected.Year, expected.Month, expected.Day);
-                    var arrivalDate = new DateTime(earliestArrival.Year, earliestArrival.Month, earliestArrival.Day);
-                    totalOnTime += CalculateTimeliness(expectedDate, arrivalDate);
-                    orderCount++;
-                }
             }
+
+            // Timeliness uses the dates passed in from the fulfilled delivery
+            var expectedDateTime = new DateTime(expectedDate.Year, expectedDate.Month, expectedDate.Day);
+            var actualDateTime = new DateTime(actualDate.Year, actualDate.Month, actualDate.Day);
+            totalOnTime = CalculateTimeliness(expectedDateTime, actualDateTime);
+            orderCount = 1;
 
 
             float accuracy = accuracyOrderCount > 0 ? totalAccuracy / accuracyOrderCount : 1.0f;
