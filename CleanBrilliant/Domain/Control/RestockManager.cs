@@ -15,13 +15,20 @@ namespace CleanBrilliant.Domain.Control
         private readonly IInboundStockGateway _inbound_stock_gateway;
         private readonly IStockCommand _stock_command;
 
-        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command, IEnumerable<IRestockObserver> observers)
+        public RestockManager(
+            IRestockGateway restock_gateway,
+            IInboundStockGateway inbound_stock_gateway,
+            IStockCommand stock_command,
+            IEnumerable<IRestockObserver> observers)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
             _stock_command = stock_command;
-            foreach (var o in observers)
-                RegisterObserver(o);
+
+            foreach (var observer in observers)
+            {
+                RegisterObserver(observer);
+            }
         }
 
         public async Task<IReadOnlyList<RestockOrder>> ViewRestockOrders()
@@ -133,8 +140,9 @@ namespace CleanBrilliant.Domain.Control
                     RestockOrderStatus.FULFILLED
                 );
 
-                _ = NotifyObserversAsync(receiptInfo.SupplierId, receiptInfo.ProductId, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
             }
+
+            _= NotifyObserversAsync(receiptInfo.SupplierId, receiptInfo.ProductId, source, totalReceived, timelineInfo.ExpectedDeliveryDate, arrival);
         }
 
         public async Task<List<Dictionary<string, int>>> GetInBoundInformation(int supplierID)

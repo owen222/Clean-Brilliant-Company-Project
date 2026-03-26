@@ -1,6 +1,8 @@
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.BoundaryInterface;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
@@ -21,9 +23,14 @@ namespace CleanBrilliant.Domain.Control
             _snapshotMapper = snapshotMapper;
         }
 
-        public Task UpdateAsync(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        public async Task UpdateAsync(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
         {
-            return RecordLeadTimeSnapshotAsync(productId, expectedDate, actualDate);
+            if (productId <= 0 || expectedDate == default || actualDate == default)
+            {
+                return;
+            }
+
+            await RecordLeadTimeSnapshotAsync(productId, expectedDate, actualDate);
         }
 
         // ILeadTimeAnalyticsService implementation
@@ -39,7 +46,7 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task RecordLeadTimeSnapshotAsync(int productId, DateOnly expectedDeliveryDate, DateOnly actualDeliveryDate)
         {
-            var leadTimeDays = Math.Abs(actualDeliveryDate.DayNumber - expectedDeliveryDate.DayNumber);
+            var leadTimeDays = CalculateLeadTimeDays(expectedDeliveryDate, actualDeliveryDate);
             var snapshot = new LeadTimeSnapshot(productId, leadTimeDays);
             await _snapshotMapper.InsertAsync(snapshot);
         }
@@ -90,6 +97,12 @@ namespace CleanBrilliant.Domain.Control
             var sumSquares = recent.Sum(s => Math.Pow(s.AverageLeadTimeDays - avg, 2));
             var stdDev = Math.Sqrt(sumSquares / (recent.Count - 1));
             return (int)Math.Round(stdDev);
+        }
+
+        private static int CalculateLeadTimeDays(DateOnly expectedDeliveryDate, DateOnly actualDeliveryDate)
+        {
+            var varianceDays = actualDeliveryDate.DayNumber - expectedDeliveryDate.DayNumber;
+            return Math.Max(varianceDays, 0);
         }
 
         public sealed class LeadTimeSupplierInsight
