@@ -2,30 +2,60 @@ namespace CleanBrilliant.Domain.Entity
 {
     public class Supplier
     {
-        public int SupplierID { get; private set; }
-        public string Name { get; private set; } = "";
-        public string ContactInfo { get; private set; } = "";
-        public string CountryCode { get; private set; } = "";
-        public string PostalCode { get; private set; } = "";
-        public SupplierCategory Category { get; private set; }
+        // Private attributes
+        private int _supplierId;
+        private string _name;
+        private string _contactInfo;
+        private string _countryCode;
+        private string _postalCode;
+        private SupplierCategory _category;
 
-        private Supplier() { }
-
-        public Supplier(int supplierID, string name, string contactInfo, string countryCode, string postalCode, SupplierCategory category)
+        private Supplier()
         {
-            SupplierID = supplierID;
-            Name = name;
-            ContactInfo = contactInfo;
-            CountryCode = countryCode;
-            PostalCode = postalCode;
-            Category = category;
+            _name = "";
+            _contactInfo = "";
+            _countryCode = "";
+            _postalCode = "";
         }
 
-        // Domain behaviours
-        public void SetName(string name) => Name = name;
-        public void SetContactInfo(string contactInfo) => ContactInfo = contactInfo;
-        public void SetCountryCode(string countryCode) => CountryCode = countryCode;
-        public void SetPostalCode(string postalCode) => PostalCode = postalCode;
-        public void SetCategory(SupplierCategory category) => Category = category;
+        public Supplier(int supplierId, string name, string contactInfo, string countryCode, string postalCode, SupplierCategory category)
+        {
+            _supplierId = supplierId;
+            _name = name;
+            _contactInfo = contactInfo;
+            _countryCode = countryCode;
+            _postalCode = postalCode;
+            _category = category;
+        }
+
+        // Private getters
+        private int _getSupplierId() => _supplierId;
+        private string _getName() => _name;
+        private string _getContactInfo() => _contactInfo;
+        private string _getCountryCode() => _countryCode;
+        private string _getPostalCode() => _postalCode;
+        private SupplierCategory _getCategory() => _category;
+
+        // Private setters
+        private void _setName(string name) => _name = name;
+        private void _setContactInfo(string contactInfo) => _contactInfo = contactInfo;
+        private void _setCountryCode(string countryCode) => _countryCode = countryCode;
+        private void _setPostalCode(string postalCode) => _postalCode = postalCode;
+        private void _setCategory(SupplierCategory category) => _category = category;
+
+        // Public methods to access getters
+        public int GetSupplierId() => _getSupplierId();
+        public string GetName() => _getName();
+        public string GetContactInfo() => _getContactInfo();
+        public string GetCountryCode() => _getCountryCode();
+        public string GetPostalCode() => _getPostalCode();
+        public SupplierCategory GetCategory() => _getCategory();
+
+        // Public methods to access setters
+        public void SetName(string name) => _setName(name);
+        public void SetContactInfo(string contactInfo) => _setContactInfo(contactInfo);
+        public void SetCountryCode(string countryCode) => _setCountryCode(countryCode);
+        public void SetPostalCode(string postalCode) => _setPostalCode(postalCode);
+        public void SetCategory(SupplierCategory category) => _setCategory(category);
     }
 }

@@ -30,7 +30,7 @@ namespace CleanBrilliant.Controllers
 
 
             // Get all supplier IDs from the suppliers table
-            var supplierIds = dbContext.Set<Supplier>().Select(s => s.SupplierID).ToList();
+            var supplierIds = dbContext.Set<Supplier>().Select(s => s.GetSupplierId()).ToList();
 
             // Optionally detach to avoid duplicate notifications in future
             scoringManager.Detach(this);

@@ -44,11 +44,11 @@ namespace CleanBrilliant.Controllers
 
             return Ok(new
             {
-                supplierProductID = sp.SupplierProductID,
-                supplierID = sp.SupplierID,
-                productID = sp.ProductID,
-                leadTimeDays = sp.LeadTimeDays,
-                unitCost = sp.UnitCost
+                supplierProductID = sp.GetSupplierProductId(),
+                supplierID = sp.GetSupplierId(),
+                productID = sp.GetProductId(),
+                leadTimeDays = sp.GetLeadTimeDays(),
+                unitCost = sp.GetUnitCost()
             });
         }
 
@@ -58,11 +58,11 @@ namespace CleanBrilliant.Controllers
             var results = await _control.ListSupplierProductsBySupplier(supplierID);
             var mapped = results.Select(sp => new
             {
-                supplierProductID = sp.SupplierProductID,
-                supplierID = sp.SupplierID,
-                productID = sp.ProductID,
-                leadTimeDays = sp.LeadTimeDays,
-                unitCost = sp.UnitCost
+                supplierProductID = sp.GetSupplierProductId(),
+                supplierID = sp.GetSupplierId(),
+                productID = sp.GetProductId(),
+                leadTimeDays = sp.GetLeadTimeDays(),
+                unitCost = sp.GetUnitCost()
             });
             return Ok(mapped);
         }
@@ -108,11 +108,11 @@ namespace CleanBrilliant.Controllers
                 var created = await _control.GetSupplierProductDetail(newId);
                 return CreatedAtAction(nameof(GetById), new { id = newId }, new
                 {
-                    supplierProductID = created!.SupplierProductID,
-                    supplierID = created.SupplierID,
-                    productID = created.ProductID,
-                    leadTimeDays = created.LeadTimeDays,
-                    unitCost = created.UnitCost
+                    supplierProductID = created!.GetSupplierProductId(),
+                    supplierID = created.GetSupplierId(),
+                    productID = created.GetProductId(),
+                    leadTimeDays = created.GetLeadTimeDays(),
+                    unitCost = created.GetUnitCost()
                 });
             }
             catch (ArgumentException ex)

@@ -148,9 +148,9 @@ namespace CleanBrilliant.Domain.Control
         private SupplierProduct MapRowToSupplierProduct(DataRow row)
         {
             return new SupplierProduct(
-                supplierProductID: Convert.ToInt32(row["supplier_product_id"]),
-                supplierID: Convert.ToInt32(row["supplier_id"]),
-                productID: Convert.ToInt32(row["product_id"]),
+                supplierProductId: Convert.ToInt32(row["supplier_product_id"]),
+                supplierId: Convert.ToInt32(row["supplier_id"]),
+                productId: Convert.ToInt32(row["product_id"]),
                 leadTimeDays: Convert.ToInt32(row["lead_time_days"]),
                 unitCost: Convert.ToDecimal(row["unit_cost"])
             );

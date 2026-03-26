@@ -81,14 +81,14 @@ namespace CleanBrilliant.Domain.Control
         public async Task<string?> GetCountryCode(int supplierID)
         {
             var supplier = await GetSupplierByID(supplierID);
-            return supplier?.CountryCode;
+            return supplier?.GetCountryCode();
         }
 
         // + getPostalCode(supplierID: Int): String?
         public async Task<string?> GetPostalCode(int supplierID)
         {
             var supplier = await GetSupplierByID(supplierID);
-            return supplier?.PostalCode;
+            return supplier?.GetPostalCode();
         }
 
         // + supplierExists(supplierID: Int): Boolean
@@ -114,7 +114,7 @@ namespace CleanBrilliant.Domain.Control
             var category = SupplierCategoryExtensions.ParseSupplierCategory(categoryString);
 
             return new Supplier(
-                supplierID: Convert.ToInt32(row["supplier_id"]),
+                supplierId: Convert.ToInt32(row["supplier_id"]),
                 name: row["name"].ToString() ?? string.Empty,
                 contactInfo: row["contact_info"].ToString() ?? string.Empty,
                 countryCode: row["country_code"].ToString() ?? string.Empty,
