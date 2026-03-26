@@ -8,20 +8,20 @@ namespace CleanBrilliant.Domain.Control
 {
     public class ReplenishmentForecastManager
     {
-        private readonly ITransactionDataGateway _transactionDataGateway;
+        private readonly ITransaction _transactionService;
         private readonly IStockQuery _stockQuery;
         private readonly ILeadTimeAnalyticsService _leadTimeAnalytics;
         private readonly IForecastMapper _forecastMapper;
         private readonly IForecastFactory _forecastFactory;
 
         public ReplenishmentForecastManager(
-            ITransactionDataGateway transactionDataGateway,
+            ITransaction transactionService,
             IStockQuery stockQuery,
             ILeadTimeAnalyticsService leadTimeAnalytics,
             IForecastMapper forecastMapper,
             IForecastFactory forecastFactory)
         {
-            _transactionDataGateway = transactionDataGateway;
+            _transactionService = transactionService;
             _stockQuery = stockQuery;
             _leadTimeAnalytics = leadTimeAnalytics;
             _forecastMapper = forecastMapper;
@@ -37,7 +37,7 @@ namespace CleanBrilliant.Domain.Control
             var endDate = DateTime.UtcNow.Date;
             var startDate = endDate.AddDays(-3 * forecastPeriod);
 
-            var transactions = await _transactionDataGateway.FindByProductAndDate(productId, startDate, endDate);
+            var transactions = await LoadTransactionsByProductAndDateAsync(productId, startDate, endDate);
             // Aggregate outbound quantities by day (negative changes only)
             var dailyOutbound = transactions
                 .Where(t => t.GetQuantityChange() < 0)
@@ -181,7 +181,7 @@ namespace CleanBrilliant.Domain.Control
         {
             // serviceLevel as percentage (e.g., 95)
             var avgLeadTime = await _leadTimeAnalytics.CalculateAverageLeadTimeAsync(productId, 90);
-            var transactions = await _transactionDataGateway.FindByProductAndDate(
+            var transactions = await LoadTransactionsByProductAndDateAsync(
                 productId, DateTime.UtcNow.AddDays(-90), DateTime.UtcNow);
             var outbound = transactions
                 .Where(t => t.GetQuantityChange() < 0)
@@ -206,6 +206,14 @@ namespace CleanBrilliant.Domain.Control
         {
             // Delegates to analytics service
             return await _leadTimeAnalytics.CalculateAverageLeadTimeAsync(productId, days);
+        }
+
+        private async Task<List<Transaction>> LoadTransactionsByProductAndDateAsync(int productId, DateTime startDate, DateTime endDate)
+        {
+            var transactions = await _transactionService.ListTransactionsByProduct(productId);
+            return transactions
+                .Where(t => t.GetTimeStamp() >= startDate && t.GetTimeStamp() <= endDate)
+                .ToList();
         }
     }
 
