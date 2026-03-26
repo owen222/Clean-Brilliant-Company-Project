@@ -6,7 +6,6 @@ using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.Factory;
-using CleanBrilliant.Infrastructure;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -43,30 +42,30 @@ if (envFilePath is not null)
     }
 }
 
-var dbUser = Environment.GetEnvironmentVariable("DB_USER") ?? throw new InvalidOperationException("Missing required environment variable: DB_USER");
-var dbPassword = Environment.GetEnvironmentVariable("DB_PASSWORD") ?? throw new InvalidOperationException("Missing required environment variable: DB_PASSWORD");
-var dbHost = Environment.GetEnvironmentVariable("DB_HOST") ?? throw new InvalidOperationException("Missing required environment variable: DB_HOST");
-var dbPort = Environment.GetEnvironmentVariable("DB_PORT") ?? throw new InvalidOperationException("Missing required environment variable: DB_PORT");
-var dbName = Environment.GetEnvironmentVariable("DB_NAME") ?? throw new InvalidOperationException("Missing required environment variable: DB_NAME");
+//var dbUser = Environment.GetEnvironmentVariable("DB_USER") ?? throw new InvalidOperationException("Missing required environment variable: DB_USER");
+//var dbPassword = Environment.GetEnvironmentVariable("DB_PASSWORD") ?? throw new InvalidOperationException("Missing required environment variable: DB_PASSWORD");
+//var dbHost = Environment.GetEnvironmentVariable("DB_HOST") ?? throw new InvalidOperationException("Missing required environment variable: DB_HOST");
+//var dbPort = Environment.GetEnvironmentVariable("DB_PORT") ?? throw new InvalidOperationException("Missing required environment variable: DB_PORT");
+//var dbName = Environment.GetEnvironmentVariable("DB_NAME") ?? throw new InvalidOperationException("Missing required environment variable: DB_NAME");
 
-if (!int.TryParse(dbPort, out _))
-{
-    throw new InvalidOperationException("DB_PORT must be a valid integer.");
-}
+//if (!int.TryParse(dbPort, out _))
+//{
+//    throw new InvalidOperationException("DB_PORT must be a valid integer.");
+//}
 
 var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Missing ConnectionStrings:DefaultConnection in configuration.");
 
-var resolvedConnectionString = defaultConnectionString
-    .Replace("${DB_USER}", dbUser)
-    .Replace("${DB_PASSWORD}", dbPassword)
-    .Replace("${DB_HOST}", dbHost)
-    .Replace("${DB_PORT}", dbPort)
-    .Replace("${DB_NAME}", dbName);
+//var resolvedConnectionString = defaultConnectionString
+//    .Replace("${DB_USER}", dbUser)
+//    .Replace("${DB_PASSWORD}", dbPassword)
+//    .Replace("${DB_HOST}", dbHost)
+//    .Replace("${DB_PORT}", dbPort)
+//    .Replace("${DB_NAME}", dbName);
 
-builder.Configuration["ConnectionStrings:DefaultConnection"] = resolvedConnectionString;
+builder.Configuration["ConnectionStrings:DefaultConnection"] = defaultConnectionString;
 
-var connectionString = DbConnectionStringFactory.Create(builder.Configuration);
+var connectionString = defaultConnectionString;
 
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
 dataSourceBuilder.EnableUnmappedTypes();
@@ -91,6 +90,7 @@ builder.Services.AddScoped<SupplierManager>();
 builder.Services.AddScoped<SupplierScoringManager>();
 builder.Services.AddScoped<TodayTransactionManager>();
 
+
 builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
 builder.Services.AddScoped<IProductGateway, ProductGateway>();
 builder.Services.AddScoped<IProductQuery, ProductManager>();
@@ -98,6 +98,7 @@ builder.Services.AddScoped<IRestockGateway, RestockGateway>();
 builder.Services.AddScoped<IInboundStockGateway, InboundStockGateway>();
 builder.Services.AddScoped<IStockMapper, StockMapper>();
 builder.Services.AddScoped<IStockQuery, StockManager>();
+builder.Services.AddScoped<IStockCommand, StockManager>();
 builder.Services.AddScoped<ISupplierGateway, SupplierGateway>();
 builder.Services.AddScoped<ISupplierQuery, SupplierManager>();
 builder.Services.AddScoped<ISupplierProductGateway, SupplierProductGateway>();
@@ -125,6 +126,7 @@ builder.Services.AddScoped<ITransaction, TransactionManager>();
 builder.Services.AddScoped<ITransactionDataGateway, TransactionDataGateway>();
 builder.Services.AddScoped<ITodayTransactionGateway, TodayTransactionGateway>();
 
+builder.Services.AddScoped<ISupplierScoring, SupplierScoringManager>();
 // Register the new PerformanceRecord mapper for the dashboard
 builder.Services.AddScoped<IPerformanceRecordMapper, PerformanceRecordMapper>();
 

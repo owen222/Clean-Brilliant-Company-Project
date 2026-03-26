@@ -1,4 +1,5 @@
 using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 using System;
 using System.Collections.Generic;
@@ -6,7 +7,7 @@ using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class SupplierScoringManager : ISupplierScoreSubject
+    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring
     {
         private readonly IPerformanceRecordMapper _recordMapper;
         private readonly IRestockGateway _restockGateway;
@@ -175,7 +176,11 @@ namespace CleanBrilliant.Domain.Control
                     quantity: Convert.ToInt32(row["quantity"]),
                     sourcePostalCode: Convert.ToString(row["source_postal_code"]) ?? string.Empty,
                     expiryDate: expiryDate,
-                    manufacturingDate: Convert.ToDateTime(row["manufacture_date"]),
+                    manufacturingDate: row["manufacture_date"] is DateOnly d
+    ? d.ToDateTime(TimeOnly.MinValue)
+    : row["manufacture_date"] == DBNull.Value || row["manufacture_date"] == null
+        ? new DateTime(DateTime.Now.Year, 2, 1)
+        : Convert.ToDateTime(row["manufacture_date"]),
                     arrivalDate: arrivalDate
                 ));
             }

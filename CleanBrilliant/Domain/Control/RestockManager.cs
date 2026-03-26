@@ -14,13 +14,14 @@ namespace CleanBrilliant.Domain.Control
         private readonly IInboundStockGateway _inbound_stock_gateway;
         private readonly IStockCommand _stock_command;
         private readonly List<IRestockObserver> observers = new();
-        private readonly SupplierScoringManager _supplierScoringManager;
+        private readonly ISupplierScoring _supplierScoringManager;
 
-        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command)
+        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command, ISupplierScoring scoring)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
             _stock_command = stock_command;
+            _supplierScoringManager = scoring;
         }
 
         // Observer pattern — IRestockSubject implementation
@@ -285,7 +286,7 @@ namespace CleanBrilliant.Domain.Control
         private static DateTime ToDateTimeSafe(object value)
         {
             if (value == DBNull.Value || value == null)
-                throw new InvalidOperationException("Date value is null.");
+                return new DateTime(2026, 2, 1);
 
             if (value is DateTime dt)
                 return dt;
