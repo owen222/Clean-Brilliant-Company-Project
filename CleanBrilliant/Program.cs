@@ -5,6 +5,7 @@ using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using CleanBrilliant.Domain.Factory;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
@@ -110,6 +111,7 @@ builder.Services.AddScoped<IExecutiveDashboardService, ExecutiveDashboardService
 
 builder.Services.AddScoped<LeadTimeAnalyticsManager>();
 builder.Services.AddScoped<ILeadTimeAnalyticsService>(sp => sp.GetRequiredService<LeadTimeAnalyticsManager>());
+builder.Services.AddScoped<ILeadTimeAnalyticsObserver>(sp => sp.GetRequiredService<LeadTimeAnalyticsManager>());
 builder.Services.AddScoped<ReplenishmentForecastManager>();
 builder.Services.AddScoped<IForecastFactory, ForecastFactory>();
 builder.Services.AddScoped<IForecastMapper, ForecastMapper>();

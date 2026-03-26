@@ -66,7 +66,7 @@ namespace CleanBrilliant.Domain.Factory
 
             return method switch
             {
-                "seasonal" => new SeasonalForecast(
+                "seasonal_index" or "seasonal-index" or "seasonal" => new SeasonalForecast(
                     productId,
                     forecastPeriod,
                     predictedDemand,
@@ -76,7 +76,7 @@ namespace CleanBrilliant.Domain.Factory
                     currentStockLevel,
                     leadTimeBuffer,
                     forecastMethod),
-                "ml" or "machine_learning" or "machine-learning" => new MLForecast(
+                "trend_projection" or "trend-projection" or "trend_based" or "trend-based" or "ml" or "machine_learning" or "machine-learning" => new TrendProjectionForecast(
                     productId,
                     forecastPeriod,
                     predictedDemand,

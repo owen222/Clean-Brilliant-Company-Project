@@ -1,14 +1,20 @@
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring
+    public class SupplierScoringManager : ISupplierScoreSubject, ISupplierScoring, IRestockObserver
     {
+        // IRestockObserver implementation
+        public void Update(int supplierId, int productId, string sourcePostal, int qty, DateOnly expectedDate, DateOnly actualDate)
+        {
+            GenerateScore(supplierId);
+        }
         private readonly IPerformanceRecordMapper _recordMapper;
         private readonly IRestockGateway _restockGateway;
         private readonly IInboundStockGateway _inboundStockGateway;
@@ -141,7 +147,7 @@ namespace CleanBrilliant.Domain.Control
                     supplierId: Convert.ToInt32(row["supplier_id"]),
                     quantity: Convert.ToInt32(row["quantity"]),
                     expectedDeliveryDate: expectedDeliveryDate,
-                    status: Enum.TryParse<RestockOrderStatus>(row["status"].ToString(), out var s) ? s : RestockOrderStatus.DRAFT,
+                        status: System.Enum.TryParse<RestockOrderStatus>(row["status"].ToString(), out var s) ? s : RestockOrderStatus.DRAFT,
                     orderDate: orderDate,
                     restockOrderId: Convert.ToInt32(row["restock_order_id"])
                 ));
