@@ -109,13 +109,13 @@ namespace CleanBrilliant.Controllers
                 count = result.Recommendations.Count,
                 data = result.Recommendations.Select(entry => new
                 {
-                    productId = entry.Product.ProductId,
-                    name = entry.Product.Name,
-                    description = entry.Product.Description,
+                    productId = entry.Product.GetProductId(),
+                    name = entry.Product.GetName(),
+                    description = entry.Product.GetDescription(),
                     movementCategory = entry.MovementCategory.ToString(),
                     daysSinceLastOutbound = entry.DaysSinceLastOutbound,
-                    unitCost = entry.Product.UnitCost,
-                    sellPrice = entry.Product.SellPrice
+                    unitCost = entry.Product.GetUnitCost(),
+                    sellPrice = entry.Product.GetSellPrice()
                 })
             });
         }

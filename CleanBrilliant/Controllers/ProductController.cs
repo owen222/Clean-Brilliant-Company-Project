@@ -31,16 +31,16 @@ namespace CleanBrilliant.Controllers
                 var product = await _control.GetProduct(id);
                 return Ok(new
                 {
-                    productId = product.ProductId,
-                    name = product.Name,
-                    description = product.Description,
-                    categoryId = product.CategoryId,
-                    volume = product.Volume,
-                    weight = product.Weight,
-                    ingredients = product.Ingredients,
-                    unitCost = product.UnitCost,
-                    sellPrice = product.SellPrice
-                    // toxicPercentage = product.ToxicPercentage
+                    productId = product.GetProductId(),
+                    name = product.GetName(),
+                    description = product.GetDescription(),
+                    categoryId = product.GetCategoryId(),
+                    volume = product.GetVolume(),
+                    weight = product.GetWeight(),
+                    ingredients = product.GetIngredients(),
+                    unitCost = product.GetUnitCost(),
+                    sellPrice = product.GetSellPrice()
+                    // toxicPercentage = product.GetToxicPercentage()
                 });
             }
             catch (KeyNotFoundException)
@@ -55,16 +55,16 @@ namespace CleanBrilliant.Controllers
             var products = await _control.ListProductsByCategory(categoryId);
             var result = products.Select(p => new
             {
-                productId = p.ProductId,
-                name = p.Name,
-                description = p.Description,
-                categoryId = p.CategoryId,
-                volume = p.Volume,
-                weight = p.Weight,
-                ingredients = p.Ingredients,
-                unitCost = p.UnitCost,
-                sellPrice = p.SellPrice
-                // toxicPercentage = p.ToxicPercentage
+                productId = p.GetProductId(),
+                name = p.GetName(),
+                description = p.GetDescription(),
+                categoryId = p.GetCategoryId(),
+                volume = p.GetVolume(),
+                weight = p.GetWeight(),
+                ingredients = p.GetIngredients(),
+                unitCost = p.GetUnitCost(),
+                sellPrice = p.GetSellPrice()
+                // toxicPercentage = p.GetToxicPercentage()
             });
 
             return Ok(result);
@@ -79,16 +79,16 @@ namespace CleanBrilliant.Controllers
             var products = await _control.SearchProducts(keyword);
             var result = products.Select(p => new
             {
-                productId = p.ProductId,
-                name = p.Name,
-                description = p.Description,
-                categoryId = p.CategoryId,
-                volume = p.Volume,
-                weight = p.Weight,
-                ingredients = p.Ingredients,
-                unitCost = p.UnitCost,
-                sellPrice = p.SellPrice
-                // toxicPercentage = p.ToxicPercentage
+                productId = p.GetProductId(),
+                name = p.GetName(),
+                description = p.GetDescription(),
+                categoryId = p.GetCategoryId(),
+                volume = p.GetVolume(),
+                weight = p.GetWeight(),
+                ingredients = p.GetIngredients(),
+                unitCost = p.GetUnitCost(),
+                sellPrice = p.GetSellPrice()
+                // toxicPercentage = p.GetToxicPercentage()
             });
 
             return Ok(result);
