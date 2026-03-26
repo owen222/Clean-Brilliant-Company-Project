@@ -1,4 +1,4 @@
-using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 
 namespace CleanBrilliant.Domain.Entity
 {
