@@ -13,5 +13,6 @@
         public string SourcePostalCode { get; set; } = string.Empty;
         public int Quantity { get; set; }
         public DateOnly ExpiryDate { get; set; }
+        public DateTime ManufacturingDate { get; set; }
     }
 }

@@ -156,10 +156,11 @@ namespace CleanBrilliant.Controllers
             try
             {
                 await _control.RecordInboundReceipt(
-                    restockOrderID: dto.RestockOrderId,
-                    source: dto.SourcePostalCode,
-                    quantity: dto.Quantity,
-                    expiry: dto.ExpiryDate
+                    restockOrderID:    dto.RestockOrderId,
+                    source:            dto.SourcePostalCode,
+                    quantity:          dto.Quantity,
+                    expiry:            dto.ExpiryDate,
+                    manufacturingDate: dto.ManufacturingDate
                 );
 
                 // Retrieve the supplierId from the restock order to trigger score generation
@@ -168,7 +169,7 @@ namespace CleanBrilliant.Controllers
                 if (restockOrder != null)
                 {
                     int supplierId = restockOrder.GetOrderReceiptInfo().SupplierId;
-                    try { _scoringManager.GenerateScore(supplierId); } catch { /* scoring non-critical */ }
+                    // try { _scoringManager.GenerateScore(supplierId); } catch { /* scoring non-critical */ } // shouldn't be called here
                 }
 
                 return Ok(new { success = true });

@@ -12,12 +12,14 @@ namespace CleanBrilliant.Domain.Control
     {
         private readonly IRestockGateway _restock_gateway;
         private readonly IInboundStockGateway _inbound_stock_gateway;
+        private readonly IStockCommand _stock_command;
         private readonly List<IRestockObserver> observers = new();
 
-        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway)
+        public RestockManager(IRestockGateway restock_gateway, IInboundStockGateway inbound_stock_gateway, IStockCommand stock_command)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
+            _stock_command = stock_command;
         }
 
         // Observer pattern — IRestockSubject implementation
@@ -82,7 +84,8 @@ namespace CleanBrilliant.Domain.Control
             int restockOrderID,
             string source,
             int quantity,
-            DateOnly expiry
+            DateOnly expiry,
+            DateTime manufacturingDate
         )
         {
             var arrival = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -99,7 +102,7 @@ namespace CleanBrilliant.Domain.Control
             var receiptInfo = restockOrder.GetOrderReceiptInfo();
             var timelineInfo = restockOrder.GetDeliveryTimelineInfo();
 
-            await _inbound_stock_gateway.CreateInboundStock(
+            var newInboundStockId = await _inbound_stock_gateway.CreateInboundStock(
                 restockOrderId:  restockOrderID,
                 productId:       receiptInfo.ProductId,
                 supplierId:      receiptInfo.SupplierId,
@@ -109,6 +112,20 @@ namespace CleanBrilliant.Domain.Control
                 arrivalDate:     arrival
             );
 
+            if (newInboundStockId <=0)
+            {
+                throw new InvalidOperationException("Inbound stock insert failed.");
+            }
+            //Inform of new stock
+            await _stock_command.RecordInboundRestock(
+                productId:         receiptInfo.ProductId,
+                manufacturingDate: manufacturingDate,
+                expiryDate:        expiry.ToDateTime(TimeOnly.MinValue),
+                quantity:          quantity
+            );
+
+
+            //Check and update restock order status
             var inboundDataSet = await _inbound_stock_gateway.GetInboundStockByRestockOrderId(restockOrderID);
             var inboundStocks = MapInboundStocks(inboundDataSet);
 
