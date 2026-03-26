@@ -37,9 +37,9 @@ namespace CleanBrilliant.Controllers
 
             return Ok(new
             {
-                categoryId = category.CategoryId,
-                name = category.Name,
-                description = category.Description
+                categoryId = category.GetCategoryID(),
+                name = category.GetName(),
+                description = category.GetDescription()
             });
         }
 

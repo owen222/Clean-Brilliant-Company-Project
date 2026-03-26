@@ -3,7 +3,7 @@ namespace CleanBrilliant.Domain.Entity
     public class Product
     {
         // Private attributes
-        private int _productId;
+        private int _productID;
         private string _name;
         private string _description;
         private int _categoryId;
@@ -23,7 +23,7 @@ namespace CleanBrilliant.Domain.Entity
 
         public Product(int productId, string name, string description, int categoryId, decimal volume, int weight, string ingredients, decimal unitCost, decimal sellPrice/*, float toxicPercentage*/)
         {
-            _productId = productId;
+            _productID = productId;
             _name = name;
             _description = description;
             _categoryId = categoryId;
@@ -36,7 +36,7 @@ namespace CleanBrilliant.Domain.Entity
         }
 
         // Private getters
-        private int _getProductId() => _productId;
+        private int _getProductId() => _productID;
         private string _getName() => _name;
         private string _getDescription() => _description;
         private int _getCategoryId() => _categoryId;

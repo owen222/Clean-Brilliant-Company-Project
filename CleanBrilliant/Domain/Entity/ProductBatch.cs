@@ -49,23 +49,10 @@ namespace CleanBrilliant.Domain.Entity
         public IReadOnlyCollection<DefectItem> GetDefectItems() => _getDefectItems().AsReadOnly();
 
         // Public methods to access setters
-        public void SetProductID(int productID) => _setProductID(productID);
-        public void SetManufacturingDate(DateTime manufacturingDate) => _setManufacturingDate(manufacturingDate);
-        public void SetExpiryDate(DateTime expiryDate) => _setExpiryDate(expiryDate);
-        public void SetReceivedDate(DateTime receivedDate) => _setReceivedDate(receivedDate);
-        public void SetQuantity(int quantity) => _setQuantity(quantity);
+
         public void SetDefectItems(List<DefectItem> defectItems) => _setDefectItems(defectItems);
 
         // Domain behaviour
-        public void AddDefectItem(DefectItem defectItem)
-        {
-            if (defectItem != null)
-                _defectItems.Add(defectItem);
-        }
-
-        public void RemoveDefectItem(int serialNumberId)
-        {
-            _defectItems.RemoveAll(d => d.GetSerialNumberID() == serialNumberId);
-        }
+   
     }
 }

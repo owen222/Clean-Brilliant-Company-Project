@@ -52,10 +52,5 @@ namespace CleanBrilliant.Domain.Entity
         public SupplierCategory GetCategory() => _getCategory();
 
         // Public methods to access setters
-        public void SetName(string name) => _setName(name);
-        public void SetContactInfo(string contactInfo) => _setContactInfo(contactInfo);
-        public void SetCountryCode(string countryCode) => _setCountryCode(countryCode);
-        public void SetPostalCode(string postalCode) => _setPostalCode(postalCode);
-        public void SetCategory(SupplierCategory category) => _setCategory(category);
     }
 }
