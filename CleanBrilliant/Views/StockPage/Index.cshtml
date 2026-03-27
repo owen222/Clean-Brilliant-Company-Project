@@ -3,6 +3,17 @@
     Layout = "_Layout";
 }
 
+<style>
+    .ls-toast { border-left: 4px solid #ef4444; animation: slideIn .2s ease; }
+    @@keyframes slideIn {
+        from { opacity: 0; transform: translateX(20px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+</style>
+
+<!-- Low stock toast container -->
+<div id="lowStockToasts" class="toast-container position-fixed top-0 end-0 p-3" style="z-index:9999;"></div>
+
 <div class="container py-4">
     <div class="pb-3 mb-4 border-bottom position-relative">
         <h1 class="display-4">Stock Management</h1>
@@ -217,10 +228,15 @@
                         ? productNameById[s.productId]
                         : `<span class="text-muted">—</span>`;
 
+                    // Red exclamation icon next to name if low stock
+                    const lowStockIcon = s.isLowStock
+                        ? `<span class="text-danger ms-1" title="Low stock" style="font-weight:700;">!</span>`
+                        : "";
+
                     return `
-                        <tr>
+                        <tr class="${s.isLowStock ? "table-danger" : ""}">
                             <td>${s.productId}</td>
-                            <td>${productName}</td>
+                            <td>${productName}${lowStockIcon}</td>
                             <td>${s.threshold}</td>
                             <td>${s.quantity}</td>
                             <td>${badge}</td>
@@ -239,6 +255,9 @@
                         </tr>
                     `;
                 }).join("");
+
+                // Show toast notifications for low stock products
+                showLowStockToasts(stocks, productNameById);
             }
             catch (error) {
                 tbody.innerHTML = `<tr><td colspan="6" class="text-danger">Failed to load stocks.</td></tr>`;
@@ -454,6 +473,37 @@
             catch (error) {
                 showAlert(error.message || "Failed to add defect item", "danger");
             }
+        }
+
+
+        // ─── Low stock toasts ─────────────────────────────────────────────────────
+
+        function showLowStockToasts(stocks, productNameById) {
+            const container = document.getElementById("lowStockToasts");
+            container.innerHTML = "";
+
+            stocks.filter(s => s.isLowStock).forEach(s => {
+                const name = productNameById[s.productId] || `Product #${s.productId}`;
+                const id   = `toast-${s.productId}`;
+
+                const el = document.createElement("div");
+                el.id        = id;
+                el.className = "toast ls-toast show";
+                el.setAttribute("role", "alert");
+                el.innerHTML = `
+                    <div class="toast-header">
+                        <span class="text-danger me-2">&#9888;</span>
+                        <strong class="me-auto text-danger" style="font-size:.82rem;">Low Stock Alert</strong>
+                        <button type="button" class="btn-close" onclick="document.getElementById('${id}').remove()"></button>
+                    </div>
+                    <div class="toast-body" style="font-size:.78rem;">
+                        <strong>${name}</strong>: ${s.quantity} units left
+                        <span class="text-muted">(threshold: ${s.threshold})</span>
+                    </div>
+                `;
+                container.appendChild(el);
+                setTimeout(() => el.remove(), 6000);
+            });
         }
 
         // ─── Alert ───────────────────────────────────────────────────────────────
