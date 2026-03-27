@@ -1,3 +1,5 @@
+using CleanBrilliant.Domain.Enum;
+
 namespace CleanBrilliant.Domain.Entity
 {
     public class Supplier

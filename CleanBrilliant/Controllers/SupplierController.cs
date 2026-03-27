@@ -1,5 +1,6 @@
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using CleanBrilliant.DTO;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;

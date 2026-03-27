@@ -1,6 +1,7 @@
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using System.Data;
 
 namespace CleanBrilliant.Domain.Control

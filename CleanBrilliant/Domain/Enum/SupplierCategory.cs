@@ -1,4 +1,4 @@
-namespace CleanBrilliant.Domain.Entity
+namespace CleanBrilliant.Domain.Enum
 {
     public enum SupplierCategory
     {
