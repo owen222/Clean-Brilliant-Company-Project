@@ -30,14 +30,6 @@ namespace CleanBrilliant.Domain.Entity
             _category = category;
         }
 
-        // Private getters
-        private int _getSupplierId() => _supplierId;
-        private string _getName() => _name;
-        private string _getContactInfo() => _contactInfo;
-        private string _getCountryCode() => _countryCode;
-        private string _getPostalCode() => _postalCode;
-        private SupplierCategory _getCategory() => _category;
-
         // Private setters
         private void _setName(string name) => _name = name;
         private void _setContactInfo(string contactInfo) => _contactInfo = contactInfo;
@@ -45,14 +37,22 @@ namespace CleanBrilliant.Domain.Entity
         private void _setPostalCode(string postalCode) => _postalCode = postalCode;
         private void _setCategory(SupplierCategory category) => _category = category;
 
-        // Public methods to access getters
-        public int GetSupplierId() => _getSupplierId();
-        public string GetName() => _getName();
-        public string GetContactInfo() => _getContactInfo();
-        public string GetCountryCode() => _getCountryCode();
-        public string GetPostalCode() => _getPostalCode();
-        public SupplierCategory GetCategory() => _getCategory();
+        // Public getters
+        public int GetSupplierId() => _supplierId;
+        public string GetName() => _name;
+        public string GetContactInfo() => _contactInfo;
+        public string GetCountryCode() => _countryCode;
+        public string GetPostalCode() => _postalCode;
+        public SupplierCategory GetCategory() => _category;
 
-        // Public methods to access setters
+        // Use-case: UpdateSupplier — mutates the editable fields of a supplier
+        public void UpdateDetails(string name, string contactInfo, string countryCode, string postalCode, SupplierCategory category)
+        {
+            _setName(name);
+            _setContactInfo(contactInfo);
+            _setCountryCode(countryCode);
+            _setPostalCode(postalCode);
+            _setCategory(category);
+        }
     }
 }

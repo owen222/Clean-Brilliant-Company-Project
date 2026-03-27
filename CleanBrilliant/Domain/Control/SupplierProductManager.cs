@@ -42,9 +42,15 @@ namespace CleanBrilliant.Domain.Control
         }
 
         // + updateSupplierProduct(...): Boolean
-        public Task<bool> UpdateSupplierProduct(int supplierProductID, int leadTimeDays, decimal unitCost)
+        public async Task<bool> UpdateSupplierProduct(int supplierProductID, int leadTimeDays, decimal unitCost)
         {
-            return _gateway.Update(supplierProductID, leadTimeDays, unitCost);
+            var supplierProduct = await GetSupplierProductDetail(supplierProductID);
+            if (supplierProduct == null)
+                throw new InvalidOperationException($"Supplier product {supplierProductID} not found.");
+
+            supplierProduct.UpdateDetails(leadTimeDays, unitCost);
+
+            return await _gateway.Update(supplierProductID, supplierProduct.GetLeadTimeDays(), supplierProduct.GetUnitCost());
         }
 
         // + removeSupplierProduct(supplierProductID: Int): Boolean

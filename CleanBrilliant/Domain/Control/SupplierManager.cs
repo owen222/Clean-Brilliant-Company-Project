@@ -67,9 +67,15 @@ namespace CleanBrilliant.Domain.Control
         }
 
         // + updateSupplier(...): Boolean
-        public Task<bool> UpdateSupplier(int supplierID, string name, string contactInfo, string countryCode, string postalCode, SupplierCategory category)
+        public async Task<bool> UpdateSupplier(int supplierID, string name, string contactInfo, string countryCode, string postalCode, SupplierCategory category)
         {
-            return _gateway.Update(supplierID, name, contactInfo, countryCode, postalCode, category.ToPostgresString());
+            var supplier = await GetSupplierByID(supplierID);
+            if (supplier == null)
+                throw new InvalidOperationException($"Supplier {supplierID} not found.");
+
+            supplier.UpdateDetails(name, contactInfo, countryCode, postalCode, category);
+
+            return await _gateway.Update(supplierID, supplier.GetName(), supplier.GetContactInfo(), supplier.GetCountryCode(), supplier.GetPostalCode(), supplier.GetCategory().ToPostgresString());
         }
 
         // + removeSupplier(supplierID: Int): Boolean
