@@ -17,11 +17,9 @@ namespace CleanBrilliant.Controllers
         [HttpGet]
         public async Task<IActionResult> GetDashboard(
             [FromQuery] DateTime? startDate,
-            [FromQuery] DateTime? endDate,
-            [FromQuery] int topN = 5,
-            [FromQuery] string? movementCategory = null)
+            [FromQuery] DateTime? endDate)
         {
-            var result = await _dashboardService.GetDashboardAsync(startDate, endDate, topN, movementCategory);
+            var result = await _dashboardService.GetDashboardAsync(startDate, endDate);
             return Ok(result);
         }
     }

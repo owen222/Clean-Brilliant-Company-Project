@@ -6,8 +6,6 @@ namespace CleanBrilliant.Domain.DomainInterface
     {
         Task<ExecutiveDashboardResponseDto> GetDashboardAsync(
             DateTime? startDate,
-            DateTime? endDate,
-            int topN = 5,
-            string? movementCategory = null);
+            DateTime? endDate);
     }
 }

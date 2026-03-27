@@ -103,7 +103,6 @@ namespace CleanBrilliant.Domain.Control
                 dateRange.EndDate);
 
             var currentStockByProductId = await LoadCurrentStockLevels(snapshots.Select(snapshot => snapshot.ProductId));
-            var canRefreshDerivedFields = true;
 
             foreach (var snapshot in snapshots)
             {
@@ -112,16 +111,13 @@ namespace CleanBrilliant.Domain.Control
                     snapshot.SetCurrentStock(currentStock);
                 }
 
-                if (!canRefreshDerivedFields)
-                    continue;
-
                 try
                 {
                     await RefreshDerivedSnapshotFields(snapshot, currentStockByProductId);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    canRefreshDerivedFields = false;
+                    Console.WriteLine($"RefreshDerivedSnapshotFields failed for product {snapshot.ProductId}: {ex.Message}");
                 }
             }
 
