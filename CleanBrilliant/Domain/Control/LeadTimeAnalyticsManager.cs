@@ -1,11 +1,13 @@
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.BoundaryInterface;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class LeadTimeAnalyticsManager : ILeadTimeAnalyticsService
+    public class LeadTimeAnalyticsManager : ILeadTimeAnalyticsService, IRestockObserver
     {
         private readonly IProductQuery _productQuery;
         private readonly ISupplierProductQuery _supplierProductQuery;
@@ -21,6 +23,18 @@ namespace CleanBrilliant.Domain.Control
             _snapshotMapper = snapshotMapper;
         }
 
+        public async Task UpdateAsync(int supplierId, int productId, int restockOrderId, int expectedQuantity, int receivedQuantity, DateTime expectedDate, DateTime actualDate)
+        {
+            if (productId <= 0 || expectedDate == default || actualDate == default)
+            {
+                return;
+            }
+
+            var expectedDateOnly = DateOnly.FromDateTime(expectedDate);
+            var actualDateOnly = DateOnly.FromDateTime(actualDate);
+            await RecordLeadTimeSnapshotAsync(productId, expectedDateOnly, actualDateOnly);
+        }
+
         // ILeadTimeAnalyticsService implementation
         public async Task<int> CalculateAverageLeadTimeAsync(int productId, int days)
         {
@@ -30,6 +44,13 @@ namespace CleanBrilliant.Domain.Control
                 return 0;
 
             return (int)Math.Round(recent.Average(s => s.AverageLeadTimeDays));
+        }
+
+        public async Task RecordLeadTimeSnapshotAsync(int productId, DateOnly expectedDeliveryDate, DateOnly actualDeliveryDate)
+        {
+            var leadTimeDays = CalculateLeadTimeDays(expectedDeliveryDate, actualDeliveryDate);
+            var snapshot = new LeadTimeSnapshot(productId, leadTimeDays);
+            await _snapshotMapper.InsertAsync(snapshot);
         }
 
         // Additional methods
@@ -78,6 +99,12 @@ namespace CleanBrilliant.Domain.Control
             var sumSquares = recent.Sum(s => Math.Pow(s.AverageLeadTimeDays - avg, 2));
             var stdDev = Math.Sqrt(sumSquares / (recent.Count - 1));
             return (int)Math.Round(stdDev);
+        }
+
+        private static int CalculateLeadTimeDays(DateOnly expectedDeliveryDate, DateOnly actualDeliveryDate)
+        {
+            var varianceDays = actualDeliveryDate.DayNumber - expectedDeliveryDate.DayNumber;
+            return Math.Max(varianceDays, 0);
         }
 
         public sealed class LeadTimeSupplierInsight

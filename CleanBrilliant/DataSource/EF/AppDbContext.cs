@@ -1,4 +1,5 @@
 ﻿using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,7 +21,7 @@ namespace CleanBrilliantProject.Data.Ef
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
             modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.MovementCategory>("clean_brilliant_company", "movement_category");
-            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Entity.RiskLevel>("clean_brilliant_company", "risk_level");
+            modelBuilder.HasPostgresEnum<CleanBrilliant.Domain.Enum.RiskLevel>("clean_brilliant_company", "risk_level");
 
             modelBuilder.Entity<KpiConfiguration>(entity =>
             {
@@ -144,13 +145,13 @@ namespace CleanBrilliantProject.Data.Ef
             modelBuilder.Entity<Supplier>(entity =>
             {
                 entity.ToTable("supplier");
-                entity.HasKey(e => e.SupplierID);
-                entity.Property(e => e.SupplierID).HasColumnName("supplier_id");
-                entity.Property(e => e.Name).HasColumnName("name");
-                entity.Property(e => e.ContactInfo).HasColumnName("contact_info");
-                entity.Property(e => e.CountryCode).HasColumnName("country_code");
-                entity.Property(e => e.PostalCode).HasColumnName("postal_code");
-                entity.Property(e => e.Category)
+                entity.Property<int>("_supplierId").HasColumnName("supplier_id");
+                entity.HasKey("_supplierId");
+                entity.Property<string>("_name").HasColumnName("name");
+                entity.Property<string>("_contactInfo").HasColumnName("contact_info");
+                entity.Property<string>("_countryCode").HasColumnName("country_code");
+                entity.Property<string>("_postalCode").HasColumnName("postal_code");
+                entity.Property<SupplierCategory>("_category")
                       .HasColumnName("category")
                       .HasConversion(supplierCategoryConverter);
             });

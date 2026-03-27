@@ -9,12 +9,11 @@ namespace CleanBrilliant.Data.Ef.Configurations
         public void Configure(EntityTypeBuilder<Category> entity)
         {
             entity.ToTable("category");
-            entity.HasKey(c => c.CategoryId);
+            entity.HasKey("_categoryID");
 
-            entity.Property(c => c.CategoryId).HasColumnName("category_id").ValueGeneratedOnAdd();
-            entity.Property(c => c.Name).HasColumnName("name").IsRequired();
-            entity.Property(c => c.Description).HasColumnName("description").IsRequired();
-            entity.Property(c => c.ActivityStatus).HasColumnName("activity_status").IsRequired();
+            entity.Property<int>("_categoryID").HasColumnName("category_id").ValueGeneratedOnAdd();
+            entity.Property<string>("_name").HasColumnName("name").IsRequired();
+            entity.Property<string>("_description").HasColumnName("description").IsRequired();
         }
     }
 }

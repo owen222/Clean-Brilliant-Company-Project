@@ -5,6 +5,7 @@ using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using CleanBrilliant.Domain.Factory;
 using CleanBrilliantProject.Data.Ef;
 using Microsoft.EntityFrameworkCore;
@@ -88,6 +89,7 @@ builder.Services.AddScoped<RestockManager>();
 builder.Services.AddScoped<StockManager>();
 builder.Services.AddScoped<SupplierManager>();
 builder.Services.AddScoped<SupplierScoringManager>();
+builder.Services.AddScoped<IRestockObserver>(sp => sp.GetRequiredService<SupplierScoringManager>());
 builder.Services.AddScoped<TodayTransactionManager>();
 
 
@@ -110,6 +112,7 @@ builder.Services.AddScoped<IExecutiveDashboardService, ExecutiveDashboardService
 
 builder.Services.AddScoped<LeadTimeAnalyticsManager>();
 builder.Services.AddScoped<ILeadTimeAnalyticsService>(sp => sp.GetRequiredService<LeadTimeAnalyticsManager>());
+builder.Services.AddScoped<IRestockObserver>(sp => sp.GetRequiredService<LeadTimeAnalyticsManager>());
 builder.Services.AddScoped<ReplenishmentForecastManager>();
 builder.Services.AddScoped<IForecastFactory, ForecastFactory>();
 builder.Services.AddScoped<IForecastMapper, ForecastMapper>();
@@ -126,7 +129,7 @@ builder.Services.AddScoped<ITransaction, TransactionManager>();
 builder.Services.AddScoped<ITransactionDataGateway, TransactionDataGateway>();
 builder.Services.AddScoped<ITodayTransactionGateway, TodayTransactionGateway>();
 
-builder.Services.AddScoped<ISupplierScoring, SupplierScoringManager>();
+builder.Services.AddScoped<IRestockObserver>(sp => sp.GetRequiredService<SupplierScoringManager>());
 // Register the new PerformanceRecord mapper for the dashboard
 builder.Services.AddScoped<IPerformanceRecordMapper, PerformanceRecordMapper>();
 

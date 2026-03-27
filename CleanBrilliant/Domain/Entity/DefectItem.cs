@@ -15,16 +15,25 @@ namespace CleanBrilliant.Domain.Entity
             _repricing = repricing;
         }
 
-        // Getters
-        public int GetSerialNumberID() => _serialNumberID;
-        public int GetProductID() => _productID;
-        public int GetProductBatchID() => _productBatchID;
-        public decimal GetRepricing() => _repricing;
+        // Private getters
+        private int _getSerialNumberID() => _serialNumberID;
+        private int _getProductID() => _productID;
+        private int _getProductBatchID() => _productBatchID;
+        private decimal _getRepricing() => _repricing;
 
-        // Setters
-        public void SetSerialNumberID(int serialNumberID) => _serialNumberID = serialNumberID;
-        public void SetProductID(int productID) => _productID = productID;
-        public void SetProductBatchID(int batchID) => _productBatchID = batchID;
-        public void SetRepricing(decimal repricing) => _repricing = repricing;
+        // Private setters
+        private void _setSerialNumberID(int serialNumberID) => _serialNumberID = serialNumberID;
+        private void _setProductID(int productID) => _productID = productID;
+        private void _setProductBatchID(int productBatchID) => _productBatchID = productBatchID;
+        private void _setRepricing(decimal repricing) => _repricing = repricing;
+
+        // Public methods to access getters
+        public int GetSerialNumberID() => _getSerialNumberID();
+        public int GetProductID() => _getProductID();
+        public int GetProductBatchID() => _getProductBatchID();
+        public decimal GetRepricing() => _getRepricing();
+
+        // Public methods to access setters
+       
     }
 }

@@ -1,26 +1,42 @@
-﻿namespace CleanBrilliant.Domain.Entity
+namespace CleanBrilliant.Domain.Entity
 {
     public class Category
     {
-        public int CategoryId { get; private set; }
-        public string Name { get; private set; } = "";
-        public string Description { get; private set; } = "";
-        public bool ActivityStatus { get; private set; }
+        // Private attributes
+        private int _categoryID;
+        private string _name;
+        private string _description;
 
-        
-        private Category() { }
-
-        public Category(int categoryId, string name, string description, bool activityStatus)
+        private Category()
         {
-            CategoryId = categoryId;
-            Name = name;
-            Description = description;
-            ActivityStatus = activityStatus;
+            _name = "";
+            _description = "";
         }
 
-        // Domain behaviours (optional)
-        public void Rename(string name) => Name = name;
-        public void SetDescription(string description) => Description = description;
-        public void SetActivityStatus(bool status) => ActivityStatus = status;
+        public Category(int categoryID, string name, string description)
+        {
+            _categoryID = categoryID;
+            _name = name;
+            _description = description;
+        }
+
+        // Private getters
+        private int _getCategoryID() => _categoryID;
+        private string _getName() => _name;
+        private string _getDescription() => _description;
+
+        // Private setters
+        private void _setCategoryID(int categoryID) => _categoryID = categoryID;
+        private void _setName(string name) => _name = name;
+        private void _setDescription(string description) => _description = description;
+
+        // Public methods to access getters
+        public int GetCategoryID() => _getCategoryID();
+        public string GetName() => _getName();
+        public string GetDescription() => _getDescription();
+
+        // Public methods to access setters
+        public void SetName(string name) => _setName(name);
+        public void SetDescription(string description) => _setDescription(description);
     }
 }

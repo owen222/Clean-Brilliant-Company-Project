@@ -23,12 +23,12 @@ namespace CleanBrilliant.Controllers
             var suppliers = await _control.ListSuppliers();
             var result = suppliers.Select(s => new
             {
-                supplierID = s.SupplierID,
-                name = s.Name,
-                contactInfo = s.ContactInfo,
-                countryCode = s.CountryCode,
-                postalCode = s.PostalCode,
-                category = s.Category.ToString()
+                supplierID = s.GetSupplierId(),
+                name = s.GetName(),
+                contactInfo = s.GetContactInfo(),
+                countryCode = s.GetCountryCode(),
+                postalCode = s.GetPostalCode(),
+                category = s.GetCategory().ToString()
             });
             return Ok(result);
         }
@@ -42,12 +42,12 @@ namespace CleanBrilliant.Controllers
 
             return Ok(new
             {
-                supplierID = supplier.SupplierID,
-                name = supplier.Name,
-                contactInfo = supplier.ContactInfo,
-                countryCode = supplier.CountryCode,
-                postalCode = supplier.PostalCode,
-                category = supplier.Category.ToString()
+                supplierID = supplier.GetSupplierId(),
+                name = supplier.GetName(),
+                contactInfo = supplier.GetContactInfo(),
+                countryCode = supplier.GetCountryCode(),
+                postalCode = supplier.GetPostalCode(),
+                category = supplier.GetCategory().ToString()
             });
         }
 
@@ -60,12 +60,12 @@ namespace CleanBrilliant.Controllers
             var suppliers = await _control.SearchSupplier(keyword);
             var result = suppliers.Select(s => new
             {
-                supplierID = s.SupplierID,
-                name = s.Name,
-                contactInfo = s.ContactInfo,
-                countryCode = s.CountryCode,
-                postalCode = s.PostalCode,
-                category = s.Category.ToString()
+                supplierID = s.GetSupplierId(),
+                name = s.GetName(),
+                contactInfo = s.GetContactInfo(),
+                countryCode = s.GetCountryCode(),
+                postalCode = s.GetPostalCode(),
+                category = s.GetCategory().ToString()
             });
             return Ok(result);
         }
@@ -87,12 +87,12 @@ namespace CleanBrilliant.Controllers
             var created = await _control.GetSupplierByID(newId);
             return CreatedAtAction(nameof(GetById), new { id = newId }, new
             {
-                supplierID = created!.SupplierID,
-                name = created.Name,
-                contactInfo = created.ContactInfo,
-                countryCode = created.CountryCode,
-                postalCode = created.PostalCode,
-                category = created.Category.ToString()
+                supplierID = created!.GetSupplierId(),
+                name = created.GetName(),
+                contactInfo = created.GetContactInfo(),
+                countryCode = created.GetCountryCode(),
+                postalCode = created.GetPostalCode(),
+                category = created.GetCategory().ToString()
             });
         }
 

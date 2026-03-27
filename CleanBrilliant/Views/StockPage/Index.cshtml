@@ -11,194 +11,148 @@
 
     <div id="pageAlert" class="alert d-none" role="alert"></div>
 
-    <div class="row g-4">
-
-        <!-- LEFT PANEL -->
-        <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header">Add Product Batch</div>
-                <div class="card-body">
-                    <form id="createBatchForm">
-
-                        <div class="mb-3">
-                            <label class="form-label">Product ID</label>
-                            <input id="productId" type="number" class="form-control" required />
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Manufacturing Date</label>
-                            <input id="manufacturingDate" type="date" class="form-control" required />
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Expiry Date</label>
-                            <input id="expiryDate" type="date" class="form-control" required />
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Received Date</label>
-                            <input id="receivedDate" type="date" class="form-control" required />
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Quantity</label>
-                            <input id="quantity" type="number" class="form-control" min="1" required />
-                        </div>
-
-                        <div class="d-grid">
-                            <button type="submit" class="btn btn-primary">Add Batch</button>
-                        </div>
-
-                    </form>
-                </div>
+    <!-- Stocks table — full width -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Stocks</span>
+            <button id="refreshStocksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="stocksTable">
+                    <thead>
+                        <tr>
+                            <th>Product ID</th>
+                            <th>Product Name</th>
+                            <th>Threshold</th>
+                            <th>Current Quantity</th>
+                            <th>Defects</th>
+                            <th style="width:180px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="6" class="text-muted">Loading stocks...</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
-
-        <!-- RIGHT PANEL -->
-        <div class="col-lg-8">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Stocks</span>
-                    <button id="refreshStocksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle" id="stocksTable">
-                            <thead>
-                                <tr>
-                                    <th>Product ID</th>
-                                    <th>Product Name</th>
-                                    <th>Threshold</th>
-                                    <th>Current Quantity</th>
-                                    <th>Defects</th>
-                                    <th style="width:180px;">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td colspan="6" class="text-muted">Loading stocks...</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Deduct Modal -->
-        <div class="modal fade" id="deductModal" tabindex="-1">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Deduct Stock</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Quantity to Deduct</label>
-                            <input id="deductQty" type="number" class="form-control" min="1" required />
-                        </div>
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" id="deductDefectToggle" />
-                            <label class="form-check-label" for="deductDefectToggle">Deduct defective batches first</label>
-                        </div>
-                        <small class="text-muted">When enabled, deducts from defective batches first.</small>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="button" class="btn btn-danger" id="confirmDeductBtn">Deduct</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Batches Modal -->
-        <div class="modal fade" id="batchesModal" tabindex="-1">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">
-                            Product Batches — Product <span id="batchesModalProductId"></span>
-                        </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <table class="table table-striped align-middle">
-                            <thead>
-                                <tr>
-                                    <th>Batch ID</th>
-                                    <th>Manufacturing Date</th>
-                                    <th>Expiry Date</th>
-                                    <th>Received Date</th>
-                                    <th>Quantity</th>
-                                    <th>Defects</th>
-                                </tr>
-                            </thead>
-                            <tbody id="batchesTableBody"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Add Defect Item Modal -->
-        <div class="modal fade" id="addDefectModal" tabindex="-1">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Add Defect Item</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p class="text-muted mb-3">
-                            Adding defect item to Batch ID: <strong id="addDefectBatchId"></strong>
-                        </p>
-                        <div class="mb-3">
-                            <label class="form-label">
-                                Reprice <span class="text-muted">(leave 0 if none)</span>
-                            </label>
-                            <input id="addDefectReprice" type="number" class="form-control"
-                                   min="0" step="0.01" value="0" />
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="button" class="btn btn-warning" id="confirmAddDefectBtn">Add Defect Item</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Defect Details Modal -->
-        <div class="modal fade" id="defectDetailsModal" tabindex="-1">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">
-                            Defect Items — Batch <span id="defectDetailsBatchId"></span>
-                        </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <table class="table table-sm align-middle">
-                            <thead>
-                                <tr>
-                                    <th>Serial No.</th>
-                                    <th>Product ID</th>
-                                    <th>Reprice</th>
-                                </tr>
-                            </thead>
-                            <tbody id="defectDetailsTableBody"></tbody>
-                        </table>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
     </div>
+
+    <!-- Deduct Modal -->
+    <div class="modal fade" id="deductModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Deduct Stock</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Quantity to Deduct</label>
+                        <input id="deductQty" type="number" class="form-control" min="1" required />
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="deductDefectToggle" />
+                        <label class="form-check-label" for="deductDefectToggle">Deduct defective batches first</label>
+                    </div>
+                    <small class="text-muted">When enabled, deducts from defective batches first.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmDeductBtn">Deduct</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Batches Modal -->
+    <div class="modal fade" id="batchesModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        Product Batches — Product <span id="batchesModalProductId"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-striped align-middle">
+                        <thead>
+                            <tr>
+                                <th>Batch ID</th>
+                                <th>Manufacturing Date</th>
+                                <th>Expiry Date</th>
+                                <th>Received Date</th>
+                                <th>Quantity</th>
+                                <th>Defects</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batchesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Defect Item Modal -->
+    <div class="modal fade" id="addDefectModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Defect Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted mb-3">
+                        Adding defect item to Batch ID: <strong id="addDefectBatchId"></strong>
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Reprice <span class="text-muted">(leave 0 if none)</span>
+                        </label>
+                        <input id="addDefectReprice" type="number" class="form-control"
+                               min="0" step="0.01" value="0" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning" id="confirmAddDefectBtn">Add Defect Item</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Defect Details Modal -->
+    <div class="modal fade" id="defectDetailsModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        Defect Items — Batch <span id="defectDetailsBatchId"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Serial No.</th>
+                                <th>Product ID</th>
+                                <th>Reprice</th>
+                            </tr>
+                        </thead>
+                        <tbody id="defectDetailsTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 @section Scripts {
@@ -213,15 +167,12 @@
         function wireEvents() {
             document.getElementById("refreshStocksBtn")
                 .addEventListener("click", loadStocks);
-            document.getElementById("createBatchForm")
-                .addEventListener("submit", createBatch);
             document.getElementById("confirmDeductBtn")
                 .addEventListener("click", confirmDeduct);
             document.getElementById("confirmAddDefectBtn")
                 .addEventListener("click", confirmAddDefect);
 
-            // ── Modal cleanup: dispose instance + remove leftover backdrop on hide ──
-            // This is what fixes the "can't reopen" bug.
+            // Modal cleanup — fixes backdrop/reopen bug
             ["batchesModal", "deductModal", "addDefectModal", "defectDetailsModal"].forEach(id => {
                 document.getElementById(id).addEventListener("hidden.bs.modal", () => {
                     bootstrap.Modal.getInstance(document.getElementById(id))?.dispose();
@@ -249,7 +200,6 @@
                 const stocks      = await stockRes.json();
                 const allProducts = productRes.ok ? await productRes.json() : [];
 
-                // Build productId -> name lookup
                 const productNameById = {};
                 allProducts.forEach(p => { productNameById[p.id] = p.name; });
 
@@ -264,7 +214,7 @@
                         ? `<span class="badge bg-danger">${count}</span>`
                         : `<span class="text-muted">—</span>`;
                     const productName = productNameById[s.productId]
-                        ? `${productNameById[s.productId]}`
+                        ? productNameById[s.productId]
                         : `<span class="text-muted">—</span>`;
 
                     return `
@@ -293,37 +243,6 @@
             catch (error) {
                 tbody.innerHTML = `<tr><td colspan="6" class="text-danger">Failed to load stocks.</td></tr>`;
                 showAlert(error.message || "Failed to load stocks", "danger");
-            }
-        }
-
-        // ─── Create batch ─────────────────────────────────────────────────────────
-
-        async function createBatch(event) {
-            event.preventDefault();
-
-            const productId = Number.parseInt(document.getElementById("productId").value);
-            const payload = {
-                manufacturingDate: document.getElementById("manufacturingDate").value,
-                expiryDate:        document.getElementById("expiryDate").value,
-                receivedDate:      document.getElementById("receivedDate").value,
-                quantity:          Number.parseInt(document.getElementById("quantity").value)
-            };
-
-            try {
-                const response = await fetch(`${stockApi}/${productId}/batches/add`, {
-                    method:  "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body:    JSON.stringify(payload)
-                });
-
-                if (!response.ok) throw new Error(await response.text());
-
-                showAlert("Batch added successfully", "success");
-                document.getElementById("createBatchForm").reset();
-                await loadStocks();
-            }
-            catch (error) {
-                showAlert(error.message || "Failed to create batch", "danger");
             }
         }
 
@@ -387,7 +306,6 @@
                 const batches    = await batchRes.json();
                 const allDefects = defectRes.ok ? await defectRes.json() : [];
 
-                // Count defect items per batch for this product
                 const defectCountByBatch = {};
                 allDefects
                     .filter(d => d.productId === productId)
@@ -405,7 +323,6 @@
                     batches.forEach(batch => {
                         const defectCount = defectCountByBatch[batch.serialBatchId] || 0;
 
-                        // Clickable red badge if defects exist, plain dash if not
                         const defectCell = defectCount > 0
                             ? `<span class="badge bg-danger"
                                     role="button"
@@ -442,7 +359,7 @@
             document.getElementById("defectDetailsBatchId").textContent = serialBatchId;
 
             try {
-                const defectRes = await fetch(`${stockApi}/defects`);
+                const defectRes  = await fetch(`${stockApi}/defects`);
                 const allDefects = defectRes.ok ? await defectRes.json() : [];
 
                 const batchDefects = allDefects.filter(
@@ -470,7 +387,6 @@
                     });
                 }
 
-                // Open on top of the batches modal
                 const defectDetailsModalEl = document.getElementById("defectDetailsModal");
                 defectDetailsModalEl.style.zIndex = 1060;
                 new bootstrap.Modal(defectDetailsModalEl).show();
@@ -530,7 +446,6 @@
 
                 showAlert("Defect item added successfully.", "warning");
 
-                // Refresh batches table 
                 await Promise.all([
                     viewBatches(_addDefectProductId),
                     loadStocks()
@@ -541,7 +456,7 @@
             }
         }
 
-        // ─── Alert ─────────────────────────────────────────────────────────
+        // ─── Alert ───────────────────────────────────────────────────────────────
 
         function showAlert(message, type) {
             const alert = document.getElementById("pageAlert");

@@ -15,8 +15,8 @@ namespace CleanBrilliant.Domain.Entity
     {
         // Private attributes
         private int restockOrderId;
-        private DateOnly orderDate;
-        private DateOnly expectedDeliveryDate;
+        private DateTime orderDate;
+        private DateTime expectedDeliveryDate;
         private RestockOrderStatus status;
         private int quantity;
         private int supplierId;
@@ -26,9 +26,9 @@ namespace CleanBrilliant.Domain.Entity
             int productId,
             int supplierId,
             int quantity,
-            DateOnly expectedDeliveryDate,
+            DateTime expectedDeliveryDate,
             RestockOrderStatus status = RestockOrderStatus.DRAFT,
-            DateOnly? orderDate = null,
+            DateTime? orderDate = null,
             int restockOrderId = 0
         )
         {
@@ -36,7 +36,7 @@ namespace CleanBrilliant.Domain.Entity
             this.productId = productId;
             this.supplierId = supplierId;
             this.quantity = quantity;
-            this.orderDate = orderDate ?? DateOnly.FromDateTime(DateTime.Now);
+            this.orderDate = orderDate ?? DateTime.UtcNow;
             this.expectedDeliveryDate = expectedDeliveryDate;
             this.status = status;
         }
@@ -46,12 +46,12 @@ namespace CleanBrilliant.Domain.Entity
 
         // Use-case: Index / GetSubmittedOrders — status and orderDate are always retrieved
         // together when displaying or filtering orders by their current state
-        public (RestockOrderStatus Status, DateOnly OrderDate) GetOrderStatusInfo() =>
+        public (RestockOrderStatus Status, DateTime OrderDate) GetOrderStatusInfo() =>
             (status, orderDate);
 
         // Use-case: ListSupplierDeliveryTimeline — productId and expectedDeliveryDate are always
         // retrieved together to construct a single timeline entry
-        public (int ProductId, DateOnly ExpectedDeliveryDate) GetDeliveryTimelineInfo() =>
+        public (int ProductId, DateTime ExpectedDeliveryDate) GetDeliveryTimelineInfo() =>
             (productId, expectedDeliveryDate);
 
         // Use-case: RecordInboundReceipt — supplierId, productId, and orderedQuantity are all

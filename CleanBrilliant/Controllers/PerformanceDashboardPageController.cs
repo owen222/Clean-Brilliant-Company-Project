@@ -3,18 +3,19 @@ using CleanBrilliantProject.Data.Ef;
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace CleanBrilliant.Controllers
 {
-    public class PerformanceDashboardPage : Controller, ISupplierScoreObserver
+    public class PerformanceDashboardPageController : Controller, ISupplierScoreObserver
     {
         private readonly IPerformanceRecordMapper _recordMapper;
         public List<PerformanceRecord> Records { get; private set; } = new();
 
-        public PerformanceDashboardPage(IPerformanceRecordMapper recordMapper)
+        public PerformanceDashboardPageController(IPerformanceRecordMapper recordMapper)
         {
             _recordMapper = recordMapper;
         }
@@ -29,13 +30,7 @@ namespace CleanBrilliant.Controllers
 
 
             // Get all supplier IDs from the suppliers table
-            var supplierIds = dbContext.Set<Supplier>().Select(s => s.SupplierID).ToList();
-
-            // Trigger a score update for every supplier
-            foreach (var supplierId in supplierIds)
-            {
-                scoringManager.GenerateScore(supplierId);
-            }
+            var supplierIds = dbContext.Set<Supplier>().Select(s => s.GetSupplierId()).ToList();
 
             // Optionally detach to avoid duplicate notifications in future
             scoringManager.Detach(this);

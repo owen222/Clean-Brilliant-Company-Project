@@ -71,7 +71,7 @@ namespace CleanBrilliant.Domain.Control
 
             if (TryGetCachedProducts(out var cachedProducts))
             {
-                var cachedProduct = cachedProducts.FirstOrDefault(product => product.ProductId == productId);
+                var cachedProduct = cachedProducts.FirstOrDefault(product => product.GetProductId() == productId);
                 if (cachedProduct is not null)
                     return cachedProduct;
             }
@@ -104,9 +104,9 @@ namespace CleanBrilliant.Domain.Control
 
                 return cachedProducts
                     .Where(product =>
-                        product.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                        product.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                        product.Ingredients.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                        product.GetName().Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
+                        product.GetDescription().Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
+                        product.GetIngredients().Contains(keyword, StringComparison.OrdinalIgnoreCase))
                     .ToList();
             }
         }
@@ -135,7 +135,7 @@ namespace CleanBrilliant.Domain.Control
                     return new List<Product>();
 
                 return cachedProducts
-                    .Where(product => product.CategoryId == categoryId)
+                    .Where(product => product.GetCategoryId() == categoryId)
                     .ToList();
             }
         }
@@ -144,14 +144,14 @@ namespace CleanBrilliant.Domain.Control
         public Task<int> CreateProduct(Product product)
         {
             return _gateway.Create(
-                product.Name,
-                product.Description,
-                product.CategoryId,
-                product.Volume,
-                product.Weight,
-                product.Ingredients,
-                product.UnitCost,
-                product.SellPrice
+                product.GetName(),
+                product.GetDescription(),
+                product.GetCategoryId(),
+                product.GetVolume(),
+                product.GetWeight(),
+                product.GetIngredients(),
+                product.GetUnitCost(),
+                product.GetSellPrice()
             );
         }
 
@@ -159,18 +159,18 @@ namespace CleanBrilliant.Domain.Control
         public async Task UpdateProduct(Product product)
         {
             var success = await _gateway.Update(
-                product.ProductId,
-                product.Name,
-                product.Description,
-                product.CategoryId,
-                product.Volume,
-                product.Weight,
-                product.Ingredients,
-                product.UnitCost,
-                product.SellPrice
+                product.GetProductId(),
+                product.GetName(),
+                product.GetDescription(),
+                product.GetCategoryId(),
+                product.GetVolume(),
+                product.GetWeight(),
+                product.GetIngredients(),
+                product.GetUnitCost(),
+                product.GetSellPrice()
             );
             if (!success)
-                throw new InvalidOperationException($"Failed to update product {product.ProductId}");
+                throw new InvalidOperationException($"Failed to update product {product.GetProductId()}");
         }
 
         // + deleteProduct(productId: Int): void
@@ -189,15 +189,15 @@ namespace CleanBrilliant.Domain.Control
             return (await ListProducts())
                 .Select(product => new ProductDTO
                 {
-                    Id = product.ProductId,
-                    Name = product.Name,
-                    Description = product.Description,
-                    CategoryId = product.CategoryId,
-                    Volume = product.Volume,
-                    Weight = product.Weight,
-                    Ingredients = product.Ingredients,
-                    UnitCost = product.UnitCost,
-                    SellPrice = product.SellPrice
+                    Id = product.GetProductId(),
+                    Name = product.GetName(),
+                    Description = product.GetDescription(),
+                    CategoryId = product.GetCategoryId(),
+                    Volume = product.GetVolume(),
+                    Weight = product.GetWeight(),
+                    Ingredients = product.GetIngredients(),
+                    UnitCost = product.GetUnitCost(),
+                    SellPrice = product.GetSellPrice()
                 })
                 .ToList();
         }
@@ -217,7 +217,7 @@ namespace CleanBrilliant.Domain.Control
             catch
             {
                 return TryGetCachedProducts(out var cachedProducts)
-                    && cachedProducts.Any(product => product.ProductId == productId);
+                    && cachedProducts.Any(product => product.GetProductId() == productId);
             }
         }
 
@@ -260,18 +260,18 @@ namespace CleanBrilliant.Domain.Control
                 {
                     var cacheItem = new ProductCacheItem
                     {
-                        ProductId = product.ProductId,
-                        Name = product.Name,
-                        Description = product.Description,
-                        CategoryId = product.CategoryId,
-                        Volume = product.Volume,
-                        Weight = product.Weight,
-                        Ingredients = product.Ingredients,
-                        UnitCost = product.UnitCost,
-                        SellPrice = product.SellPrice
+                        ProductId = product.GetProductId(),
+                        Name = product.GetName(),
+                        Description = product.GetDescription(),
+                        CategoryId = product.GetCategoryId(),
+                        Volume = product.GetVolume(),
+                        Weight = product.GetWeight(),
+                        Ingredients = product.GetIngredients(),
+                        UnitCost = product.GetUnitCost(),
+                        SellPrice = product.GetSellPrice()
                     };
 
-                    var existingIndex = cacheItems.FindIndex(item => item.ProductId == product.ProductId);
+                    var existingIndex = cacheItems.FindIndex(item => item.ProductId == product.GetProductId());
                     if (existingIndex >= 0)
                         cacheItems[existingIndex] = cacheItem;
                     else

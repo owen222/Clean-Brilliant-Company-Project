@@ -1,5 +1,6 @@
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Domain.Enum;
 
 namespace CleanBrilliant.Domain.Factory
 {
@@ -9,12 +10,11 @@ namespace CleanBrilliant.Domain.Factory
             int productId,
             int forecastPeriod,
             List<double>? predictedDemand,
-            Forecast.Level confidenceLevel,
             int recommendedOrderQuantity,
             DateTime suggestedReplenishmentDate,
             int currentStockLevel,
             int leadTimeBuffer,
-            string forecastMethod = "manual")
+            ForecastMethod forecastMethod = ForecastMethod.MOVING_AVERAGE)
         {
             if (productId <= 0)
                 throw new ArgumentException("ProductId must be greater than 0.", nameof(productId));
@@ -35,52 +35,42 @@ namespace CleanBrilliant.Domain.Factory
             if (safePredictedDemand.Any(v => v < 0))
                 throw new ArgumentException("PredictedDemand values cannot be negative.", nameof(predictedDemand));
 
-            var normalizedForecastMethod = string.IsNullOrWhiteSpace(forecastMethod)
-                ? "manual"
-                : forecastMethod.Trim();
-
             return CreateConcreteForecast(
                 productId,
                 forecastPeriod,
                 safePredictedDemand,
-                confidenceLevel,
                 recommendedOrderQuantity,
                 suggestedReplenishmentDate,
                 currentStockLevel,
                 leadTimeBuffer,
-                normalizedForecastMethod);
+                forecastMethod);
         }
 
         private static Forecast CreateConcreteForecast(
             int productId,
             int forecastPeriod,
             List<double> predictedDemand,
-            Forecast.Level confidenceLevel,
             int recommendedOrderQuantity,
             DateTime suggestedReplenishmentDate,
             int currentStockLevel,
             int leadTimeBuffer,
-            string forecastMethod)
+            ForecastMethod forecastMethod)
         {
-            var method = forecastMethod.Trim().ToLowerInvariant();
-
-            return method switch
+            return forecastMethod switch
             {
-                "seasonal" => new SeasonalForecast(
+                ForecastMethod.SEASONAL => new SeasonalForecast(
                     productId,
                     forecastPeriod,
                     predictedDemand,
-                    confidenceLevel,
                     recommendedOrderQuantity,
                     suggestedReplenishmentDate,
                     currentStockLevel,
                     leadTimeBuffer,
                     forecastMethod),
-                "ml" or "machine_learning" or "machine-learning" => new MLForecast(
+                ForecastMethod.TREND_PROJECTION => new TrendProjectionForecast(
                     productId,
                     forecastPeriod,
                     predictedDemand,
-                    confidenceLevel,
                     recommendedOrderQuantity,
                     suggestedReplenishmentDate,
                     currentStockLevel,
@@ -90,7 +80,6 @@ namespace CleanBrilliant.Domain.Factory
                     productId,
                     forecastPeriod,
                     predictedDemand,
-                    confidenceLevel,
                     recommendedOrderQuantity,
                     suggestedReplenishmentDate,
                     currentStockLevel,

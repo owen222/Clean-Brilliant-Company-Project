@@ -23,8 +23,7 @@ namespace CleanBrilliant.Controllers
             {
                 categoryId = c.Id,
                 name = c.Name,
-                description = c.Description,
-                activityStatus = c.ActivityStatus
+                description = c.Description
             });
 
             return Ok(result);
@@ -38,10 +37,9 @@ namespace CleanBrilliant.Controllers
 
             return Ok(new
             {
-                categoryId = category.CategoryId,
-                name = category.Name,
-                description = category.Description,
-                activityStatus = category.ActivityStatus
+                categoryId = category.GetCategoryID(),
+                name = category.GetName(),
+                description = category.GetDescription()
             });
         }
 
@@ -59,24 +57,6 @@ namespace CleanBrilliant.Controllers
             var ok = await _control.UpdateCategoryName(id, dto.Name);
             ok = ok && await _control.UpdateCategoryDescription(id, dto.Description);
 
-            if (!ok) return NotFound(new { success = false });
-
-            return Ok(new { success = true });
-        }
-
-        [HttpPost("deactivate/{id:int}")]
-        public async Task<IActionResult> Deactivate([FromRoute] int id)
-        {
-            var ok = await _control.DeactivateCategory(id);
-            if (!ok) return NotFound(new { success = false });
-
-            return Ok(new { success = true });
-        }
-
-        [HttpPost("activate/{id:int}")]
-        public async Task<IActionResult> Activate([FromRoute] int id)
-        {
-            var ok = await _control.ActivateCategory(id);
             if (!ok) return NotFound(new { success = false });
 
             return Ok(new { success = true });

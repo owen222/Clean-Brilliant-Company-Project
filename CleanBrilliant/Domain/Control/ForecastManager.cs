@@ -1,42 +1,43 @@
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.Enum;
 using System.Linq;
 
 namespace CleanBrilliant.Domain.Control
 {
     public class ReplenishmentForecastManager
     {
-        private readonly ITransactionDataGateway _transactionDataGateway;
+        private readonly ITransaction _transactionService;
         private readonly IStockQuery _stockQuery;
         private readonly ILeadTimeAnalyticsService _leadTimeAnalytics;
         private readonly IForecastMapper _forecastMapper;
         private readonly IForecastFactory _forecastFactory;
 
         public ReplenishmentForecastManager(
-            ITransactionDataGateway transactionDataGateway,
+            ITransaction transactionService,
             IStockQuery stockQuery,
             ILeadTimeAnalyticsService leadTimeAnalytics,
             IForecastMapper forecastMapper,
             IForecastFactory forecastFactory)
         {
-            _transactionDataGateway = transactionDataGateway;
+            _transactionService = transactionService;
             _stockQuery = stockQuery;
             _leadTimeAnalytics = leadTimeAnalytics;
             _forecastMapper = forecastMapper;
             _forecastFactory = forecastFactory;
         }
 
-        public async Task<Forecast> CalculateDemandForecastAsync(int productId, int forecastPeriod, string forecastMethod = "moving_average")
+        public async Task<Forecast> CalculateDemandForecastAsync(int productId, int forecastPeriod, ForecastMethod forecastMethod = ForecastMethod.MOVING_AVERAGE)
         {
             if (forecastPeriod <= 0)
                 forecastPeriod = 1;
 
-            // Use last 3x forecastPeriod days of historical data for simple moving average
+            // Use last 3x forecastPeriod days of historical data for the selected heuristic forecast.
             var endDate = DateTime.UtcNow.Date;
             var startDate = endDate.AddDays(-3 * forecastPeriod);
 
-            var transactions = await _transactionDataGateway.FindByProductAndDate(productId, startDate, endDate);
+            var transactions = await LoadTransactionsByProductAndDateAsync(productId, startDate, endDate);
             // Aggregate outbound quantities by day (negative changes only)
             var dailyOutbound = transactions
                 .Where(t => t.GetQuantityChange() < 0)
@@ -60,7 +61,6 @@ namespace CleanBrilliant.Domain.Control
                 productId,
                 forecastPeriod,
                 new List<double>(),
-                Forecast.Level.medium,
                 0,
                 DateTime.UtcNow,
                 currentStock,
@@ -70,20 +70,14 @@ namespace CleanBrilliant.Domain.Control
 
             var predictedDemand = ResolvePredictedDemandByMethod(historical, forecastPeriod, forecastMethod, forecast);
 
-            // Determine confidence level based on data variability (simplistic)
-            var historicalAverage = historical.Average();
-            var confidence = historicalAverage > 0 && historical.StdDev() < historicalAverage * 0.2
-                ? Forecast.Level.high
-                : Forecast.Level.medium;
-
             var demandDuringLeadTime = predictedDemand.Take(leadTimeWindow).DefaultIfEmpty(0).Average();
-            var safetyStock = (int)(avgLeadTime * demandDuringLeadTime); // simplistic
-            var totalDemandDuringLeadTime = (int)(avgLeadTime * demandDuringLeadTime);
+            var safetyStock = (int)(leadTimeWindow * demandDuringLeadTime); // simplistic
+            var totalDemandDuringLeadTime = (int)(leadTimeWindow * demandDuringLeadTime);
             var reorderQty = Math.Max(totalDemandDuringLeadTime - currentStock + safetyStock, 0);
 
-            var suggestedDate = DateTime.UtcNow.AddDays(avgLeadTime); // simplistic
+            var suggestedDate = DateTime.UtcNow.AddDays(leadTimeWindow); // simplistic
 
-            forecast.SetPrediction(predictedDemand, confidence);
+            forecast.SetPrediction(predictedDemand);
             forecast.UpdateRecommendations(reorderQty, suggestedDate);
 
             // Save forecast
@@ -95,18 +89,14 @@ namespace CleanBrilliant.Domain.Control
         private static List<double> ResolvePredictedDemandByMethod(
             IReadOnlyList<int> historical,
             int forecastPeriod,
-            string forecastMethod,
+            ForecastMethod forecastMethod,
             Forecast forecast)
         {
-            var normalizedMethod = string.IsNullOrWhiteSpace(forecastMethod)
-                ? "moving_average"
-                : forecastMethod.Trim().ToLowerInvariant();
-
-            return normalizedMethod switch
+            return forecastMethod switch
             {
-                "seasonal" => GenerateSeasonalPrediction(historical, forecastPeriod),
-                "ml" or "machine_learning" or "machine-learning" => GenerateMlPrediction(historical, forecastPeriod),
-                "moving_average" or "moving-average" => GenerateMovingAveragePrediction(historical, forecastPeriod),
+                ForecastMethod.SEASONAL => GenerateSeasonalIndexPrediction(historical, forecastPeriod),
+                ForecastMethod.TREND_PROJECTION => GenerateTrendProjectionPrediction(historical, forecastPeriod),
+                ForecastMethod.MOVING_AVERAGE => GenerateMovingAveragePrediction(historical, forecastPeriod),
                 _ => forecast.GeneratePredictedDemand(historical, forecastPeriod)
             };
         }
@@ -124,7 +114,7 @@ namespace CleanBrilliant.Domain.Control
             return Enumerable.Repeat(movingAverage, period).ToList();
         }
 
-        private static List<double> GenerateSeasonalPrediction(IReadOnlyList<int> historical, int forecastPeriod)
+        private static List<double> GenerateSeasonalIndexPrediction(IReadOnlyList<int> historical, int forecastPeriod)
         {
             var period = Math.Max(forecastPeriod, 1);
             if (historical == null || historical.Count == 0)
@@ -150,7 +140,7 @@ namespace CleanBrilliant.Domain.Control
             return prediction;
         }
 
-        private static List<double> GenerateMlPrediction(IReadOnlyList<int> historical, int forecastPeriod)
+        private static List<double> GenerateTrendProjectionPrediction(IReadOnlyList<int> historical, int forecastPeriod)
         {
             var period = Math.Max(forecastPeriod, 1);
             if (historical == null || historical.Count == 0)
@@ -191,7 +181,7 @@ namespace CleanBrilliant.Domain.Control
         {
             // serviceLevel as percentage (e.g., 95)
             var avgLeadTime = await _leadTimeAnalytics.CalculateAverageLeadTimeAsync(productId, 90);
-            var transactions = await _transactionDataGateway.FindByProductAndDate(
+            var transactions = await LoadTransactionsByProductAndDateAsync(
                 productId, DateTime.UtcNow.AddDays(-90), DateTime.UtcNow);
             var outbound = transactions
                 .Where(t => t.GetQuantityChange() < 0)
@@ -216,6 +206,14 @@ namespace CleanBrilliant.Domain.Control
         {
             // Delegates to analytics service
             return await _leadTimeAnalytics.CalculateAverageLeadTimeAsync(productId, days);
+        }
+
+        private async Task<List<Transaction>> LoadTransactionsByProductAndDateAsync(int productId, DateTime startDate, DateTime endDate)
+        {
+            var transactions = await _transactionService.ListTransactionsByProduct(productId);
+            return transactions
+                .Where(t => t.GetTimeStamp() >= startDate && t.GetTimeStamp() <= endDate)
+                .ToList();
         }
     }
 
