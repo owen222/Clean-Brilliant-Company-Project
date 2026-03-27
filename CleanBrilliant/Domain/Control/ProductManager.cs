@@ -221,15 +221,6 @@ namespace CleanBrilliant.Domain.Control
             }
         }
 
-        // // + updateProductToxicPercentage(productID: Int, toxicPercentage: Float): void
-        // public async Task UpdateProductToxicPercentage(int productId, float toxicPercentage)
-        // {
-        //     var success = await _gateway.UpdateToxicPercentage(productId, toxicPercentage);
-        //     if (!success)
-        //         throw new InvalidOperationException($"Failed to update toxic percentage for product {productId}");
-        // }
-
-        // Helper method to map DataRow to Product entity
         private Product MapRowToProduct(DataRow row)
         {
             return new Product(

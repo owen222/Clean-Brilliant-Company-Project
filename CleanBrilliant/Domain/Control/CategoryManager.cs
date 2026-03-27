@@ -20,16 +20,21 @@ namespace CleanBrilliant.Domain.Control
             return _gateway.Create(name, description);
         }
 
-        // + updateCategoryName(categoryId: Int, newName: String): Boolean
-        public Task<bool> UpdateCategoryName(int categoryId, string newName)
+        // + updateCategoryDetails(categoryId: Int, name: String, description: String): Boolean
+        public async Task<bool> UpdateCategoryDetails(int categoryId, string name, string description)
         {
-            return _gateway.UpdateCategory(categoryId, newName, null);
-        }
+            Category category;
+            try
+            {
+                category = await GetCategoryById(categoryId);
+            }
+            catch (KeyNotFoundException)
+            {
+                return false;
+            }
 
-        // + updateCategoryDescription(categoryId: Int, newDescription: String): Boolean
-        public Task<bool> UpdateCategoryDescription(int categoryId, string newDescription)
-        {
-            return _gateway.UpdateCategory(categoryId, null, newDescription);
+            category.SetCategoryDetails(name, description);
+            return await _gateway.UpdateCategory(categoryId, category.GetName(), category.GetDescription());
         }
 
         // + deleteCategory(categoryId: Int): Boolean

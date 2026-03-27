@@ -167,24 +167,6 @@ namespace CleanBrilliant.Data.Gateways
             return affected == 1;
         }
 
-        // public async Task<bool> UpdateToxicPercentage(int productId, float toxicPercentage)
-        // {
-        //     const string sql = @"
-        //         UPDATE product
-        //         SET toxic_percentage = @toxicPercentage
-        //         WHERE product_id = @id;";
-
-        //     await using var conn = new NpgsqlConnection(_connString);
-        //     await conn.OpenAsync();
-
-        //     await using var cmd = new NpgsqlCommand(sql, conn);
-        //     cmd.Parameters.AddWithValue("id", productId);
-        //     cmd.Parameters.AddWithValue("toxicPercentage", toxicPercentage);
-
-        //     var affected = await cmd.ExecuteNonQueryAsync();
-        //     return affected == 1;
-        // }
-
         public async Task<bool> Delete(int productId)
         {
             const string sql = @"

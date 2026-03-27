@@ -54,8 +54,7 @@ namespace CleanBrilliant.Controllers
         [HttpPost("update/{id:int}")]
         public async Task<IActionResult> Update([FromRoute] int id, [FromBody] CategoryChangeDTO dto)
         {
-            var ok = await _control.UpdateCategoryName(id, dto.Name);
-            ok = ok && await _control.UpdateCategoryDescription(id, dto.Description);
+            var ok = await _control.UpdateCategoryDetails(id, dto.Name, dto.Description);
 
             if (!ok) return NotFound(new { success = false });
 

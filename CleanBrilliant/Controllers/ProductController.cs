@@ -157,19 +157,5 @@ namespace CleanBrilliant.Controllers
                 return NotFound(new { success = false, message = $"Product with ID {id} not found" });
             }
         }
-
-        // [HttpPatch("{id:int}/toxic-percentage")]
-        // public async Task<IActionResult> UpdateToxicPercentage([FromRoute] int id, [FromBody] float toxicPercentage)
-        // {
-        //     try
-        //     {
-        //         await _control.UpdateProductToxicPercentage(id, toxicPercentage);
-        //         return Ok(new { success = true });
-        //     }
-        //     catch (InvalidOperationException)
-        //     {
-        //         return NotFound(new { success = false, message = $"Product with ID {id} not found" });
-        //     }
-        // }
     }
 }

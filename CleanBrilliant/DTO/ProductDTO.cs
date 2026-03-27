@@ -11,6 +11,5 @@ namespace CleanBrilliant.DTO
         public string Ingredients { get; init; } = "";
         public decimal UnitCost { get; init; }
         public decimal SellPrice { get; init; }
-        // public float ToxicPercentage { get; init; }
     }
 }

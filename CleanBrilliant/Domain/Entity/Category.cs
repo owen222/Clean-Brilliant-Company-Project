@@ -30,7 +30,10 @@ namespace CleanBrilliant.Domain.Entity
         private void _setDescription(string description) => _description = description;
 
         // Public methods to access setters
-        public void SetName(string name) => _setName(name);
-        public void SetDescription(string description) => _setDescription(description);
+        public void SetCategoryDetails(string name, string description)
+        {
+            _setName(name);
+            _setDescription(description);
+        }
     }
 }
