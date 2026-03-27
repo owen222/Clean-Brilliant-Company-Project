@@ -58,5 +58,18 @@ namespace CleanBrilliant.Domain.Entity
         // needed together to create the inbound stock record and verify fulfillment
         public (int SupplierId, int ProductId, int OrderedQuantity) GetOrderReceiptInfo() =>
             (supplierId, productId, quantity);
+
+        // Use-case: UpdateRestockOrder — mutates the editable fields of a DRAFT order
+        public void UpdateDetails(int newSupplierId, int newProductId, int newQuantity, DateTime newExpectedDeliveryDate)
+        {
+            supplierId = newSupplierId;
+            productId = newProductId;
+            quantity = newQuantity;
+            expectedDeliveryDate = newExpectedDeliveryDate;
+        }
+
+        // Use-case: UpdateRestockOrder — retrieves the updated fields for the gateway to persist
+        public (int SupplierId, int ProductId, int Quantity, DateTime ExpectedDeliveryDate) GetUpdateDetails() =>
+            (supplierId, productId, quantity, expectedDeliveryDate);
     }
 }

@@ -1,4 +1,5 @@
 using CleanBrilliant.Data.Gateways;
+using CleanBrilliant.Stub;
 using CleanBrilliant.Data.Mappers;
 using CleanBrilliant.DataSource.Gateways;
 using CleanBrilliant.Domain.BoundaryInterface;
@@ -97,6 +98,7 @@ builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
 builder.Services.AddScoped<IProductGateway, ProductGateway>();
 builder.Services.AddScoped<IProductQuery, ProductManager>();
 builder.Services.AddScoped<IRestockGateway, RestockGateway>();
+builder.Services.AddScoped<ISupplierAPIClient, SupplierAPIClientStub>();
 builder.Services.AddScoped<IInboundStockGateway, InboundStockGateway>();
 builder.Services.AddScoped<IStockMapper, StockMapper>();
 builder.Services.AddScoped<IStockQuery, StockManager>();

@@ -15,18 +15,21 @@ namespace CleanBrilliant.Domain.Control
         private readonly IInboundStockGateway _inbound_stock_gateway;
         private readonly IStockCommand _stock_command;
         private readonly ISupplierProductQuery _supplier_product_query;
+        private readonly ISupplierAPIClient _supplier_api_client;
 
         public RestockManager(
             IRestockGateway restock_gateway,
             IInboundStockGateway inbound_stock_gateway,
             IStockCommand stock_command,
             ISupplierProductQuery supplier_product_query,
+            ISupplierAPIClient supplier_api_client,
             IEnumerable<IRestockObserver> observers)
         {
             _restock_gateway = restock_gateway;
             _inbound_stock_gateway = inbound_stock_gateway;
             _stock_command = stock_command;
             _supplier_product_query = supplier_product_query;
+            _supplier_api_client = supplier_api_client;
 
             foreach (var observer in observers)
             {
@@ -63,6 +66,32 @@ namespace CleanBrilliant.Domain.Control
             );
         }
 
+        public async Task UpdateRestockOrder(int restockOrderID, int supplierID, int productID, int qty, DateTime expectedDelivery)
+        {
+            if (expectedDelivery <= DateTime.UtcNow)
+                throw new ArgumentException("Expected delivery date must be after today.");
+            if (qty <= 0)
+                throw new ArgumentException("Quantity must be greater than zero.");
+            if (!await _supplier_product_query.DoesSupplierProductMappingExist(supplierID, productID))
+                throw new ArgumentException($"Supplier {supplierID} does not supply product {productID}.");
+
+            var dataSet = await _restock_gateway.GetRestockOrderById(restockOrderID);
+            var orders = MapRestockOrders(dataSet);
+            var order = orders.FirstOrDefault();
+            if (order == null)
+                throw new InvalidOperationException($"Restock order {restockOrderID} not found.");
+
+            if (order.GetOrderStatusInfo().Status != RestockOrderStatus.DRAFT)
+                throw new InvalidOperationException($"Restock order {restockOrderID} is not a DRAFT and cannot be updated.");
+
+            order.UpdateDetails(supplierID, productID, qty, expectedDelivery);
+            var details = order.GetUpdateDetails();
+
+            var updated = await _restock_gateway.UpdateRestockOrder(restockOrderID, details.SupplierId, details.ProductId, details.Quantity, details.ExpectedDeliveryDate);
+            if (!updated)
+                throw new InvalidOperationException($"Failed to persist update for restock order {restockOrderID}.");
+        }
+
         public async Task DeleteRestockOrder(int restockOrderID)
         {
             await _restock_gateway.DeleteRestockOrder(restockOrderID);
@@ -71,6 +100,7 @@ namespace CleanBrilliant.Domain.Control
         public async Task SubmitRestockOrder(int restockOrderID)
         {
             await _restock_gateway.UpdateRestockOrderStatus(restockOrderID, RestockOrderStatus.SUBMITTED);
+            _supplier_api_client.SendRestockOrderToSupplier(restockOrderID);
         }
 
 

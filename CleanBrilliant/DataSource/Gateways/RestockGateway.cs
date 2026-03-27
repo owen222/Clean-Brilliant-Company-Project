@@ -116,6 +116,31 @@ namespace CleanBrilliant.Data.Gateways
             return Convert.ToInt32(result);
         }
 
+        public async Task<bool> UpdateRestockOrder(int restockOrderId, int supplierId, int productId, int quantity, DateTime expectedDeliveryDate)
+        {
+            const string sql = @"
+                UPDATE restock_order
+                SET supplier_id            = @supplierId,
+                    product_id             = @productId,
+                    quantity               = @quantity,
+                    expected_delivery_date = @expectedDeliveryDate
+                WHERE restock_order_id = @id
+                  AND status = 'DRAFT';";
+
+            await using var conn = new NpgsqlConnection(_connString);
+            await conn.OpenAsync();
+
+            await using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("supplierId", supplierId);
+            cmd.Parameters.AddWithValue("productId", productId);
+            cmd.Parameters.AddWithValue("quantity", quantity);
+            cmd.Parameters.AddWithValue("expectedDeliveryDate", expectedDeliveryDate);
+            cmd.Parameters.AddWithValue("id", restockOrderId);
+
+            var affected = await cmd.ExecuteNonQueryAsync();
+            return affected == 1;
+        }
+
         public async Task<bool> UpdateRestockOrderStatus(int restockOrderId, RestockOrderStatus status)
         {
             const string sql = @"

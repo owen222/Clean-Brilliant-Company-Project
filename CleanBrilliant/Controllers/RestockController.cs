@@ -1,7 +1,7 @@
 using CleanBrilliant.Domain.Control;
 using CleanBrilliant.Domain.Entity;
-using Microsoft.AspNetCore.Mvc;
 using CleanBrilliant.DTO;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CleanBrilliant.Controllers
 {
@@ -10,12 +10,10 @@ namespace CleanBrilliant.Controllers
     public sealed class RestockController : ControllerBase
     {
         private readonly RestockManager _control;
-        private readonly SupplierScoringManager _scoringManager;
 
-        public RestockController(RestockManager control, SupplierScoringManager scoringManager)
+        public RestockController(RestockManager control)
         {
             _control = control;
-            _scoringManager = scoringManager;
         }
 
         // GET api/restocks
@@ -90,6 +88,38 @@ namespace CleanBrilliant.Controllers
             catch (ArgumentException ex)
             {
                 return BadRequest(ex.Message);
+            }
+        }
+
+        // PUT api/restocks/update/123
+        [HttpPut("update/{restockOrderId:int}")]
+        public async Task<IActionResult> Update([FromRoute] int restockOrderId, [FromBody] UpdateRestockOrderDTO dto)
+        {
+            if (dto is null)
+                return BadRequest("Missing body.");
+
+            if (dto.SupplierId <= 0 || dto.ProductId <= 0 || dto.Quantity <= 0)
+                return BadRequest("Invalid supplier/product/quantity.");
+
+            try
+            {
+                await _control.UpdateRestockOrder(
+                    restockOrderID:  restockOrderId,
+                    supplierID:      dto.SupplierId,
+                    productID:       dto.ProductId,
+                    qty:             dto.Quantity,
+                    expectedDelivery: dto.ExpectedDelivery
+                );
+
+                return Ok(new { success = true });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return NotFound(ex.Message);
             }
         }
 
