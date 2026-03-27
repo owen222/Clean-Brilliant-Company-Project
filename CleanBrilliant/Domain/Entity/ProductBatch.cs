@@ -49,10 +49,6 @@ namespace CleanBrilliant.Domain.Entity
         public IReadOnlyCollection<DefectItem> GetDefectItems() => _getDefectItems().AsReadOnly();
 
         // Public methods to access setters
-
         public void SetDefectItems(List<DefectItem> defectItems) => _setDefectItems(defectItems);
-
-        // Domain behaviour
-   
     }
 }

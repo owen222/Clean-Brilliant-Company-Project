@@ -1,13 +1,10 @@
-using CleanBrilliant.Domain.DomainInterface;
-using CleanBrilliant.DTO;
-
 namespace CleanBrilliant.Stub
 {
     public class NotificationStub : INotification
     {
         public Task<NotificationResponseDTO> PostEvent(NotificationEventDTO notificationEvent)
         {
-            Console.WriteLine($"[NotificationStub] PostEvent called — EventType: {notificationEvent.EventType}, UserId: {notificationEvent.UserId}, Message: {notificationEvent.Message}");
+            Console.WriteLine($"[NotificationStub] PostEvent called - EventType: {notificationEvent.EventType}, UserId: {notificationEvent.UserId}, Message: {notificationEvent.Message}");
 
             return Task.FromResult(new NotificationResponseDTO
             {
@@ -18,7 +15,7 @@ namespace CleanBrilliant.Stub
 
         public Task<List<NotificationDTO>> GetNotifications(int userId, int page, int pageSize)
         {
-            Console.WriteLine($"[NotificationStub] GetNotifications called — UserId: {userId}, Page: {page}, PageSize: {pageSize}");
+            Console.WriteLine($"[NotificationStub] GetNotifications called - UserId: {userId}, Page: {page}, PageSize: {pageSize}");
 
             return Task.FromResult(new List<NotificationDTO>
             {

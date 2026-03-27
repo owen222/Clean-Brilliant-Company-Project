@@ -15,40 +15,74 @@
 <div id="lowStockToasts" class="toast-container position-fixed top-0 end-0 p-3" style="z-index:9999;"></div>
 
 <div class="container py-4">
+
     <div class="pb-3 mb-4 border-bottom position-relative">
         <h1 class="display-4">Stock Management</h1>
-        <div class="position-absolute bottom-0 start-0 rounded-pill" style="width:2.5rem;height:2px;background:var(--cbc-brand);"></div>
+        <div class="position-absolute bottom-0 start-0 rounded-pill"
+             style="width:2.5rem;height:2px;background:var(--cbc-brand);"></div>
     </div>
 
     <div id="pageAlert" class="alert d-none" role="alert"></div>
 
-    <!-- Stocks table — full width -->
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>Stocks</span>
-            <button id="refreshStocksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
-        </div>
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle" id="stocksTable">
-                    <thead>
-                        <tr>
-                            <th>Product ID</th>
-                            <th>Product Name</th>
-                            <th>Threshold</th>
-                            <th>Current Quantity</th>
-                            <th>Defects</th>
-                            <th style="width:180px;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td colspan="6" class="text-muted">Loading stocks...</td>
-                        </tr>
-                    </tbody>
-                </table>
+    <div class="row g-4">
+
+        <!-- LEFT PANEL -->
+        <div class="col-lg-3">
+            <div class="card">
+                <div class="card-header">Set Low Stock Threshold</div>
+                <div class="card-body">
+                    <form id="setThresholdForm">
+
+                        <div class="mb-3">
+                            <label class="form-label">Product ID</label>
+                            <input id="thresholdProductId" type="number" class="form-control" min="1" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">New Threshold</label>
+                            <input id="thresholdValue" type="number" class="form-control" min="0" required />
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Set Threshold</button>
+                        </div>
+
+                    </form>
+                </div>
             </div>
         </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="col-lg-9">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Stocks</span>
+                    <button id="refreshStocksBtn" class="btn btn-outline-primary" type="button">Refresh</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="stocksTable">
+                            <thead>
+                                <tr>
+                                    <th>Product ID</th>
+                                    <th>Product Name</th>
+                                    <th>Threshold</th>
+                                    <th>Current Quantity</th>
+                                    <th>Defects</th>
+                                    <th style="width:180px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="6" class="text-muted">Loading stocks...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <!-- Deduct Modal -->
@@ -107,34 +141,6 @@
         </div>
     </div>
 
-    <!-- Add Defect Item Modal -->
-    <div class="modal fade" id="addDefectModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Add Defect Item</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="text-muted mb-3">
-                        Adding defect item to Batch ID: <strong id="addDefectBatchId"></strong>
-                    </p>
-                    <div class="mb-3">
-                        <label class="form-label">
-                            Reprice <span class="text-muted">(leave 0 if none)</span>
-                        </label>
-                        <input id="addDefectReprice" type="number" class="form-control"
-                               min="0" step="0.01" value="0" />
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-warning" id="confirmAddDefectBtn">Add Defect Item</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Defect Details Modal -->
     <div class="modal fade" id="defectDetailsModal" tabindex="-1">
         <div class="modal-dialog">
@@ -180,11 +186,11 @@
                 .addEventListener("click", loadStocks);
             document.getElementById("confirmDeductBtn")
                 .addEventListener("click", confirmDeduct);
-            document.getElementById("confirmAddDefectBtn")
-                .addEventListener("click", confirmAddDefect);
+            document.getElementById("setThresholdForm")
+                .addEventListener("submit", setThreshold);
 
             // Modal cleanup — fixes backdrop/reopen bug
-            ["batchesModal", "deductModal", "addDefectModal", "defectDetailsModal"].forEach(id => {
+            ["batchesModal", "deductModal", "defectDetailsModal"].forEach(id => {
                 document.getElementById(id).addEventListener("hidden.bs.modal", () => {
                     bootstrap.Modal.getInstance(document.getElementById(id))?.dispose();
                     document.querySelectorAll(".modal-backdrop").forEach(el => el.remove());
@@ -227,8 +233,6 @@
                     const productName = productNameById[s.productId]
                         ? productNameById[s.productId]
                         : `<span class="text-muted">—</span>`;
-
-                    // Red exclamation icon next to name if low stock
                     const lowStockIcon = s.isLowStock
                         ? `<span class="text-danger ms-1" title="Low stock" style="font-weight:700;">!</span>`
                         : "";
@@ -256,12 +260,36 @@
                     `;
                 }).join("");
 
-                // Show toast notifications for low stock products
                 showLowStockToasts(stocks, productNameById);
             }
             catch (error) {
                 tbody.innerHTML = `<tr><td colspan="6" class="text-danger">Failed to load stocks.</td></tr>`;
                 showAlert(error.message || "Failed to load stocks", "danger");
+            }
+        }
+
+        // ─── Set threshold ────────────────────────────────────────────────────────
+
+        async function setThreshold(event) {
+            event.preventDefault();
+
+            const productId = Number.parseInt(document.getElementById("thresholdProductId").value);
+            const threshold = Number.parseInt(document.getElementById("thresholdValue").value);
+
+            try {
+                const response = await fetch(
+                    `${stockApi}/${productId}/threshold/set?threshold=${threshold}`,
+                    { method: "POST" }
+                );
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert(`Threshold for Product ${productId} set to ${threshold}.`, "success");
+                document.getElementById("setThresholdForm").reset();
+                await loadStocks();
+            }
+            catch (error) {
+                showAlert(error.message || "Failed to set threshold", "danger");
             }
         }
 
@@ -341,8 +369,7 @@
                 } else {
                     batches.forEach(batch => {
                         const defectCount = defectCountByBatch[batch.serialBatchId] || 0;
-
-                        const defectCell = defectCount > 0
+                        const defectCell  = defectCount > 0
                             ? `<span class="badge bg-danger"
                                     role="button"
                                     title="View defect details"
@@ -421,61 +448,6 @@
             }
         }
 
-        // ─── Add defect item modal ────────────────────────────────────────────────
-
-        let _addDefectBatchId   = null;
-        let _addDefectProductId = null;
-
-        function openAddDefectModal(serialBatchId, productId) {
-            _addDefectBatchId   = serialBatchId;
-            _addDefectProductId = productId;
-
-            document.getElementById("addDefectBatchId").textContent = serialBatchId;
-            document.getElementById("addDefectReprice").value = "0";
-
-            const addDefectModalEl = document.getElementById("addDefectModal");
-            addDefectModalEl.style.zIndex = 1060;
-            new bootstrap.Modal(addDefectModalEl).show();
-
-            addDefectModalEl.addEventListener("shown.bs.modal", () => {
-                document.querySelectorAll(".modal-backdrop").forEach((el, i, arr) => {
-                    if (i === arr.length - 1) el.style.zIndex = 1055;
-                });
-            }, { once: true });
-        }
-
-        async function confirmAddDefect() {
-            const reprice = parseFloat(document.getElementById("addDefectReprice").value) || 0;
-
-            const addDefectModalEl = document.getElementById("addDefectModal");
-            bootstrap.Modal.getInstance(addDefectModalEl)?.hide();
-
-            try {
-                const response = await fetch(`${stockApi}/defects/create`, {
-                    method:  "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        productId:      _addDefectProductId,
-                        productBatchId: _addDefectBatchId,
-                        reprice:        reprice
-                    })
-                });
-
-                if (!response.ok) throw new Error(await response.text());
-
-                showAlert("Defect item added successfully.", "warning");
-
-                await Promise.all([
-                    viewBatches(_addDefectProductId),
-                    loadStocks()
-                ]);
-            }
-            catch (error) {
-                showAlert(error.message || "Failed to add defect item", "danger");
-            }
-        }
-
-
         // ─── Low stock toasts ─────────────────────────────────────────────────────
 
         function showLowStockToasts(stocks, productNameById) {
@@ -494,7 +466,8 @@
                     <div class="toast-header">
                         <span class="text-danger me-2">&#9888;</span>
                         <strong class="me-auto text-danger" style="font-size:.82rem;">Low Stock Alert</strong>
-                        <button type="button" class="btn-close" onclick="document.getElementById('${id}').remove()"></button>
+                        <button type="button" class="btn-close"
+                            onclick="document.getElementById('${id}').remove()"></button>
                     </div>
                     <div class="toast-body" style="font-size:.78rem;">
                         <strong>${name}</strong>: ${s.quantity} units left

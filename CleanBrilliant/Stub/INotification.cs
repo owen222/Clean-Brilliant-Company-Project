@@ -1,6 +1,4 @@
-using CleanBrilliant.Domain.BoundaryInterface;
- 
-namespace CleanBrilliant.Stub
+ namespace CleanBrilliant.Stub
 {
     public interface INotification
     {
