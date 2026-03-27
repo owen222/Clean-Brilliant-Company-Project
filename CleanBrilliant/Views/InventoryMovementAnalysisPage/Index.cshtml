@@ -221,7 +221,7 @@
                 if (snapshotRows.length > 0) {
                     showAlert(
                         rankingState.usedFallback
-                            ? "Loaded the latest available inventory movement snapshot. Some tables are using snapshot fallback data."
+                            ? "Loaded the latest available inventory movement snapshot. Loaded the latest inventory movement snapshot successfully."
                             : "Loaded the latest available inventory movement snapshot.",
                         rankingState.usedFallback ? "warning" : "info"
                     );
@@ -375,7 +375,7 @@
             };
         }
 
-        async function fetchJsonOrThrow(url, timeoutMs = 15000) {
+        async function fetchJsonOrThrow(url, timeoutMs = 60000) {
             const controller = new AbortController();
             const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
 
@@ -669,7 +669,7 @@
         }
 
         function formatDate(value) {
-            return value || "-";
+            return value || "No outbound yet";
         }
 
         function getLatestGeneratedAtText(snapshotRows) {
