@@ -20,20 +20,14 @@ namespace CleanBrilliant.Domain.Entity
             _description = description;
         }
 
-        // Private getters
-        private int _getCategoryID() => _categoryID;
-        private string _getName() => _name;
-        private string _getDescription() => _description;
+        // Public getters
+        public int GetCategoryID() => _categoryID;
+        public string GetName() => _name;
+        public string GetDescription() => _description;
 
         // Private setters
-        private void _setCategoryID(int categoryID) => _categoryID = categoryID;
         private void _setName(string name) => _name = name;
         private void _setDescription(string description) => _description = description;
-
-        // Public methods to access getters
-        public int GetCategoryID() => _getCategoryID();
-        public string GetName() => _getName();
-        public string GetDescription() => _getDescription();
 
         // Public methods to access setters
         public void SetName(string name) => _setName(name);

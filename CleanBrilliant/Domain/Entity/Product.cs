@@ -12,7 +12,6 @@ namespace CleanBrilliant.Domain.Entity
         private string _ingredients;
         private decimal _unitCost;
         private decimal _sellPrice;
-        // private float _toxicPercentage;
 
         private Product()
         {
@@ -21,7 +20,7 @@ namespace CleanBrilliant.Domain.Entity
             _ingredients = "";
         }
 
-        public Product(int productId, string name, string description, int categoryId, decimal volume, int weight, string ingredients, decimal unitCost, decimal sellPrice/*, float toxicPercentage*/)
+        public Product(int productId, string name, string description, int categoryId, decimal volume, int weight, string ingredients, decimal unitCost, decimal sellPrice)
         {
             _productID = productId;
             _name = name;
@@ -32,20 +31,7 @@ namespace CleanBrilliant.Domain.Entity
             _ingredients = ingredients;
             _unitCost = unitCost;
             _sellPrice = sellPrice;
-            // _toxicPercentage = toxicPercentage;
         }
-
-        // Private getters
-        private int _getProductId() => _productID;
-        private string _getName() => _name;
-        private string _getDescription() => _description;
-        private int _getCategoryId() => _categoryId;
-        private decimal _getVolume() => _volume;
-        private int _getWeight() => _weight;
-        private string _getIngredients() => _ingredients;
-        private decimal _getUnitCost() => _unitCost;
-        private decimal _getSellPrice() => _sellPrice;
-        // private float _getToxicPercentage() => _toxicPercentage;
 
         // Private setters
         private void _setName(string name) => _name = name;
@@ -56,21 +42,30 @@ namespace CleanBrilliant.Domain.Entity
         private void _setIngredients(string ingredients) => _ingredients = ingredients;
         private void _setUnitCost(decimal unitCost) => _unitCost = unitCost;
         private void _setSellPrice(decimal sellPrice) => _sellPrice = sellPrice;
-        // private void _setToxicPercentage(float toxicPercentage) => _toxicPercentage = toxicPercentage;
 
-        // Public methods to access getters
-        public int GetProductId() => _getProductId();
-        public string GetName() => _getName();
-        public string GetDescription() => _getDescription();
-        public int GetCategoryId() => _getCategoryId();
-        public decimal GetVolume() => _getVolume();
-        public int GetWeight() => _getWeight();
-        public string GetIngredients() => _getIngredients();
-        public decimal GetUnitCost() => _getUnitCost();
-        public decimal GetSellPrice() => _getSellPrice();
-        // public float GetToxicPercentage() => _getToxicPercentage();
+        // Public getters
+        public int GetProductId() => _productID;
+        public string GetName() => _name;
+        public string GetDescription() => _description;
+        public int GetCategoryId() => _categoryId;
+        public decimal GetVolume() => _volume;
+        public int GetWeight() => _weight;
+        public string GetIngredients() => _ingredients;
+        public decimal GetUnitCost() => _unitCost;
+        public decimal GetSellPrice() => _sellPrice;
 
-        // Public methods to access setters
+        // Public method to update product details using private setters
+        public void SetProductDetails(string name, string description, int categoryId, decimal volume, int weight, string ingredients, decimal unitCost, decimal sellPrice)
+        {
+            _setName(name);
+            _setDescription(description);
+            _setCategoryId(categoryId);
+            _setVolume(volume);
+            _setWeight(weight);
+            _setIngredients(ingredients);
+            _setUnitCost(unitCost);
+            _setSellPrice(sellPrice);
+        }
        
     }
 }

@@ -64,7 +64,6 @@ namespace CleanBrilliant.Controllers
                 ingredients = p.GetIngredients(),
                 unitCost = p.GetUnitCost(),
                 sellPrice = p.GetSellPrice()
-                // toxicPercentage = p.GetToxicPercentage()
             });
 
             return Ok(result);
@@ -107,7 +106,6 @@ namespace CleanBrilliant.Controllers
                 ingredients: dto.Ingredients,
                 unitCost: dto.UnitCost,
                 sellPrice: dto.SellPrice
-                // toxicPercentage: dto.ToxicPercentage
             );
 
             var newProductId = await _control.CreateProduct(product);
@@ -120,21 +118,25 @@ namespace CleanBrilliant.Controllers
         {
             try
             {
-                var product = new Product(
-                    productId: id,
-                    name: dto.Name,
-                    description: dto.Description,
-                    categoryId: dto.CategoryId,
-                    volume: dto.Volume,
-                    weight: dto.Weight,
-                    ingredients: dto.Ingredients,
-                    unitCost: dto.UnitCost,
-                    sellPrice: dto.SellPrice
-                    // toxicPercentage: dto.ToxicPercentage
+                var product = await _control.GetProduct(id);
+
+                product.SetProductDetails(
+                    dto.Name,
+                    dto.Description,
+                    dto.CategoryId,
+                    dto.Volume,
+                    dto.Weight,
+                    dto.Ingredients,
+                    dto.UnitCost,
+                    dto.SellPrice
                 );
 
                 await _control.UpdateProduct(product);
                 return Ok(new { success = true });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(new { success = false, message = $"Product with ID {id} not found" });
             }
             catch (InvalidOperationException)
             {
