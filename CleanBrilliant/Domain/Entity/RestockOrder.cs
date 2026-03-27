@@ -41,38 +41,20 @@ namespace CleanBrilliant.Domain.Entity
             _status = status;
         }
 
-        // Private getters
-        private int _getRestockOrderId() => _restockOrderId;
-        private DateTime _getOrderDate() => _orderDate;
-        private DateTime _getExpectedDeliveryDate() => _expectedDeliveryDate;
-        private RestockOrderStatus _getStatus() => _status;
-        private int _getQuantity() => _quantity;
-        private int _getSupplierId() => _supplierId;
-        private int _getProductId() => _productId;
-
         // Private setters
         private void _setSupplierId(int value) => _supplierId = value;
         private void _setProductId(int value) => _productId = value;
         private void _setQuantity(int value) => _quantity = value;
         private void _setExpectedDeliveryDate(DateTime value) => _expectedDeliveryDate = value;
 
-        // Use-case: gateway lookup by ID — use case only needs this one field
-        public int GetRestockOrderId() => _getRestockOrderId();
-
-        // Use-case: Index / GetSubmittedOrders — status and orderDate are always retrieved
-        // together when displaying or filtering orders by their current state
-        public (RestockOrderStatus Status, DateTime OrderDate) GetOrderStatusInfo() =>
-            (_getStatus(), _getOrderDate());
-
-        // Use-case: ListSupplierDeliveryTimeline — productId and expectedDeliveryDate are always
-        // retrieved together to construct a single timeline entry
-        public (int ProductId, DateTime ExpectedDeliveryDate) GetDeliveryTimelineInfo() =>
-            (_getProductId(), _getExpectedDeliveryDate());
-
-        // Use-case: RecordInboundReceipt — supplierId, productId, and orderedQuantity are all
-        // needed together to create the inbound stock record and verify fulfillment
-        public (int SupplierId, int ProductId, int OrderedQuantity) GetOrderReceiptInfo() =>
-            (_getSupplierId(), _getProductId(), _getQuantity());
+        // Public getters
+        public int GetRestockOrderId() => _restockOrderId;
+        public DateTime GetOrderDate() => _orderDate;
+        public DateTime GetExpectedDeliveryDate() => _expectedDeliveryDate;
+        public RestockOrderStatus GetStatus() => _status;
+        public int GetQuantity() => _quantity;
+        public int GetSupplierId() => _supplierId;
+        public int GetProductId() => _productId;
 
         // Use-case: UpdateRestockOrder — mutates the editable fields of a DRAFT order
         public void UpdateDetails(int newSupplierId, int newProductId, int newQuantity, DateTime newExpectedDeliveryDate)
@@ -82,9 +64,5 @@ namespace CleanBrilliant.Domain.Entity
             _setQuantity(newQuantity);
             _setExpectedDeliveryDate(newExpectedDeliveryDate);
         }
-
-        // Use-case: UpdateRestockOrder — retrieves the updated fields for the gateway to persist
-        public (int SupplierId, int ProductId, int Quantity, DateTime ExpectedDeliveryDate) GetUpdateDetails() =>
-            (_getSupplierId(), _getProductId(), _getQuantity(), _getExpectedDeliveryDate());
     }
 }

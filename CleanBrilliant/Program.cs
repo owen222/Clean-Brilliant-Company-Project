@@ -135,6 +135,9 @@ builder.Services.AddScoped<IRestockObserver>(sp => sp.GetRequiredService<Supplie
 // Register the new PerformanceRecord mapper for the dashboard
 builder.Services.AddScoped<IPerformanceRecordMapper, PerformanceRecordMapper>();
 
+//Carbon stub
+builder.Services.AddScoped<ITotalCarbonService, TotalCarbonServiceStub>();
+
 // Add services to the container.
 builder.Services.AddControllersWithViews()
     .AddRazorOptions(options =>

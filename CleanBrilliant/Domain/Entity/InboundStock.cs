@@ -36,30 +36,24 @@ namespace CleanBrilliant.Domain.Entity
             _arrivalDate = arrivalDate ?? DateTime.UtcNow;
         }
 
-        // Private getters
-        private int _getRestockOrderId() => _restockOrderId;
-        private int _getProductId() => _productId;
-        private int _getSupplierId() => _supplierId;
-        private int _getQuantity() => _quantity;
-        private string _getSourcePostalCode() => _sourcePostalCode;
-        private DateTime _getExpiryDate() => _expiryDate;
-        private DateTime _getArrivalDate() => _arrivalDate;
-        private DateTime _getManufacturingDate() => _manufacturingDate;
+        // Private setters
+        private void _setRestockOrderId(int value) => _restockOrderId = value;
+        private void _setProductId(int value) => _productId = value;
+        private void _setSupplierId(int value) => _supplierId = value;
+        private void _setQuantity(int value) => _quantity = value;
+        private void _setSourcePostalCode(string value) => _sourcePostalCode = value;
+        private void _setExpiryDate(DateTime value) => _expiryDate = value;
+        private void _setArrivalDate(DateTime value) => _arrivalDate = value;
+        private void _setManufacturingDate(DateTime value) => _manufacturingDate = value;
 
-        // Use-case: GetInBoundInformation — productId and quantity are always retrieved together
-        // to aggregate total stock received per product
-        public (int ProductId, int Quantity) GetProductStockEntry() =>
-            (_getProductId(), _getQuantity());
-
-        // Use-case: ViewinboundReceipts — restockOrderId, supplierId, sourcePostalCode,
-        // expiryDate, and manufacturingDate are all needed together to display a full inbound receipt record
-        public (int RestockOrderId, int SupplierId, string SourcePostalCode, DateTime ExpiryDate, DateTime ManufacturingDate) GetInboundReceiptDetails() =>
-            (_getRestockOrderId(), _getSupplierId(), _getSourcePostalCode(), _getExpiryDate(), _getManufacturingDate());
-
-        // Use-case: ListSupplierDeliveryTimeline — use case only needs this one field for earliest delivery comparison
-        public DateTime GetArrivalDate() => _getArrivalDate();
-
-        // Use-case: RecordInboundReceipt — use case only needs this one field to sum received against ordered quantity
-        public int GetQuantity() => _getQuantity();
+        // Public getters
+        public int GetRestockOrderId() => _restockOrderId;
+        public int GetProductId() => _productId;
+        public int GetSupplierId() => _supplierId;
+        public int GetQuantity() => _quantity;
+        public string GetSourcePostalCode() => _sourcePostalCode;
+        public DateTime GetExpiryDate() => _expiryDate;
+        public DateTime GetArrivalDate() => _arrivalDate;
+        public DateTime GetManufacturingDate() => _manufacturingDate;
     }
 }

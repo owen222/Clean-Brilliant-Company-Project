@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
+using CleanBrilliant.Stub;
 
 namespace CleanBrilliant.Domain.Control
 {
@@ -16,6 +17,7 @@ namespace CleanBrilliant.Domain.Control
         private readonly IStockCommand _stock_command;
         private readonly ISupplierProductQuery _supplier_product_query;
         private readonly ISupplierAPIClient _supplier_api_client;
+        private readonly ITotalCarbonService _carbon_service;
 
         public RestockManager(
             IRestockGateway restock_gateway,
@@ -23,6 +25,7 @@ namespace CleanBrilliant.Domain.Control
             IStockCommand stock_command,
             ISupplierProductQuery supplier_product_query,
             ISupplierAPIClient supplier_api_client,
+            ITotalCarbonService carbon_service,
             IEnumerable<IRestockObserver> observers)
         {
             _restock_gateway = restock_gateway;
@@ -30,6 +33,7 @@ namespace CleanBrilliant.Domain.Control
             _stock_command = stock_command;
             _supplier_product_query = supplier_product_query;
             _supplier_api_client = supplier_api_client;
+            _carbon_service = carbon_service;
 
             foreach (var observer in observers)
             {
@@ -81,13 +85,12 @@ namespace CleanBrilliant.Domain.Control
             if (order == null)
                 throw new InvalidOperationException($"Restock order {restockOrderID} not found.");
 
-            if (order.GetOrderStatusInfo().Status != RestockOrderStatus.DRAFT)
+            if (order.GetStatus() != RestockOrderStatus.DRAFT)
                 throw new InvalidOperationException($"Restock order {restockOrderID} is not a DRAFT and cannot be updated.");
 
             order.UpdateDetails(supplierID, productID, qty, expectedDelivery);
-            var details = order.GetUpdateDetails();
 
-            var updated = await _restock_gateway.UpdateRestockOrder(restockOrderID, details.SupplierId, details.ProductId, details.Quantity, details.ExpectedDeliveryDate);
+            var updated = await _restock_gateway.UpdateRestockOrder(restockOrderID, order.GetSupplierId(), order.GetProductId(), order.GetQuantity(), order.GetExpectedDeliveryDate());
             if (!updated)
                 throw new InvalidOperationException($"Failed to persist update for restock order {restockOrderID}.");
         }
@@ -138,13 +141,10 @@ namespace CleanBrilliant.Domain.Control
                 throw new InvalidOperationException($"Restock order {restockOrderID} not found.");
             }
 
-            var receiptInfo = restockOrder.GetOrderReceiptInfo();
-            var timelineInfo = restockOrder.GetDeliveryTimelineInfo();
-
             var newInboundStockId = await _inbound_stock_gateway.CreateInboundStock(
                 restockOrderId:   restockOrderID,
-                productId:        receiptInfo.ProductId,
-                supplierId:       receiptInfo.SupplierId,
+                productId:        restockOrder.GetProductId(),
+                supplierId:       restockOrder.GetSupplierId(),
                 quantity:         quantity,
                 sourcePostalCode: source,
                 expiryDate:       expiry,
@@ -158,7 +158,7 @@ namespace CleanBrilliant.Domain.Control
             }
             //Inform of new stock
             await _stock_command.RecordInboundRestock(
-                productId:         receiptInfo.ProductId,
+                productId:         restockOrder.GetProductId(),
                 manufacturingDate: manufacturingDate,
                 expiryDate:        expiry,
                 quantity:          quantity
@@ -171,7 +171,7 @@ namespace CleanBrilliant.Domain.Control
 
             var totalReceived = inboundStocks.Sum(x => x.GetQuantity());
 
-            if (totalReceived >= receiptInfo.OrderedQuantity)
+            if (totalReceived >= restockOrder.GetQuantity())
             {
                 await _restock_gateway.UpdateRestockOrderStatus(
                     restockOrderID,
@@ -180,14 +180,16 @@ namespace CleanBrilliant.Domain.Control
             }
 
             _ = NotifyObserversAsync(
-                receiptInfo.SupplierId,
-                receiptInfo.ProductId,
+                restockOrder.GetSupplierId(),
+                restockOrder.GetProductId(),
                 restockOrderID,
-                receiptInfo.OrderedQuantity,
+                restockOrder.GetQuantity(),
                 totalReceived,
-                timelineInfo.ExpectedDeliveryDate,
+                restockOrder.GetExpectedDeliveryDate(),
                 arrival
             );
+
+            _carbon_service.GetSupplierOrderCarbon(restockOrderID, source, string.Empty);
         }
 
         public async Task<List<Dictionary<string, int>>> GetInBoundInformation(int supplierID)
@@ -196,12 +198,11 @@ namespace CleanBrilliant.Domain.Control
             var inboundList = MapInboundStocks(dataSet);
 
             var result = inboundList
-                .Select(x => x.GetProductStockEntry())
-                .GroupBy(entry => entry.ProductId)
+                .GroupBy(x => x.GetProductId())
                 .Select(g => new Dictionary<string, int>
                 {
                     { "ProductID", g.Key },
-                    { "Quantity", g.Sum(entry => entry.Quantity) }
+                    { "Quantity", g.Sum(x => x.GetQuantity()) }
                 })
                 .ToList();
 

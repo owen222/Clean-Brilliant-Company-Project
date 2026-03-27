@@ -22,21 +22,15 @@ namespace CleanBrilliant.Controllers
         {
             var restockOrders = await _control.ViewRestockOrders();
 
-            var payload = restockOrders.Select(order =>
+            var payload = restockOrders.Select(order => new
             {
-                var statusInfo = order.GetOrderStatusInfo();
-                var receiptInfo = order.GetOrderReceiptInfo();
-                var timeline = order.GetDeliveryTimelineInfo();
-                return new
-                {
-                    restockOrderId = order.GetRestockOrderId(),
-                    orderDate = statusInfo.OrderDate,
-                    expectedDeliveryDate = timeline.ExpectedDeliveryDate,
-                    status = statusInfo.Status.ToString(),
-                    quantity = receiptInfo.OrderedQuantity,
-                    supplierId = receiptInfo.SupplierId,
-                    productId = receiptInfo.ProductId
-                };
+                restockOrderId = order.GetRestockOrderId(),
+                orderDate = order.GetOrderDate(),
+                expectedDeliveryDate = order.GetExpectedDeliveryDate(),
+                status = order.GetStatus().ToString(),
+                quantity = order.GetQuantity(),
+                supplierId = order.GetSupplierId(),
+                productId = order.GetProductId()
             });
 
             return Ok(payload);
@@ -48,17 +42,13 @@ namespace CleanBrilliant.Controllers
             var restockOrders = await _control.ViewRestockOrders();
 
             var payload = restockOrders
-                .Where(x => x.GetOrderStatusInfo().Status == RestockOrderStatus.SUBMITTED)
-                .Select(order =>
+                .Where(order => order.GetStatus() == RestockOrderStatus.SUBMITTED)
+                .Select(order => new
                 {
-                    var receiptInfo = order.GetOrderReceiptInfo();
-                    return new
-                    {
-                        restockOrderId = order.GetRestockOrderId(),
-                        supplierId = receiptInfo.SupplierId,
-                        productId = receiptInfo.ProductId,
-                        quantity = receiptInfo.OrderedQuantity
-                    };
+                    restockOrderId = order.GetRestockOrderId(),
+                    supplierId = order.GetSupplierId(),
+                    productId = order.GetProductId(),
+                    quantity = order.GetQuantity()
                 });
 
             return Ok(payload);
@@ -151,21 +141,16 @@ namespace CleanBrilliant.Controllers
         {
             var inboundReceipts = await _control.ViewinboundReceipts();
 
-            var payload = inboundReceipts.Select(inbound =>
+            var payload = inboundReceipts.Select(inbound => new
             {
-                var details = inbound.GetInboundReceiptDetails();
-                var stockEntry = inbound.GetProductStockEntry();
-                return new
-                {
-                    restockOrderId = details.RestockOrderId,
-                    supplierId = details.SupplierId,
-                    productId = stockEntry.ProductId,
-                    sourcePostalCode = details.SourcePostalCode,
-                    quantity = stockEntry.Quantity,
-                    arrivalDate = inbound.GetArrivalDate(),
-                    expiryDate = details.ExpiryDate,
-                    manufacturingDate = details.ManufacturingDate
-                };
+                restockOrderId = inbound.GetRestockOrderId(),
+                supplierId = inbound.GetSupplierId(),
+                productId = inbound.GetProductId(),
+                sourcePostalCode = inbound.GetSourcePostalCode(),
+                quantity = inbound.GetQuantity(),
+                arrivalDate = inbound.GetArrivalDate(),
+                expiryDate = inbound.GetExpiryDate(),
+                manufacturingDate = inbound.GetManufacturingDate()
             });
 
             return Ok(payload);
