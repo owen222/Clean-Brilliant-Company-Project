@@ -20,11 +20,13 @@ namespace CleanBrilliant.Domain.Control
 
         private readonly IProductGateway _gateway;
         private readonly IProductDetailWriter _productDetailWriter;
+        private readonly ICategoryQuery _categoryQuery;
 
-        public ProductManager(IProductGateway gateway, IProductDetailWriter productDetailWriter)
+        public ProductManager(IProductGateway gateway, IProductDetailWriter productDetailWriter, ICategoryQuery categoryQuery)
         {
             _gateway = gateway;
             _productDetailWriter = productDetailWriter;
+            _categoryQuery = categoryQuery;
         }
 
         // CRUD operations
@@ -146,6 +148,9 @@ namespace CleanBrilliant.Domain.Control
         // + createProduct(product: Product): Int
         public async Task<int> CreateProduct(Product product)
         {
+            if (!await _categoryQuery.CategoryExists(product.GetCategoryId()))
+                throw new InvalidOperationException($"Category not found: {product.GetCategoryId()}");
+
             var newProductId = await _gateway.Create(
                 product.GetName(),
                 product.GetDescription(),
@@ -165,6 +170,9 @@ namespace CleanBrilliant.Domain.Control
         // + updateProduct(product: Product): void
         public async Task UpdateProduct(Product product)
         {
+            if (!await _categoryQuery.CategoryExists(product.GetCategoryId()))
+                throw new InvalidOperationException($"Category not found: {product.GetCategoryId()}");
+
             var success = await _gateway.Update(
                 product.GetProductId(),
                 product.GetName(),
