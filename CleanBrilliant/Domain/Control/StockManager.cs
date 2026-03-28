@@ -14,13 +14,15 @@ namespace CleanBrilliant.Domain.Control
         private IStockDeductionStrategy _stockDeductionStrategy;
         private ITransaction _transaction;
         private readonly INotification _notification;
+        private readonly IProductQuery _productQuery;
 
-        public StockManager(IStockMapper stockMapper, ITransaction transaction, INotification notification)
+        public StockManager(IStockMapper stockMapper, ITransaction transaction, INotification notification, IProductQuery productQuery)
         {
             this.stockMapper = stockMapper;
             _stockDeductionStrategy = new ExpiryFIFOStrategy();
             this._transaction = transaction;
             this._notification = notification;
+            this._productQuery = productQuery;
         }
 
         public void SetDeductionStrategy(IStockDeductionStrategy strategy)
@@ -55,6 +57,9 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task<StockDTO?> GetStock(int productId)
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
             var stocks = await ListStock();
             return stocks.FirstOrDefault(s => s.ProductId == productId);
         }
@@ -67,17 +72,26 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task SetLowStockThreshold(int productId, int threshold)
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
             await stockMapper.UpdateThreshold(productId, threshold);
         }
 
         public async Task<int> GetLowStockThreshold(int productId)
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
             var stock = await GetStock(productId);
             return stock?.LowStockThreshold ?? 0;
         }
 
         public async Task<List<ProductBatchDTO>> GetBatches(int productId)
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
             var ds = await stockMapper.GetBatchesByProductId(productId);
 
             return MapDsToBatches(ds)
@@ -95,6 +109,9 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task<int> AddBatch(int productId, ProductBatch batch)
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
             return await stockMapper.InsertBatch(
                 productId,  
                 batch.GetManufacturingDate(), 
@@ -122,6 +139,9 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task DeductStock(int productId, int quantity, bool isDefect = false, string reason = "")
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
             _stockDeductionStrategy = isDefect
                 ? new DefectStrategy()
                 : new ExpiryFIFOStrategy();
@@ -189,6 +209,9 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task<int> GetProductCurrentStockLevel(int productId)
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
             var stock = await GetStock(productId);
             return stock?.CurrentQuantity ?? 0;
         }
@@ -232,6 +255,9 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task<bool> CreateDefect(int productId, int batchId, decimal reprice)
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
             return await stockMapper.InsertDefect(productId, batchId, reprice);
         }
 
@@ -312,6 +338,9 @@ namespace CleanBrilliant.Domain.Control
         
         public async Task<int> RecordInboundRestock(int productId, DateTime manufacturingDate, DateTime expiryDate, int quantity)
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
            var newBatchId = await stockMapper.InsertBatch(
                 productId,
                 manufacturingDate,
@@ -332,6 +361,9 @@ namespace CleanBrilliant.Domain.Control
 
         public async Task<List<ProductBatchDTO>> RequestQuantity(int productId, int quantity)
         {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
             var stock = await GetStockEntity(productId);
             var allocations = new List<ProductBatchDTO>();
 

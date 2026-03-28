@@ -8,3 +8,5 @@ namespace CleanBrilliant.Domain.DomainInterface
         Task<List<CategoryDTO>> ListAllCategory();
     }
 }
+
+
