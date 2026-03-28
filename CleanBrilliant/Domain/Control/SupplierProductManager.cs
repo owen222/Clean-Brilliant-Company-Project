@@ -10,13 +10,13 @@ namespace CleanBrilliant.Domain.Control
     {
         private readonly ISupplierProductGateway _gateway;
         private readonly ISupplierQuery _supplierQuery;
-        private readonly IProductGateway _productGateway;
+        private readonly IProductQuery _productQuery;
 
-        public SupplierProductManager(ISupplierProductGateway gateway, ISupplierQuery supplierQuery, IProductGateway productGateway)
+        public SupplierProductManager(ISupplierProductGateway gateway, ISupplierQuery supplierQuery, IProductQuery productQuery)
         {
             _gateway = gateway;
             _supplierQuery = supplierQuery;
-            _productGateway = productGateway;
+            _productQuery = productQuery;
         }
 
         // + doesSupplierProductMappingExist(supplierID: Int, productID: Int): Boolean
@@ -32,7 +32,7 @@ namespace CleanBrilliant.Domain.Control
             if (!await _supplierQuery.SupplierExists(supplierID))
                 throw new ArgumentException("Supplier not found");
 
-            if (!await _productGateway.Exists(productID))
+            if (!await _productQuery.ProductExists(productID))
                 throw new ArgumentException("Product not found");
 
             if (await _gateway.ExistsBySupplierAndProduct(supplierID, productID))
