@@ -2,6 +2,7 @@ using CleanBrilliant.Domain.BoundaryInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.DTO;
+using CleanBrilliant.Stub;
 using System.Data;
 using System.Text.Json;
 
@@ -18,10 +19,12 @@ namespace CleanBrilliant.Domain.Control
         };
 
         private readonly IProductGateway _gateway;
+        private readonly IProductDetailWriter _productDetailWriter;
 
-        public ProductManager(IProductGateway gateway)
+        public ProductManager(IProductGateway gateway, IProductDetailWriter productDetailWriter)
         {
             _gateway = gateway;
+            _productDetailWriter = productDetailWriter;
         }
 
         // CRUD operations
@@ -141,9 +144,9 @@ namespace CleanBrilliant.Domain.Control
         }
 
         // + createProduct(product: Product): Int
-        public Task<int> CreateProduct(Product product)
+        public async Task<int> CreateProduct(Product product)
         {
-            return _gateway.Create(
+            var newProductId = await _gateway.Create(
                 product.GetName(),
                 product.GetDescription(),
                 product.GetCategoryId(),
@@ -153,6 +156,10 @@ namespace CleanBrilliant.Domain.Control
                 product.GetUnitCost(),
                 product.GetSellPrice()
             );
+
+            _productDetailWriter.CreateProductDetail(newProductId, (float)product.GetVolume(), []);
+
+            return newProductId;
         }
 
         // + updateProduct(product: Product): void

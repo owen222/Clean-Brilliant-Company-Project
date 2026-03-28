@@ -141,6 +141,9 @@ builder.Services.AddScoped<ITotalCarbonService, TotalCarbonServiceStub>();
 // Notification Stub
 builder.Services.AddScoped<INotification, NotificationStub>();
 
+// Product Detail Writer Stub (Module 3 Team 5)
+builder.Services.AddScoped<IProductDetailWriter, ProductDetailWriterStub>();
+
 // Add services to the container.
 builder.Services.AddControllersWithViews()
     .AddRazorOptions(options =>
