@@ -1,11 +1,12 @@
 ﻿using CleanBrilliant.Domain.BoundaryInterface;
+using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.DTO;
 using System.Data;
 
 namespace CleanBrilliant.Domain.Control
 {
-    public class CategoryManager
+    public class CategoryManager : ICategoryQuery
     {
         private readonly ICategoryGateway _gateway;
 

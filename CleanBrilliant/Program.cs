@@ -94,6 +94,7 @@ builder.Services.AddScoped<IRestockObserver>(sp => sp.GetRequiredService<Supplie
 builder.Services.AddScoped<TodayTransactionManager>();
 
 
+builder.Services.AddScoped<ICategoryQuery, CategoryManager>();
 builder.Services.AddScoped<ICategoryGateway, CategoryGateway>();
 builder.Services.AddScoped<IProductGateway, ProductGateway>();
 builder.Services.AddScoped<IProductQuery, ProductManager>();
