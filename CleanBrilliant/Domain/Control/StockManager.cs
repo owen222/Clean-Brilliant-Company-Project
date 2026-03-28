@@ -3,7 +3,7 @@ using CleanBrilliant.Domain.DomainInterface;
 using CleanBrilliant.Domain.Entity;
 using CleanBrilliant.Domain.Strategy;
 using CleanBrilliant.DTO;
-using Microsoft.AspNetCore.Http.Features;
+using CleanBrilliant.Stub;
 using System.Data;
 
 namespace CleanBrilliant.Domain.Control
@@ -13,13 +13,14 @@ namespace CleanBrilliant.Domain.Control
         private readonly IStockMapper stockMapper;
         private IStockDeductionStrategy _stockDeductionStrategy;
         private ITransaction _transaction;
+        private readonly INotification _notification;
 
-
-        public StockManager(IStockMapper stockMapper, ITransaction transaction)
+        public StockManager(IStockMapper stockMapper, ITransaction transaction, INotification notification)
         {
             this.stockMapper = stockMapper;
             _stockDeductionStrategy = new ExpiryFIFOStrategy();
             this._transaction = transaction;
+            this._notification = notification;
         }
 
         public void SetDeductionStrategy(IStockDeductionStrategy strategy)
@@ -163,44 +164,17 @@ namespace CleanBrilliant.Domain.Control
                         batch.GetReceivedDate(),
                         newQuantity
                     );
-                    this._transaction.CreateTransaction(
+
+                    await this._transaction.CreateTransaction(
                         productId, 
                         quantity, 
                         await GetProductCurrentStockLevel(productId),"SALE");
+
+                    // Notify if stock has dropped below threshold
+                    await NotifyIfLowStock(productId);    
                 }
             }
         }
-
-         private async Task<Stock?> GetStockEntity(int productId)
-        {
-            var ds = await stockMapper.GetByProductId(productId);
- 
-            if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
-                return null;
- 
-            var stock = MapRowToStock(ds.Tables[0].Rows[0]);
- 
-            // Load batches
-            var dsBatches = await stockMapper.GetBatchesByProductId(productId);
-            var batches   = MapDsToBatches(dsBatches);
- 
-            // Load all defects for this product
-            var dsDefects = await stockMapper.GetDefectsByProductId(productId);
-            var defects   = MapDsToDefects(dsDefects);
- 
-            foreach (var batch in batches)
-            {
-                var batchDefects = defects
-                    .Where(d => d.GetProductBatchID() == batch.GetSerialBatchID())
-                    .ToList();
- 
-                batch.SetDefectItems(batchDefects);
-            }
- 
-            stock.SetBatches(batches);
-            return stock;
-        }
-
 
 
 
@@ -324,7 +298,7 @@ namespace CleanBrilliant.Domain.Control
                 if (!defectCreated)
                     return false;
             }
-            this._transaction.CreateTransaction(
+            await this._transaction.CreateTransaction(
                 Convert.ToInt32(row["product_id"]), 
                 1, 
                 await GetProductCurrentStockLevel(Convert.ToInt32(row["product_id"])), 
@@ -390,6 +364,55 @@ namespace CleanBrilliant.Domain.Control
             return allocations;
         }
 
+        private async Task NotifyIfLowStock(int productId)
+        {
+            var stock = await GetStock(productId);
+            if (stock == null || !stock.IsLowStock) return;
+ 
+            await _notification.PostEvent(new NotificationEventDTO
+            {
+                EventType = "LOW_STOCK",
+                UserId    = 0, // system-level event — no specific user
+                Message   = $"Product {productId} has dropped below the low stock threshold. Current quantity: {stock.CurrentQuantity}, Threshold: {stock.LowStockThreshold}.",
+                Metadata  = new Dictionary<string, string>
+                {
+                    { "productId",  productId.ToString() },
+                    { "quantity",   stock.CurrentQuantity.ToString() },
+                    { "threshold",  stock.LowStockThreshold.ToString() }
+                }
+            });
+        }
+
+        
+         private async Task<Stock?> GetStockEntity(int productId)
+        {
+            var ds = await stockMapper.GetByProductId(productId);
+ 
+            if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                return null;
+ 
+            var stock = MapRowToStock(ds.Tables[0].Rows[0]);
+ 
+            // Load batches
+            var dsBatches = await stockMapper.GetBatchesByProductId(productId);
+            var batches   = MapDsToBatches(dsBatches);
+ 
+            // Load all defects for this product
+            var dsDefects = await stockMapper.GetDefectsByProductId(productId);
+            var defects   = MapDsToDefects(dsDefects);
+ 
+            foreach (var batch in batches)
+            {
+                var batchDefects = defects
+                    .Where(d => d.GetProductBatchID() == batch.GetSerialBatchID())
+                    .ToList();
+ 
+                batch.SetDefectItems(batchDefects);
+            }
+ 
+            stock.SetBatches(batches);
+            return stock;
+        }
 
         private IEnumerable<DefectItem> GetAllDefects(Stock stock)
         {

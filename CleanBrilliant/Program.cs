@@ -138,6 +138,9 @@ builder.Services.AddScoped<IPerformanceRecordMapper, PerformanceRecordMapper>();
 //Carbon stub
 builder.Services.AddScoped<ITotalCarbonService, TotalCarbonServiceStub>();
 
+// Notification Stub
+builder.Services.AddScoped<INotification, NotificationStub>();
+
 // Add services to the container.
 builder.Services.AddControllersWithViews()
     .AddRazorOptions(options =>
