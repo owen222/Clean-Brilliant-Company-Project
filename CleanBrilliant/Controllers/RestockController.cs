@@ -83,7 +83,7 @@ namespace CleanBrilliant.Controllers
 
         // PUT api/restocks/update/123
         [HttpPut("update/{restockOrderId:int}")]
-        public async Task<IActionResult> Update([FromRoute] int restockOrderId, [FromBody] UpdateRestockOrderRequestDTO dto)
+        public async Task<IActionResult> Update([FromRoute] int restockOrderId, [FromBody] RestockOrderRequestDTO dto)
         {
             if (dto is null)
                 return BadRequest("Missing body.");
