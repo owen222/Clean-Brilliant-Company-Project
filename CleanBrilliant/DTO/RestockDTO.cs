@@ -1,13 +1,6 @@
 ﻿namespace CleanBrilliant.DTO
 {
-    public class RestockOrderDTO
-    {
-        public int SupplierId { get; set; }
-        public int ProductId { get; set; }
-        public int Quantity { get; set; }
-        public DateTime ExpectedDelivery { get; set; }
-    }
-    public class UpdateRestockOrderDTO
+    public class RestockOrderRequestDTO
     {
         public int SupplierId { get; set; }
         public int ProductId { get; set; }
