@@ -107,6 +107,25 @@ namespace CleanBrilliant.Domain.Control
                 .ToList();
         }
 
+        public async Task<List<ProductBatchDTO>> GetExpiringSoonBatches(int daysAhead = 7)
+        {
+            var ds = await stockMapper.GetAllBatches();
+            var cutoff = DateTime.UtcNow.AddDays(daysAhead);
+
+            return MapDsToBatches(ds)
+                .Where(b => b.GetExpiryDate() > DateTime.UtcNow && b.GetExpiryDate() <= cutoff)
+                .Select(b => new ProductBatchDTO
+                {
+                    SerialBatchId     = b.GetSerialBatchID(),
+                    ProductId         = b.GetProductID(),
+                    ManufacturingDate = b.GetManufacturingDate(),
+                    ExpiryDate        = b.GetExpiryDate(),
+                    ReceivedDate      = b.GetReceivedDate(),
+                    Quantity          = b.GetQuantity()
+                })
+                .ToList();
+        }
+
         public async Task<int> AddBatch(int productId, ProductBatch batch)
         {
             if (!await _productQuery.ProductExists(productId))

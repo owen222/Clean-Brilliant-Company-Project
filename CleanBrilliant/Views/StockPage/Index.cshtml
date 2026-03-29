@@ -5,6 +5,7 @@
 
 <style>
     .ls-toast { border-left: 4px solid #ef4444; animation: slideIn .2s ease; }
+    .es-toast { border-left: 4px solid #f59e0b; animation: slideIn .2s ease; }
     @@keyframes slideIn {
         from { opacity: 0; transform: translateX(20px); }
         to   { opacity: 1; transform: translateX(0); }
@@ -13,6 +14,9 @@
 
 <!-- Low stock toast container -->
 <div id="lowStockToasts" class="toast-container position-fixed top-0 end-0 p-3" style="z-index:9999;"></div>
+
+<!-- Expiring soon toast container -->
+<div id="expiringSoonToasts" class="toast-container position-fixed top-0 end-0 p-3" style="z-index:9998; margin-top: 0;"></div>
 
 <div class="container py-4">
 
@@ -207,15 +211,17 @@
             tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Loading stocks...</td></tr>`;
 
             try {
-                const [stockRes, productRes] = await Promise.all([
+                const [stockRes, productRes, expiringSoonRes] = await Promise.all([
                     fetch(stockApi),
-                    fetch("/api/products")
+                    fetch("/api/products"),
+                    fetch(`${stockApi}/batches/expiring-soon`)
                 ]);
 
                 if (!stockRes.ok) throw new Error(await stockRes.text());
 
-                const stocks      = await stockRes.json();
-                const allProducts = productRes.ok ? await productRes.json() : [];
+                const stocks        = await stockRes.json();
+                const allProducts   = productRes.ok ? await productRes.json() : [];
+                const expiringSoon  = expiringSoonRes.ok ? await expiringSoonRes.json() : [];
 
                 const productNameById = {};
                 allProducts.forEach(p => { productNameById[p.id] = p.name; });
@@ -265,6 +271,7 @@
                 }).join("");
 
                 showLowStockToasts(stocks, productNameById);
+                showExpiringSoonToasts(expiringSoon, productNameById);
             }
             catch (error) {
                 tbody.innerHTML = `<tr><td colspan="6" class="text-danger">Failed to load stocks.</td></tr>`;
@@ -499,6 +506,38 @@
                 `;
                 container.appendChild(el);
                 setTimeout(() => el.remove(), 6000);
+            });
+        }
+
+        // ─── Expiring soon toasts ─────────────────────────────────────────────────
+
+        function showExpiringSoonToasts(batches, productNameById) {
+            const container = document.getElementById("expiringSoonToasts");
+            container.innerHTML = "";
+
+            batches.forEach(b => {
+                const name    = productNameById[b.productId] || `Product #${b.productId}`;
+                const expiry  = new Date(b.expiryDate).toLocaleDateString();
+                const id      = `es-toast-${b.serialBatchId}`;
+
+                const el = document.createElement("div");
+                el.id        = id;
+                el.className = "toast es-toast show";
+                el.setAttribute("role", "alert");
+                el.innerHTML = `
+                    <div class="toast-header">
+                        <span class="text-warning me-2">&#9888;</span>
+                        <strong class="me-auto text-warning" style="font-size:.82rem;">Expiring Soon</strong>
+                        <button type="button" class="btn-close"
+                            onclick="document.getElementById('${id}').remove()"></button>
+                    </div>
+                    <div class="toast-body" style="font-size:.78rem;">
+                        <strong>${name}</strong>: batch expires on ${expiry}
+                        <span class="text-muted">(qty: ${b.quantity})</span>
+                    </div>
+                `;
+                container.appendChild(el);
+                setTimeout(() => el.remove(), 8000);
             });
         }
 

@@ -112,6 +112,23 @@ namespace CleanBrilliant.Controllers
             return Ok(new { success = true });
         }
 
+        // GET /api/stocks/batches/expiring-soon
+        [HttpGet("batches/expiring-soon")]
+        public async Task<IActionResult> GetExpiringSoonBatches()
+        {
+            var batches = await _control.GetExpiringSoonBatches();
+
+            var payload = batches.Select(b => new
+            {
+                serialBatchId = b.SerialBatchId,
+                productId     = b.ProductId,
+                expiryDate    = b.ExpiryDate,
+                quantity      = b.Quantity
+            });
+
+            return Ok(payload);
+        }
+
         // GET /api/stocks/defects
         [HttpGet("defects")]
         public async Task<IActionResult> GetDefectItems()
