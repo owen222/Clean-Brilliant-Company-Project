@@ -27,6 +27,15 @@ namespace CleanBrilliant.Stub
                     Message        = "[Stub] This is a simulated low stock notification.",
                     IsRead         = false,
                     CreatedAt      = DateTime.UtcNow
+                },
+                new NotificationDTO
+                {
+                    NotificationId = 2,
+                    UserId         = userId,
+                    EventType      = "EXPIRING_SOON",
+                    Message        = "[Stub] This is a simulated expiring soon notification.",
+                    IsRead         = false,
+                    CreatedAt      = DateTime.UtcNow
                 }
             });
         }

@@ -376,6 +376,8 @@ namespace CleanBrilliant.Domain.Control
                 await stockMapper.DeleteDefectsByBatchId(batch.GetSerialBatchID());
                 await stockMapper.DeleteBatch(batch.GetSerialBatchID());
             }
+
+            await NotifyIfExpiringSoon(productId);
         }
 
         public async Task<List<ProductBatchDTO>> RequestQuantity(int productId, int quantity)
@@ -422,11 +424,11 @@ namespace CleanBrilliant.Domain.Control
         {
             var stock = await GetStock(productId);
             if (stock == null || !stock.IsLowStock) return;
- 
+
             await _notification.PostEvent(new NotificationEventDTO
             {
                 EventType = "LOW_STOCK",
-                UserId    = 0, // system-level event — no specific user
+                UserId    = 0,
                 Message   = $"Product {productId} has dropped below the low stock threshold. Current quantity: {stock.CurrentQuantity}, Threshold: {stock.LowStockThreshold}.",
                 Metadata  = new Dictionary<string, string>
                 {
@@ -435,6 +437,34 @@ namespace CleanBrilliant.Domain.Control
                     { "threshold",  stock.LowStockThreshold.ToString() }
                 }
             });
+        }
+
+        private async Task NotifyIfExpiringSoon(int productId)
+        {
+            var stock = await GetStockEntity(productId);
+            if (stock == null) return;
+
+            var expiringSoon = stock.GetBatches()
+                .Where(b => b.GetExpiryDate() > DateTime.UtcNow &&
+                            b.GetExpiryDate() <= DateTime.UtcNow.AddDays(7))
+                .ToList();
+
+            foreach (var batch in expiringSoon)
+            {
+                await _notification.PostEvent(new NotificationEventDTO
+                {
+                    EventType = "EXPIRING_SOON",
+                    UserId    = 0,
+                    Message   = $"Product {productId} has a batch (ID: {batch.GetSerialBatchID()}) expiring on {batch.GetExpiryDate():yyyy-MM-dd}. Quantity: {batch.GetQuantity()}.",
+                    Metadata  = new Dictionary<string, string>
+                    {
+                        { "productId",   productId.ToString() },
+                        { "batchId",     batch.GetSerialBatchID().ToString() },
+                        { "expiryDate",  batch.GetExpiryDate().ToString("yyyy-MM-dd") },
+                        { "quantity",    batch.GetQuantity().ToString() }
+                    }
+                });
+            }
         }
 
         
