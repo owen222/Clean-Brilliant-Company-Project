@@ -4,7 +4,7 @@ using CleanBrilliant.Domain.Entity;
 namespace CleanBrilliant.Domain.Strategy
 {
     // Deducts stock from batches with earliest manufacturing date first, then earliest expiry date as tiebreaker
-    public class ExpiryFIFOStrategy : IStockDeductionStrategy
+    public class FIFOStrategy : IStockDeductionStrategy
     {
         public List<(int serialBatchId, int quantity)> DeductStock(Stock stock, int quantity, IEnumerable<DefectItem> defects)
         {

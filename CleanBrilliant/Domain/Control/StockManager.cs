@@ -19,7 +19,7 @@ namespace CleanBrilliant.Domain.Control
         public StockManager(IStockMapper stockMapper, ITransaction transaction, INotification notification, IProductQuery productQuery)
         {
             this.stockMapper = stockMapper;
-            _stockDeductionStrategy = new ExpiryFIFOStrategy();
+            _stockDeductionStrategy = new FIFOStrategy();
             this._transaction = transaction;
             this._notification = notification;
             this._productQuery = productQuery;
@@ -144,7 +144,7 @@ namespace CleanBrilliant.Domain.Control
 
             _stockDeductionStrategy = isDefect
                 ? new DefectStrategy()
-                : new ExpiryFIFOStrategy();
+                : new FIFOStrategy();
 
             var stock = await GetStockEntity(productId);
 
