@@ -100,6 +100,18 @@ namespace CleanBrilliant.Controllers
             return Ok(new { success = true });
         }
 
+        // DELETE /api/stocks/{productId}/batches/expired
+        [HttpDelete("{productId}/batches/expired")]
+        public async Task<IActionResult> ClearExpiredBatches([FromRoute] int productId)
+        {
+            if (productId <= 0)
+                return BadRequest("Invalid productId.");
+
+            await _control.ClearExpiredBatches(productId);
+
+            return Ok(new { success = true });
+        }
+
         // GET /api/stocks/defects
         [HttpGet("defects")]
         public async Task<IActionResult> GetDefectItems()

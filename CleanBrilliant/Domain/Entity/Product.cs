@@ -34,6 +34,7 @@ namespace CleanBrilliant.Domain.Entity
         }
 
         // Private setters
+        private void _setProductID(int productID) => _productID = productID;
         private void _setName(string name) => _name = name;
         private void _setDescription(string description) => _description = description;
         private void _setCategoryId(int categoryId) => _categoryId = categoryId;

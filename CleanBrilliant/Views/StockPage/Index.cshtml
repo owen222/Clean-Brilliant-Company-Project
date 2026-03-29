@@ -254,6 +254,10 @@
                                         onclick="openDeductModal(${s.productId})">
                                         Deduct
                                     </button>
+                                    <button class="btn btn-sm btn-outline-warning"
+                                        onclick="clearExpired(${s.productId})">
+                                        Clear Expired
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -445,6 +449,25 @@
             }
             catch (error) {
                 showAlert(error.message || "Failed to load defect details", "danger");
+            }
+        }
+
+        // ─── Clear expired batches ────────────────────────────────────────────────
+
+        async function clearExpired(productId) {
+            if (!confirm(`Clear all expired batches for Product ${productId}? This cannot be undone.`))
+                return;
+
+            try {
+                const response = await fetch(`${stockApi}/${productId}/batches/expired`, { method: "DELETE" });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                showAlert(`Expired batches for Product ${productId} cleared.`, "success");
+                await loadStocks();
+            }
+            catch (error) {
+                showAlert(error.message || "Failed to clear expired batches", "danger");
             }
         }
 

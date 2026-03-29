@@ -15,6 +15,8 @@ namespace CleanBrilliant.Domain.Entity
         }
 
         // Private setters
+        private void _setProductId(int productId) => _productId = productId;
+        private void _setLowStockThreshold(int lowStockThreshold) => _lowStockThreshold = lowStockThreshold;
         private void _setBatches(List<ProductBatch> batches) => _batches = batches ?? [];
 
         // Public methods to access getters

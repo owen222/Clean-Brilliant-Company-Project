@@ -359,6 +359,25 @@ namespace CleanBrilliant.Domain.Control
             return newBatchId;
         }
 
+        public async Task ClearExpiredBatches(int productId)
+        {
+            if (!await _productQuery.ProductExists(productId))
+                throw new ArgumentException("Product not found");
+
+            var stock = await GetStockEntity(productId);
+            if (stock == null) return;
+
+            var expiredBatches = stock.GetBatches()
+                .Where(b => b.GetExpiryDate() <= DateTime.UtcNow)
+                .ToList();
+
+            foreach (var batch in expiredBatches)
+            {
+                await stockMapper.DeleteDefectsByBatchId(batch.GetSerialBatchID());
+                await stockMapper.DeleteBatch(batch.GetSerialBatchID());
+            }
+        }
+
         public async Task<List<ProductBatchDTO>> RequestQuantity(int productId, int quantity)
         {
             if (!await _productQuery.ProductExists(productId))
@@ -392,6 +411,9 @@ namespace CleanBrilliant.Domain.Control
 
                 remaining -= allocated;
             }
+
+            if (allocations.Count > 0)
+                await DeductStock(productId, quantity);
 
             return allocations;
         }

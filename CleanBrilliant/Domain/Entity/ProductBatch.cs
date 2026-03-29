@@ -21,7 +21,13 @@ namespace CleanBrilliant.Domain.Entity
             _defectItems = new List<DefectItem>();
         }
 
-        // Private setter
+        // Private setters
+        private void _setSerialBatchID(int serialBatchID) => _serialBatchID = serialBatchID;
+        private void _setProductID(int productID) => _productID = productID;
+        private void _setManufacturingDate(DateTime manufacturingDate) => _manufacturingDate = manufacturingDate;
+        private void _setExpiryDate(DateTime expiryDate) => _expiryDate = expiryDate;
+        private void _setReceivedDate(DateTime receivedDate) => _receivedDate = receivedDate;
+        private void _setQuantity(int quantity) => _quantity = quantity;
         private void _setDefectItems(List<DefectItem> defectItems) => _defectItems = defectItems ?? new List<DefectItem>();
  
         // Public getters

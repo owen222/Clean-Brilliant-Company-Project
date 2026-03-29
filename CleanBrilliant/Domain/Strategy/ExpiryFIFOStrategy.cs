@@ -12,7 +12,7 @@ namespace CleanBrilliant.Domain.Strategy
             int remaining = quantity;
 
             var batches = stock.GetBatches()
-                .Where(b => b.GetQuantity() > 0)
+                .Where(b => b.GetQuantity() > 0 && b.GetExpiryDate() > DateTime.UtcNow)
                 .OrderBy(b => b.GetManufacturingDate())
                 .ThenBy(b => b.GetExpiryDate())
                 .ToList();
@@ -21,7 +21,11 @@ namespace CleanBrilliant.Domain.Strategy
             {
                 if (remaining <= 0) break;
 
-                int take = Math.Min(batch.GetQuantity(), remaining);
+                int defectCount = batch.GetDefectItems().Count;
+                int available = batch.GetQuantity() - defectCount;
+                if (available <= 0) continue;
+
+                int take = Math.Min(available, remaining);
                 deductions.Add((batch.GetSerialBatchID(), take));
                 remaining -= take;
             }

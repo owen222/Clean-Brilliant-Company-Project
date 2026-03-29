@@ -26,6 +26,7 @@ namespace CleanBrilliant.Domain.Entity
         public string GetDescription() => _description;
 
         // Private setters
+        private void _setCategoryID(int categoryID) => _categoryID = categoryID;
         private void _setName(string name) => _name = name;
         private void _setDescription(string description) => _description = description;
 
