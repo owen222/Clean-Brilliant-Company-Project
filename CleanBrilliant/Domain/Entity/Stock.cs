@@ -19,10 +19,13 @@ namespace CleanBrilliant.Domain.Entity
         private void _setLowStockThreshold(int lowStockThreshold) => _lowStockThreshold = lowStockThreshold;
         private void _setBatches(List<ProductBatch> batches) => _batches = batches ?? [];
 
-        // Public methods to access getters
+        // Public getters
+        public int GetProductId() => _productId;
+        public int GetLowStockThreshold() => _lowStockThreshold;
         public IReadOnlyCollection<ProductBatch> GetBatches() => _batches.AsReadOnly();
 
-        // Public methods to access setters
+        // Public setters
+        public void SetLowStockThreshold(int lowStockThreshold) => _setLowStockThreshold(lowStockThreshold);
         public void SetBatches(List<ProductBatch> batches) => _setBatches(batches);
     }
 }
